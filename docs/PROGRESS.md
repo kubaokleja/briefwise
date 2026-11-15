@@ -68,6 +68,8 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   filings, 2,295 chunks, 0 model calls, 67 s, then `REINDEX`; `research_chunks` 22 MB (HNSW 9 MB), Neon 47 MB of
   0.5 GB. Filtered search with `ef_search` 100 + `iterative_scan = strict_order` filled the top 5 for JPM. A `.env`
   value with `&` breaks `source .env` in bash (the JDBC URL got cut): read it line by line instead.
+- DESIGN updated (with your OK): section 8 rows for embedding model, chunking and dedup marked decided with ADR
+  links; `FilingChunk` record as in the code; vector snapshot noted in 7.3.
 - Verified: full `./mvnw verify` green, 476 unit + 163 IT + `JsonLoggingIT` (incl. `ArchitectureTest`); `JsonLoggingIT`
   needed the hashing embedder (own context). A stale `failsafe-summary-json-logging.xml` from a failed run fails
   `verify` even when the test passes: delete `target/failsafe-reports` (`clean` was blocked by a file lock).
@@ -99,8 +101,6 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 **Open questions / blockers**
 - Retrieval observation for slice 4: a filtered JPM search on Neon returned three near-identical table-of-contents
   chunks (one per 10-Q) in the top 3. TOC / boilerplate chunks and the same text across filings can crowd top-k.
-- DESIGN 8 still lists chunking / embedding model as proposals, and DESIGN's `FilingChunk` record differs from
-  V19: update with your OK.
 
 ---
 

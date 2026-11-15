@@ -221,7 +221,9 @@ public record SummaryPoint(String text, List<Citation> citations) {}
 
 // research
 public record Filing(UUID id, Ticker ticker, FilingType type, LocalDate filedAt, String accessionNo) {}
-public record FilingChunk(UUID id, UUID filingId, String section, int ordinal, String text) {}
+public record FilingChunk(UUID id, UUID sectionId, int ordinal, String text, int tokenCount,
+                          Embedding embedding) {}   // ADR 0027, 0030; research_chunks adds filing, ticker, form,
+                                                    // filed_at, chunker_version, embedding_model
 public record ResearchAnswer(String answer, List<Citation> citations, Confidence confidence) {}
 
 // risk
@@ -327,7 +329,7 @@ RM question
   → validation: every claim has a Citation; no source → "I don't know"
 ```
 
-Filing ingest (ETL, chunking, embeddings) is an on-demand operation run locally with Ollama embeddings. It is not part of the daily pipeline.
+Filing ingest (ETL, chunking, embeddings) is an on-demand operation run locally with Ollama embeddings. It is not part of the daily pipeline. The vectors are committed as a snapshot (`data/embeddings/`), from which Neon, the demo and the CI eval are loaded without a model ([ADR 0029](decisions/0029-embeddings-without-ollama.md)).
 
 ### 7.4 Morning brief (M4)
 
@@ -374,10 +376,10 @@ Per the rule in CLAUDE.md, none of these is decided silently. Each one is settle
 | News classification model | Claude Haiku 5.5 · Claude Sonnet 5.5 · local model in Ollama | Haiku 5.5 | F1 and cost per 1,000 news items (M1 eval) |
 | Client commentary model | Sonnet 5.5 · Opus 5.5 | Sonnet 5.5 | LLM-as-judge quality score + manual sample |
 | LLM provider per environment | `ollama` · `anthropic` · `replay` | local dev: `ollama`; evals and jobs: `anthropic`; CI and demo: `replay` | Cost vs fidelity; ADR 0002 |
-| Embedding model | Ollama locally (e.g. nomic-embed-text) · OpenAI text-embedding-3-small · finance model (e.g. Voyage finance) | Ollama (zero cost) | recall@k on `rag_golden.json` — interesting experiment: general vs finance |
-| Headline deduplication | URL hash only · + pg_trgm similarity · + embeddings | URL hash + pg_trgm | Duplicate rate on a labelled sample |
+| Embedding model | Ollama locally (e.g. nomic-embed-text) · OpenAI text-embedding-3-small · finance model (e.g. Voyage finance) | Decided: Ollama `nomic-embed-text` v1.5, 768 dimensions ([ADR 0028](decisions/0028-embedding-model.md)); local models compared in M2 slice 4, general vs finance in slice 9 | recall@k on `rag_golden.json` — interesting experiment: general vs finance |
+| Headline deduplication | URL hash only · + pg_trgm similarity · + embeddings | Decided: URL hash + pg_trgm ([ADR 0009](decisions/0009-news-dedup-and-etf-news.md)); embeddings measured and not adopted, same-event grouping at the M4 brief ([ADR 0032](decisions/0032-news-dedup-stays-trigram.md)) | Duplicate rate on a labelled sample |
 | Kafka producer strategy | Plain producer after commit · transactional outbox · Debezium CDC | Transactional outbox with a polling relay | Ephemeral broker in CI/jobs requires durability in Postgres |
-| Filing chunking | Fixed size with overlap · by 10-K section (Item 1A, Item 7…) · hybrid | By section + size limit | recall@k and citation correctness |
+| Filing chunking | Fixed size with overlap · by 10-K section (Item 1A, Item 7…) · hybrid | Decided: by section + 512-token limit with overlap and a metadata header ([ADR 0027](decisions/0027-filing-chunking.md)); stored in pgvector with HNSW ([ADR 0030](decisions/0030-vector-storage.md)) | recall@k and citation correctness |
 | Retrieval | Vectors only · hybrid (BM25 + vectors) | Hybrid | recall@k, comparison in README |
 | Reranking | None · cross-encoder · LLM as reranker | None → add in F3 | Recall/precision gain vs cost and latency |
 | Temperature | 0 for classification · 0.3–0.5 for commentary | As listed; models without temperature (e.g. Haiku 5.5) use `effort` instead: `low` for classification ([ADR 0012](decisions/0012-news-classification-llm-call.md)) | Stability across runs |
