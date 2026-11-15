@@ -370,24 +370,37 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   hnsw.ef_search = 100` + `iterative_scan = strict_order` (post-filtering would drop results), cosine `<=>`, filter on
   `embedding_model` always; text `?::vector` binding (no dependency); Neon PG16 has pgvector 0.8.0 -> `REINDEX` after
   a snapshot load; ANN recall vs exact measured in slice 4
-- [ ] Dependencies: `spring.ai.model.embedding: ollama` (existing Ollama starter, model set explicitly: the Spring
-  AI default is `mxbai-embed-large`); `com.knuddels:jtokkit` declared explicitly (approved 2026-11-15, ADR 0027;
-  version aligned with Spring AI, verified when added); no `com.pgvector:pgvector` (text `?::vector`, ADR 0030), no
-  vector-store starter
-- [ ] Domain `FilingChunk`, `Chunker` (pure; section boundaries, size, overlap) + `ChunkerTest`; port
-  `EmbeddingPort` (batch, `TokenCount`); Ollama embedding adapter (timeout, batch size, retry); WireMock tests on the
-  Ollama embed API (valid, wrong dimension, timeout)
-- [ ] Flyway V19 `research_chunks` (filing, section, ordinal, text, token count, `embedding vector(N)`,
-  `embedding_model`), HNSW index; `FlywayBaselineIT`
-- [ ] Sections with `injection_suspected` are neither chunked nor embedded, so retrieval can never return them
-  (ADR 0013; found missing 2026-11-15); a test with the suspected test-snapshot 8-K
-- [ ] `ingestFiling` chunks + embeds (embedding usage recorded in `ai_generation_log`? decide in V1: cost 0 locally,
-  but latency and volume are useful); repository IT (insert, HNSW used per `EXPLAIN`)
-- [ ] Vector snapshot (ADR 0029): writer (`data/embeddings/{model}/vectors.f32` + `index.json`) and loader
-  (`briefwise.research.embedding.source: snapshot`, re-chunk + match by text hash, mismatch fails); round-trip test;
-  `.gitattributes` `*.f32 binary`
-- [ ] First local ingest of the G1 corpus: filings, sections, chunks, DB size, ingest time (in PROGRESS); vector
-  snapshot committed; load into Neon from the snapshots per G2
+- [x] Dependencies: `com.knuddels:jtokkit` 1.1.0 declared explicitly (approved 2026-11-15, ADR 0027; latest on
+  Maven Central and the version Spring AI 2.0.2 brings); existing Ollama starter, but the adapter builds its own
+  `OllamaApi` + `OllamaEmbeddingModel` (own timeouts; Spring AI's shared Ollama client has none), so
+  `spring.ai.model.embedding` stays `none`; model `nomic-embed-text:v1.5` and prefixes under
+  `briefwise.research.embedding`; no `com.pgvector:pgvector` (text `?::vector`, ADR 0030), no vector-store starter
+- [x] Domain `FilingChunk`, `ChunkHeader`, `ChunkingPolicy`, `Chunker` (pure; section boundaries, size, overlap,
+  table rows, tail merge) + `ChunkerTest` (10), `ChunkHeaderTest`; ports `TokenCounter` (jtokkit adapter),
+  `DocumentEmbedder` (per filing, batches, metrics; named so because the snapshot implementation needs the chunk
+  position, ADR 0029's `EmbeddingPort`), `ChunkRepository`, `VectorSnapshotWriter`; `OllamaDocumentEmbedder`
+  (timeouts, batch 16, retry on 5xx / I/O / timeout, 400 not retried, budget gate + `checkAndRecordUsage` per batch,
+  `prompt_eval_count` vs jtokkit warning); `OllamaDocumentEmbedderTest` on WireMock (valid, batches, wrong
+  dimension, 5xx retried, timeout, 400)
+- [x] Flyway V19 `research_chunks` (ADR 0030 columns, FKs to section and filing with cascade), HNSW index; no B-tree
+  on `embedding_model` ([ADR 0031](decisions/0031-no-btree-index-on-embedding-model.md): one value; the planner
+  preferred it to HNSW in the IT); `FlywayBaselineIT` (19)
+- [x] Sections with `injection_suspected` are neither chunked nor embedded, so retrieval can never return them
+  (ADR 0013; found missing 2026-11-15); `ResearchFacadeIT` with the suspected test-snapshot 8-K
+- [x] `ingestFiling` / `ingestFilings` / `ingestHeld` chunk + embed (`FilingChunkService`; new or replaced filings
+  always, unchanged ones only if chunks are missing or of another chunker version / model); metrics per ADR 0028 in
+  the views and the job result (chunks, re-chunked filings, model tokens, batches, ms); `ChunkRepositoryAdapterIT`
+  (replace, count, exact round trip, cascade, HNSW per `EXPLAIN`, `ef_search` + `iterative_scan` settings),
+  `FilingIngestServiceTest` (+5), `ResearchFacadeIT` (+2)
+- [x] Vector snapshot (ADR 0029): writer after any re-chunking run with `source: ollama` (whole DB, fixed order) and
+  loader (`source: snapshot`, the default; lazy; position + text hash, mismatch / unknown chunk / other header / edited
+  bytes fail); model dir `nomic-embed-text_v1.5` (no `:` in file names); `VectorSnapshotRoundTripTest` (5),
+  `PgVectorTextTest`; `.gitattributes` `*.f32 binary`; README local setup with the model pull
+- [x] First local ingest of the G1 corpus (2026-11-15): 110 filings, 204 sections, 2,295 chunks, 1.0 M model tokens,
+  74 min on CPU, `research_chunks` 22 MB (numbers in PROGRESS); vector snapshot written (7.05 MB) and reloaded
+  without a model
+- [ ] Commit the vector snapshot; load Neon from the snapshots per G2 (V19 first, then `source=snapshot` ingest,
+  `REINDEX INDEX research_chunks_embedding_idx`)
 - [ ] D1 revisit (Domain Questions Log 2026-10-23): embed the 7 labelled same-event pairs in `evals/labelling/` and
   a sample of distinct pairs; cosine distribution; decide threshold and place (ingest vs classification) or keep
   trigram only -> ADR (supersedes part of ADR 0009)
