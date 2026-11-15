@@ -59,8 +59,8 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   74 min wall. `research_chunks` 22 MB incl. HNSW 9 MB; local database 44 MB.
 - Vector snapshot `data/embeddings/nomic-embed-text_v1.5/`: `vectors.f32` 7,050,240 bytes + `index.json` 445 KB.
   Reloaded into an empty V19 with `source=snapshot`: 2,295 chunks matched by text hash, 0 model calls, 96 s.
-- D1 revisit measured (`evals/labelling/d1_embedding_similarity.py`, prints aggregates only: Finnhub data), see
-  open questions.
+- D1 revisit measured (`evals/labelling/d1_embedding_similarity.py`, prints aggregates only: Finnhub data) and
+  decided (ADR 0032).
 - Tests: `ChunkerTest` (10), `ChunkHeaderTest`, `PgVectorTextTest`, `OllamaDocumentEmbedderTest` (6, WireMock),
   `VectorSnapshotRoundTripTest` (5), `ChunkRepositoryAdapterIT` (3), `FilingIngestServiceTest` (+5),
   `ResearchFacadeIT` (+2), `FlywayBaselineIT` (19 migrations).
@@ -79,6 +79,9 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   cosine, text binding).
 - [ADR 0031](decisions/0031-no-btree-index-on-embedding-model.md) no B-tree on `embedding_model` (partly supersedes
   0030).
+- [ADR 0032](decisions/0032-news-dedup-stays-trigram.md) D1 revisit: trigram dedup stays (0 of 31 reworded
+  duplicates caught, but no clean embedding threshold and no model in the scheduled job); same-event grouping moves
+  to the M4 brief. Settles ADR 0009's provisional threshold.
 
 **AI concepts introduced / explained**
 - Tokens and token counting (jtokkit `cl100k_base` as an estimate, the model's own `prompt_eval_count`).
@@ -88,11 +91,6 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   B-tree and an exact sort instead.
 
 **Open questions / blockers**
-- D1 decision pending (yours): 31 labelled duplicate pairs vs 4,155 distinct pairs (shared ticker, 48 h). Trigram:
-  duplicates median 0.21, max 0.49, so 0.6 catches none of them. nomic `clustering: ` headline cosine: duplicates
-  median 0.87 (min 0.77), distinct median 0.70 (max 0.93); at 0.90 recall 0.32 with 2 false positives, at 0.85
-  recall 0.61 with 49. Some of the top "distinct" pairs are really unlabelled same-event pairs (KFC / Pepsi, P&G Q1),
-  so precision is understated. Plus: news ingest runs in GitHub Actions, which has no Ollama (ADR 0029).
 - Neon not loaded yet: V19 goes to Neon after the commit, then the snapshot load and `REINDEX` (ADR 0030).
 - DESIGN 8 still lists chunking / embedding model as proposals, and DESIGN's `FilingChunk` record differs from
   V19: update with your OK.
