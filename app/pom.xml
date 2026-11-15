@@ -32,6 +32,9 @@
         <spring-ai.version>2.0.2</spring-ai.version>
         <!-- Verified on Maven Central (maven-metadata.xml) 2026-11-15; the search API still lists 1.21.1 -->
         <jsoup.version>1.24.1</jsoup.version>
+        <!-- Verified on Maven Central (maven-metadata.xml) 2026-11-15: latest release, the same version Spring AI
+             2.0.2 (spring-ai-client-chat) brings transitively; not managed by the Spring AI or Boot BOM -->
+        <jtokkit.version>1.1.0</jtokkit.version>
     </properties>
 
     <dependencyManagement>
@@ -115,6 +118,14 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
+        </dependency>
+
+        <!-- Token counting for filing chunks, cl100k_base (research chunker, ADR 0027). Declared explicitly although
+             Spring AI brings it: our code uses it directly -->
+        <dependency>
+            <groupId>com.knuddels</groupId>
+            <artifactId>jtokkit</artifactId>
+            <version>${jtokkit.version}</version>
         </dependency>
 
         <!-- JSON logs in the cloud and job profiles -->

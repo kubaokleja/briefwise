@@ -2,6 +2,7 @@ package com.briefwise;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.briefwise.research.HashingDocumentEmbedder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
@@ -25,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * already hold the human-readable format.
  */
 @SpringBootTest(properties = "spring.profiles.active=job,test")
-@Import(TestcontainersConfig.class)
+@Import({TestcontainersConfig.class, HashingDocumentEmbedder.class})   // test profile: embedding source hashing
 @ExtendWith(OutputCaptureExtension.class)
 class JsonLoggingIT {
 

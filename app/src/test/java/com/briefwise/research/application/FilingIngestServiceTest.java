@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.briefwise.research.domain.model.AccessionNo;
+import com.briefwise.research.domain.model.ChunkingOutcome;
 import com.briefwise.research.domain.model.Cik;
 import com.briefwise.research.domain.model.Company;
 import com.briefwise.research.domain.model.FetchedFiling;
@@ -31,6 +32,8 @@ import com.briefwise.research.domain.port.FilingRepository;
 import com.briefwise.research.domain.port.FilingSnapshotWriter;
 import com.briefwise.research.domain.port.FilingSource;
 import com.briefwise.research.domain.port.UntrustedContentScreen;
+import com.briefwise.research.domain.port.VectorSnapshotWriter;
+import java.time.Duration;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Clock;
 import java.time.Instant;
@@ -69,12 +72,14 @@ class FilingIngestServiceTest {
     private final FilingSnapshotWriter snapshot = mock();
     private final FilingRepository repository = mock();
     private final UntrustedContentScreen screen = mock();
+    private final FilingChunkService chunking = mock();
+    private final VectorSnapshotWriter vectorSnapshot = mock();
     private FilingIngestService service;
 
     @BeforeEach
     void setUp() {
         service = new FilingIngestService(companies, source, snapshot, repository, screen,
-                new FilingSelectionPolicy(365), CLOCK);
+                new FilingSelectionPolicy(365), chunking, vectorSnapshot, CLOCK);
         when(companies.get(AAPL)).thenReturn(APPLE_INC);
         when(companies.get(MSFT)).thenReturn(MICROSOFT_CORP);
         when(companies.get(SPY)).thenReturn(SPY_FUND);
@@ -82,7 +87,10 @@ class FilingIngestServiceTest {
         when(source.list(MICROSOFT)).thenReturn(List.of(MSFT_TEN_K));
         when(source.fetch(any())).thenAnswer(call -> fetched(call.getArgument(0), "Text of " + call.getArgument(0)));
         when(repository.findByAccession(any())).thenReturn(Optional.empty());
+        when(repository.replace(any())).thenReturn(UUID.randomUUID());
         when(screen.screen(any(), anyString())).thenReturn(Screening.CLEAN);
+        when(chunking.rebuild(any())).thenReturn(new ChunkingOutcome(3, true, 120, 1, Duration.ofMillis(5)));
+        when(chunking.ensureCurrent(any())).thenReturn(ChunkingOutcome.kept(3));
     }
 
     private static FilingRef ref(String accession, Cik cik, FilingType type, String filedAt, Set<String> items) {
@@ -114,6 +122,60 @@ class FilingIngestServiceTest {
         assertThat(filing.getValue().ticker()).isEqualTo(AAPL);
         ScreenedSection first = filing.getValue().sections().getFirst();
         verify(screen).screen(first.id(), "Business\nText of " + TEN_K);   // title + text, content id = section id
+        verify(chunking).rebuild(filing.getValue());
+        assertThat(result.chunking().chunks()).isEqualTo(3);
+        verify(vectorSnapshot).write();
+    }
+
+    @Test
+    void unchanged_filing_keeps_current_chunks_and_writes_no_vector_snapshot() {
+        Filing stored = stored(fetched(TEN_K, "Text of " + TEN_K), Screening.CLEAN);
+        when(repository.findByAccession(TEN_K.accessionNo())).thenReturn(Optional.of(stored));
+
+        IngestedFiling result = service.ingestFiling(AAPL, TEN_K.accessionNo());
+
+        verify(chunking).ensureCurrent(stored);
+        verify(chunking, never()).rebuild(any());
+        assertThat(result.chunking().rebuilt()).isFalse();
+        verify(vectorSnapshot, never()).write();
+    }
+
+    @Test
+    void replaced_filing_is_chunked_under_its_stored_id() {
+        UUID storedId = UUID.randomUUID();
+        when(repository.findByAccession(TEN_K.accessionNo()))
+                .thenReturn(Optional.of(stored(fetched(TEN_K, "Older extraction"), Screening.CLEAN)));
+        when(repository.replace(any())).thenReturn(storedId);
+
+        service.ingestFiling(AAPL, TEN_K.accessionNo());
+
+        ArgumentCaptor<Filing> chunked = ArgumentCaptor.forClass(Filing.class);
+        verify(chunking).rebuild(chunked.capture());
+        assertThat(chunked.getValue().id()).isEqualTo(storedId);
+    }
+
+    @Test
+    void a_run_writes_the_vector_snapshot_once_and_reports_the_embedding_totals() {
+        FilingIngestSummary summary = service.ingestFilings(AAPL);
+
+        assertThat(summary.chunks()).isEqualTo(6);
+        assertThat(summary.rechunkedFilings()).isEqualTo(2);
+        assertThat(summary.embeddedTokens()).isEqualTo(240);
+        assertThat(summary.embeddingBatches()).isEqualTo(2);
+        assertThat(summary.embeddingLatency()).isEqualTo(Duration.ofMillis(10));
+        verify(vectorSnapshot).write();
+    }
+
+    @Test
+    void a_failing_embedding_fails_its_filing_only() {
+        when(chunking.rebuild(any())).thenThrow(new RuntimeException("Ollama down"))
+                .thenReturn(new ChunkingOutcome(3, true, 120, 1, Duration.ZERO));
+
+        FilingIngestSummary summary = service.ingestFilings(AAPL);
+
+        assertThat(summary.failed()).singleElement()
+                .satisfies(f -> assertThat(f.reason()).isEqualTo("RuntimeException: Ollama down"));
+        assertThat(summary.ingested()).hasSize(1);
     }
 
     @Test

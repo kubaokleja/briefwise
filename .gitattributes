@@ -28,3 +28,5 @@ mvnw  text eol=lf
 *.gz    binary
 *.parquet binary
 *.gpg   binary
+# float32 vector snapshot (ADR 0029)
+*.f32   binary

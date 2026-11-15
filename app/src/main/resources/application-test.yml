@@ -25,6 +25,8 @@ briefwise:
   research:
     filings:
       snapshot-dir: src/test/resources/research/snapshot   # synthetic AAPL 10-K + 8-K for ResearchFacadeIT
+    embedding:
+      source: hashing         # HashingDocumentEmbedder (test sources, ADR 0029): no model, no snapshot
   news:
     finnhub:                  # base-url points at WireMock (set by AbstractIntegrationTest)
       api-key: test-key

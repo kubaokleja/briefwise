@@ -3,6 +3,7 @@ package com.briefwise.research.domain.port;
 import com.briefwise.research.domain.model.AccessionNo;
 import com.briefwise.research.domain.model.Filing;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Outbound port: stored filings and their sections. */
 public interface FilingRepository {
@@ -26,7 +27,9 @@ public interface FilingRepository {
 
     /**
      * Replaces the stored filing with the same accession (metadata, hash, all sections) in one transaction; the
-     * stored filing id is kept.
+     * stored filing id is kept, and its chunks go with the old sections.
+     *
+     * @return the stored filing id
      */
-    void replace(Filing filing);
+    UUID replace(Filing filing);
 }

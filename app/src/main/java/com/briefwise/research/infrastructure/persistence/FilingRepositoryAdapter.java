@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * {@code research_filings} and {@code research_filing_sections} (V18) over plain JDBC. A filing and its sections are
  * written together in one transaction; {@link #replace} keeps the stored filing id and swaps every section, so later
- * chunks (slice 3, {@code ON DELETE CASCADE}) never point at text that is gone.
+ * chunks ({@code research_chunks}, {@code ON DELETE CASCADE}) never point at text that is gone.
  */
 @Component
 @Transactional(readOnly = true)
@@ -79,7 +79,7 @@ class FilingRepositoryAdapter implements FilingRepository {
 
     @Override
     @Transactional
-    public void replace(Filing filing) {
+    public UUID replace(Filing filing) {
         FilingRef ref = filing.ref();
         List<UUID> ids = jdbc.queryForList("""
                 UPDATE research_filings
@@ -96,6 +96,7 @@ class FilingRepositoryAdapter implements FilingRepository {
         UUID storedId = ids.getFirst();
         jdbc.update("DELETE FROM research_filing_sections WHERE filing_id = ?", storedId);
         insertSections(storedId, filing.sections());
+        return storedId;
     }
 
     private void insertSections(UUID filingId, List<ScreenedSection> sections) {
