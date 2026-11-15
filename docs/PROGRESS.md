@@ -64,6 +64,10 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 - Tests: `ChunkerTest` (10), `ChunkHeaderTest`, `PgVectorTextTest`, `OllamaDocumentEmbedderTest` (6, WireMock),
   `VectorSnapshotRoundTripTest` (5), `ChunkRepositoryAdapterIT` (3), `FilingIngestServiceTest` (+5),
   `ResearchFacadeIT` (+2), `FlywayBaselineIT` (19 migrations).
+- Neon loaded from the snapshots (`cloud,job` `filing-ingest`, default `source=snapshot`): V17-V19 applied, 110
+  filings, 2,295 chunks, 0 model calls, 67 s, then `REINDEX`; `research_chunks` 22 MB (HNSW 9 MB), Neon 47 MB of
+  0.5 GB. Filtered search with `ef_search` 100 + `iterative_scan = strict_order` filled the top 5 for JPM. A `.env`
+  value with `&` breaks `source .env` in bash (the JDBC URL got cut): read it line by line instead.
 - Verified: full `./mvnw verify` green, 476 unit + 163 IT + `JsonLoggingIT` (incl. `ArchitectureTest`); `JsonLoggingIT`
   needed the hashing embedder (own context). A stale `failsafe-summary-json-logging.xml` from a failed run fails
   `verify` even when the test passes: delete `target/failsafe-reports` (`clean` was blocked by a file lock).
@@ -82,6 +86,8 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 - [ADR 0032](decisions/0032-news-dedup-stays-trigram.md) D1 revisit: trigram dedup stays (0 of 31 reworded
   duplicates caught, but no clean embedding threshold and no model in the scheduled job); same-event grouping moves
   to the M4 brief. Settles ADR 0009's provisional threshold.
+- [ADR 0033](decisions/0033-neon-pgvector-086-no-routine-reindex.md) Neon runs pgvector 0.8.6, not 0.8.0: no
+  routine `REINDEX` after a snapshot load, record the version instead (supersedes the Neon part of 0030).
 
 **AI concepts introduced / explained**
 - Tokens and token counting (jtokkit `cl100k_base` as an estimate, the model's own `prompt_eval_count`).
@@ -91,7 +97,8 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   B-tree and an exact sort instead.
 
 **Open questions / blockers**
-- Neon not loaded yet: V19 goes to Neon after the commit, then the snapshot load and `REINDEX` (ADR 0030).
+- Retrieval observation for slice 4: a filtered JPM search on Neon returned three near-identical table-of-contents
+  chunks (one per 10-Q) in the top 3. TOC / boilerplate chunks and the same text across filings can crowd top-k.
 - DESIGN 8 still lists chunking / embedding model as proposals, and DESIGN's `FilingChunk` record differs from
   V19: update with your OK.
 

@@ -1,6 +1,6 @@
 # 0030. Vector storage: own pgvector table, vector(768), HNSW with iterative scan, cosine
 
-- Status: Accepted; the `embedding_model` B-tree index superseded by [0031](0031-no-btree-index-on-embedding-model.md)
+- Status: Accepted; the `embedding_model` B-tree index superseded by [0031](0031-no-btree-index-on-embedding-model.md), the Neon `REINDEX` rule by [0033](0033-neon-pgvector-086-no-routine-reindex.md)
 - Date: 2026-11-15
 
 ## Context

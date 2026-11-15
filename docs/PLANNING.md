@@ -399,8 +399,10 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - [x] First local ingest of the G1 corpus (2026-11-15): 110 filings, 204 sections, 2,295 chunks, 1.0 M model tokens,
   74 min on CPU, `research_chunks` 22 MB (numbers in PROGRESS); vector snapshot written (7.05 MB) and reloaded
   without a model
-- [ ] Commit the vector snapshot; load Neon from the snapshots per G2 (V19 first, then `source=snapshot` ingest,
-  `REINDEX INDEX research_chunks_embedding_idx`)
+- [x] Vector snapshot committed (`85c4741`); Neon loaded from the snapshots per G2 (2026-11-15, `cloud,job`
+  `filing-ingest`, `source=snapshot`): V17-V19 applied, 110 filings, 2,295 chunks, 0 model calls, 67 s; `REINDEX`
+  done; Neon 47 MB. Neon reports pgvector **0.8.6** on this project, not 0.8.0 as ADR 0030 assumed -> no routine
+  `REINDEX` any more ([ADR 0033](decisions/0033-neon-pgvector-086-no-routine-reindex.md))
 - [x] D1 revisit (Domain Questions Log 2026-10-23) -> [ADR 0032](decisions/0032-news-dedup-stays-trigram.md): 31
   labelled duplicate pairs vs 4,155 distinct pairs, headline trigram vs nomic cosine
   (`evals/labelling/d1_embedding_similarity.py`); no clean embedding threshold, and no model in the scheduled job ->
