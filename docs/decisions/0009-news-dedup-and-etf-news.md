@@ -1,6 +1,6 @@
 # 0009. News deduplication (D1) and news for held ETFs
 
-- Status: Accepted
+- Status: Accepted; the provisional D1 threshold confirmed and its revisit settled by [0032](0032-news-dedup-stays-trigram.md)
 - Date: 2026-10-21
 
 ## Context

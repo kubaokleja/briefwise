@@ -401,9 +401,10 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   without a model
 - [ ] Commit the vector snapshot; load Neon from the snapshots per G2 (V19 first, then `source=snapshot` ingest,
   `REINDEX INDEX research_chunks_embedding_idx`)
-- [ ] D1 revisit (Domain Questions Log 2026-10-23): embed the 7 labelled same-event pairs in `evals/labelling/` and
-  a sample of distinct pairs; cosine distribution; decide threshold and place (ingest vs classification) or keep
-  trigram only -> ADR (supersedes part of ADR 0009)
+- [x] D1 revisit (Domain Questions Log 2026-10-23) -> [ADR 0032](decisions/0032-news-dedup-stays-trigram.md): 31
+  labelled duplicate pairs vs 4,155 distinct pairs, headline trigram vs nomic cosine
+  (`evals/labelling/d1_embedding_similarity.py`); no clean embedding threshold, and no model in the scheduled job ->
+  trigram 0.6 stays; same-event grouping moves to the M4 brief
 
 ### Slice 4 — RAG golden set and vector retrieval baseline
 - [ ] Decide RE1 golden set: 40–50 questions ([DESIGN 10](DESIGN.md#10-evaluation-strategy)) incl. unanswerable ones
@@ -530,6 +531,8 @@ every screen has loading, empty and error states. Contingency cut order (nothing
     weights-sum invariant, rounding of the daily move, one policy for an unknown held instrument (2026-11-07) -> ADR
   - [ ] UI: forecast vs realised volatility chart (Recharts), VaR with model name/version, alerts list, alert count on Dashboard, position heatmap; mapper unit tests
 - [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval
+  - [ ] Same-event grouping in the brief / summary (ADR 0032 option 3): embeddings where the summary is built,
+    measured on the labelled duplicate pairs with `evals/labelling/d1_embedding_similarity.py`
   - [ ] Role `ADMIN` on `POST /api/admin/jobs/{job}/run` (open until login exists, ADR 0016)
   - [ ] UI: Login (httpOnly cookie + CSRF), route guard, role-based nav, 401/403 states; Brief screen (SSE progress, sections + citations, violations, edit, Approve disabled while violations open, Reject with reason, `isFallback` banner, change history); briefs awaiting approval on Dashboard; Playwright smoke (local); reassess server-state library
   - [ ] Summary ids (M1 follow-up 3): the upsert keeps the first row `id` while the domain makes a new UUID per
@@ -589,7 +592,7 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-10-19 | ETFs (6 of 36 instruments) likely have no company news on Finnhub. Do held ETFs get news (e.g. via top holdings or macro news), or none? | None for now ([ADR 0009](decisions/0009-news-dedup-and-etf-news.md)); strategy (general news as `MACRO` first) to decide at M4 |
 | 2026-10-21 | Finnhub licence forbids redistributing data "or derived results". May the hand-labelled golden set (real headlines) be committed once the repo is public, or only IDs/hashes plus labels, or synthetic headlines? Exports are git-ignored until then | Decided: committed only gpg-encrypted, results hold metrics only ([ADR 0018](decisions/0018-classification-eval.md)) |
 | 2026-10-21 | A near-duplicate is linked to one ticker's original. If its URL is later fetched for a second ticker it stays `SKIPPED` even though the original may not concern that ticker. Acceptable? | Open (check on the labelled sample) |
-| 2026-10-23 | Same-event duplicates (e.g. "KFC switches from Pepsi to Coke" vs "KFC plans a massive soda change") score 0.09–0.49 on headline trigram similarity, far below 0.6. Trigram dedup only catches re-syndication. Do we need semantic (embedding) dedup, and where: ingest or classification? | Open (task in M2; 7 labelled pairs in `evals/labelling/`) |
+| 2026-10-23 | Same-event duplicates (e.g. "KFC switches from Pepsi to Coke" vs "KFC plans a massive soda change") score 0.09–0.49 on headline trigram similarity, far below 0.6. Trigram dedup only catches re-syndication. Do we need semantic (embedding) dedup, and where: ingest or classification? | Decided: trigram stays, grouping at the M4 brief ([ADR 0032](decisions/0032-news-dedup-stays-trigram.md)) |
 | 2026-10-23 | `EventType` has no value for analyst rating / price-target changes (~20 labelled rows) or customer contracts (KFC/Coke). Add `ANALYST` and `CONTRACT`, or keep them in `OTHER`? | Decided: `ANALYST` added, contracts `PRODUCT`; 22 rows relabelled ([ADR 0014](decisions/0014-classification-output-shape.md)) |
 | 2026-10-23 | Relevance is labelled per ticker ("would an RM whose client holds it want to see it?"), multi-ticker items once for the most affected ticker. Does the classifier output per ticker or per item? | Decided: per item + affected tickers ([ADR 0014](decisions/0014-classification-output-shape.md)) |
 | 2026-10-24 | An item whose message ends in `news.raw.DLT` stays `RECEIVED` with its outbox row published, so nothing re-sends it. Who picks it up: a sweep of old `RECEIVED` items (e.g. in `classifyPending` or the job runner), a DLT replay tool, or both? | Decided: sweep in `classifyPending`, min-age 10m, cap 3 ([ADR 0016](decisions/0016-jobs-sweep-and-job-runner.md)) |
