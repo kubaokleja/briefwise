@@ -54,6 +54,40 @@ class ResearchFacadeIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void a_suspected_section_is_never_chunked_and_the_clean_one_is_embedded() {
+        IngestedFilingView filing = facade.ingestFiling(AAPL, EIGHT_K);
+
+        assertThat(filing.chunks()).isEqualTo(1);   // 2.02 only; the EX-99.1 with the injection phrase has none
+        List<String> chunked = jdbc.queryForList("""
+                SELECT s.item_id || ':' || s.injection_suspected || ':' || c.embedding_model || ':' || vector_dims(c.embedding)
+                FROM research_chunks c JOIN research_filing_sections s ON s.id = c.section_id
+                JOIN research_filings f ON f.id = c.filing_id
+                WHERE f.accession_no = ?""", String.class, EIGHT_K);
+        assertThat(chunked).containsExactly("2.02:false:" + HashingDocumentEmbedder.MODEL + ":768");
+    }
+
+    @Test
+    void stale_chunks_of_an_unchanged_filing_are_rebuilt_and_current_ones_kept() {
+        facade.ingestFiling(AAPL, TEN_K);
+        IngestedFilingView kept = facade.ingestFiling(AAPL, TEN_K);
+        assertThat(kept.outcome()).isEqualTo(IngestOutcomeView.UNCHANGED);
+        assertThat(kept.rechunked()).isFalse();
+        assertThat(kept.chunks()).isEqualTo(2);
+
+        jdbc.update("""
+                UPDATE research_chunks SET chunker_version = 'chunks-0/old'
+                WHERE filing_id = (SELECT id FROM research_filings WHERE accession_no = ?)""", TEN_K);
+        IngestedFilingView rebuilt = facade.ingestFiling(AAPL, TEN_K);
+
+        assertThat(rebuilt.outcome()).isEqualTo(IngestOutcomeView.UNCHANGED);
+        assertThat(rebuilt.rechunked()).isTrue();
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT c.chunker_version FROM research_chunks c
+                JOIN research_filings f ON f.id = c.filing_id WHERE f.accession_no = ?""", String.class, TEN_K))
+                .containsExactly("chunks-1/512-64-100");
+    }
+
+    @Test
     void held_companies_are_ingested_once_funds_skipped() {
         FilingIngestSummaryView first = facade.ingestHeld();
 
@@ -66,6 +100,9 @@ class ResearchFacadeIT extends AbstractIntegrationTest {
         assertThat(second.inserted()).isZero();
         assertThat(second.replaced()).isZero();
         assertThat(second.unchanged()).isEqualTo(second.selected());
+        assertThat(second.chunks()).isPositive();
+        assertThat(second.rechunkedFilings()).isZero();
+        assertThat(second.embeddingBatches()).isZero();
     }
 
     @Test

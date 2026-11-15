@@ -1,6 +1,9 @@
 package com.briefwise.research.infrastructure.config;
 
+import com.briefwise.research.domain.model.Chunker;
+import com.briefwise.research.domain.model.ChunkingPolicy;
 import com.briefwise.research.domain.model.FilingSelectionPolicy;
+import com.briefwise.research.domain.port.TokenCounter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,5 +14,11 @@ class ResearchConfig {
     @Bean
     FilingSelectionPolicy filingSelectionPolicy(ResearchProperties properties) {
         return new FilingSelectionPolicy(properties.ingest().lookbackDays());
+    }
+
+    @Bean
+    Chunker chunker(ResearchProperties properties, TokenCounter tokens) {
+        ResearchProperties.Chunking c = properties.chunking();
+        return new Chunker(tokens, new ChunkingPolicy(c.maxTokens(), c.overlapTokens(), c.minTailTokens()));
     }
 }

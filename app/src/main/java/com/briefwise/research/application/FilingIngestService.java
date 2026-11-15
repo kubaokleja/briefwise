@@ -1,6 +1,7 @@
 package com.briefwise.research.application;
 
 import com.briefwise.research.domain.model.AccessionNo;
+import com.briefwise.research.domain.model.ChunkingOutcome;
 import com.briefwise.research.domain.model.Cik;
 import com.briefwise.research.domain.model.Company;
 import com.briefwise.research.domain.model.FailedFiling;
@@ -20,6 +21,7 @@ import com.briefwise.research.domain.port.FilingRepository;
 import com.briefwise.research.domain.port.FilingSnapshotWriter;
 import com.briefwise.research.domain.port.FilingSource;
 import com.briefwise.research.domain.port.UntrustedContentScreen;
+import com.briefwise.research.domain.port.VectorSnapshotWriter;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -39,6 +41,10 @@ import org.springframework.stereotype.Service;
  * <p>A filing whose hash is unchanged keeps its sections and stored screening (a change to the pattern list re-screens
  * nothing); only a new extractor version or source URL is recorded (decided 2026-11-15).
  *
+ * <p>After the filing is stored, its clean sections are chunked and embedded ({@link FilingChunkService}); an
+ * unchanged filing is re-chunked only if its chunks are missing or stale. If any filing was re-chunked, the run ends
+ * by writing the vector snapshot (a no-op unless vectors are embedded live, ADR 0029).
+ *
  * <p>{@link IllegalStateException} (misconfigured source, edited snapshot file) stops the run: every following
  * filing would fail the same way. Every other exception of one filing or listing is reported and the run goes on.
  */
@@ -53,17 +59,21 @@ class FilingIngestService implements FilingIngest {
     private final FilingRepository repository;
     private final UntrustedContentScreen screen;
     private final FilingSelectionPolicy policy;
+    private final FilingChunkService chunking;
+    private final VectorSnapshotWriter vectorSnapshot;
     private final Clock clock;
 
     FilingIngestService(Companies companies, FilingSource source, FilingSnapshotWriter snapshot,
                         FilingRepository repository, UntrustedContentScreen screen, FilingSelectionPolicy policy,
-                        Clock clock) {
+                        FilingChunkService chunking, VectorSnapshotWriter vectorSnapshot, Clock clock) {
         this.companies = companies;
         this.source = source;
         this.snapshot = snapshot;
         this.repository = repository;
         this.screen = screen;
         this.policy = policy;
+        this.chunking = chunking;
+        this.vectorSnapshot = vectorSnapshot;
         this.clock = clock;
     }
 
@@ -79,7 +89,11 @@ class FilingIngestService implements FilingIngest {
                 .findFirst()
                 .orElseThrow(() -> new FilingNotFoundException(
                         "Filing " + accessionNo + " is not listed for " + ticker.symbol() + " (CIK " + cik + ")"));
-        return ingest(ticker, ref);
+        IngestedFiling ingested = ingest(ticker, ref);
+        if (ingested.chunking().rebuilt()) {
+            vectorSnapshot.write();
+        }
+        return ingested;
     }
 
     @Override
@@ -108,14 +122,17 @@ class FilingIngestService implements FilingIngest {
                 repository.updateProvenance(ref.accessionNo(), fetched.sourceUrl(), fetched.extractorVersion());
             }
             log.debug("Filing {} {} unchanged", ticker.symbol(), ref.accessionNo());
+            ChunkingOutcome chunks = chunking.ensureCurrent(stored.get());
             return new IngestedFiling(ticker, ref, IngestOutcome.UNCHANGED, stored.get().sections().size(),
-                    (int) stored.get().suspectedSections());
+                    (int) stored.get().suspectedSections(), chunks);
         }
         Filing filing = new Filing(UUID.randomUUID(), ticker, ref, fetched.sourceUrl(), fetched.extractorVersion(),
                 hash, fetched.sections().stream().map(this::screened).toList());
         IngestOutcome outcome;
         if (stored.isPresent()) {
-            repository.replace(filing);
+            UUID storedId = repository.replace(filing);
+            filing = new Filing(storedId, filing.ticker(), filing.ref(), filing.sourceUrl(), filing.extractorVersion(),
+                    filing.contentSha256(), filing.sections());
             outcome = IngestOutcome.REPLACED;
         } else {
             repository.insert(filing);
@@ -123,7 +140,9 @@ class FilingIngestService implements FilingIngest {
         }
         log.info("Filing {} {} {} filed {}: {}, {} sections, {} suspected", ticker.symbol(), ref.type().form(),
                 ref.accessionNo(), ref.filedAt(), outcome, filing.sections().size(), filing.suspectedSections());
-        return new IngestedFiling(ticker, ref, outcome, filing.sections().size(), (int) filing.suspectedSections());
+        ChunkingOutcome chunks = chunking.rebuild(filing);
+        return new IngestedFiling(ticker, ref, outcome, filing.sections().size(), (int) filing.suspectedSections(),
+                chunks);
     }
 
     /** The section id is also the content id of the screening, so an {@code InjectionSuspected} event points at it. */
@@ -177,11 +196,16 @@ class FilingIngestService implements FilingIngest {
 
         FilingIngestSummary summary() {
             FilingIngestSummary summary = new FilingIngestSummary(asked, skipped, selected, ingested, failed);
+            if (summary.rechunkedFilings() > 0) {
+                vectorSnapshot.write();
+            }
             log.info("Filing ingest: {} companies ({} skipped), {} selected, {} inserted, {} replaced, {} unchanged, "
-                            + "{} failed, {} sections, {} suspected", asked.size(), skipped.size(), selected,
+                            + "{} failed, {} sections, {} suspected; {} chunks ({} filings re-chunked), {} embedded "
+                            + "tokens in {} batches, {} ms", asked.size(), skipped.size(), selected,
                     summary.count(IngestOutcome.INSERTED), summary.count(IngestOutcome.REPLACED),
                     summary.count(IngestOutcome.UNCHANGED), failed.size(), summary.sections(),
-                    summary.suspectedSections());
+                    summary.suspectedSections(), summary.chunks(), summary.rechunkedFilings(),
+                    summary.embeddedTokens(), summary.embeddingBatches(), summary.embeddingLatency().toMillis());
             return summary;
         }
     }

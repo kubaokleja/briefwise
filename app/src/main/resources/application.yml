@@ -158,6 +158,25 @@ briefwise:
       max-retries: 2         # on 429, 5xx, I/O errors (ADR 0005); delay doubles; 403 is not retried
       retry-delay: 1s
       min-request-gap: 150ms # about 6-7 req/s, below the SEC limit (ADR 0026)
+    chunking:                # ADR 0027: jtokkit cl100k_base tokens, header included; a change re-chunks and re-embeds
+      max-tokens: 512
+      overlap-tokens: 64     # whole trailing sentences of the previous chunk
+      min-tail-tokens: 100   # a shorter remainder joins the previous chunk
+    embedding:               # document vectors (ADR 0028, 0029); model name and prefixes live here only
+      source: snapshot       # snapshot (committed vectors) | ollama (live; writes the snapshot after each ingest run)
+      snapshot-dir: ../data/embeddings   # {model}/vectors.f32 + index.json, committed; relative to app/
+      model: nomic-embed-text:v1.5       # pull: docker compose exec ollama ollama pull nomic-embed-text:v1.5
+      dimensions: 768        # research_chunks.embedding vector(768) (V19)
+      document-prefix: "search_document: "   # nomic task prefixes; the query side gets "search_query: " (slice 4)
+      feature: research-embedding        # budget entry; cost 0 for a local model
+      ollama:
+        base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+        batch-size: 16       # texts per /api/embed call
+        connect-timeout: 5s
+        read-timeout: 120s   # one batch on a CPU
+        max-retries: 2       # on 5xx and I/O errors (ADR 0005); delay doubles. 4xx (input too long) is not retried
+        retry-delay: 1s
+        keep-alive: 5m       # Ollama keeps the model loaded between batches
   aiops:
     # USD per 1M tokens, Anthropic first-party rates (checked 2026-10-21; re-check before relying on them).
     # Haiku 5.5 rates apply to prompts up to 100K tokens. Every model the app calls needs an entry (ADR 0008).
@@ -165,11 +184,13 @@ briefwise:
     pricing:
       claude-haiku-5-5: { input: 0.10, output: 0.50, cache-write: 0.125, cache-read: 0.01 }
       claude-sonnet-5-5: { input: 2.00, output: 10.00, cache-write: 2.50, cache-read: 0.10 }
+      "[nomic-embed-text:v1.5]": { input: 0, output: 0 }   # local Ollama embeddings (ADR 0028)
     # USD per feature per UTC day (ADR 0008). A feature without an entry cannot call an LLM.
     daily-budget-usd:
       news-classification: 0.10
       news-summary: 0.05     # ~0.001 per call on Haiku 5.5
       news-classification-eval: 0.50   # DESIGN 13: < 0.5 USD per run; 258 items on Haiku 5.5 at batch price ~0.02
+      research-embedding: 0.01         # cost 0 locally; the gate is there for a hosted model later (ADR 0028)
   cors:
     allowed-origins:
       - http://localhost:5173

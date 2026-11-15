@@ -2,17 +2,23 @@ package com.briefwise.research.infrastructure.config;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 /**
  * {@code briefwise.research.*}. {@code ingest.lookback-days}: 8-Ks filed within this many days are ingested, and
- * 10-Qs too when a company has no 10-K yet (ADR 0025: the last 12 months).
+ * 10-Qs too when a company has no 10-K yet (ADR 0025: the last 12 months). {@code chunking}: chunk size, overlap and
+ * the minimum remainder in tokens, header included (ADR 0027); changing one re-chunks and re-embeds everything.
  */
 @Validated
 @ConfigurationProperties("briefwise.research")
-record ResearchProperties(@Valid @DefaultValue Ingest ingest) {
+record ResearchProperties(@Valid @DefaultValue Ingest ingest, @Valid @DefaultValue Chunking chunking) {
 
     record Ingest(@DefaultValue("365") @Positive int lookbackDays) {}
+
+    record Chunking(@DefaultValue("512") @Positive int maxTokens,
+                    @DefaultValue("64") @PositiveOrZero int overlapTokens,
+                    @DefaultValue("100") @PositiveOrZero int minTailTokens) {}
 }

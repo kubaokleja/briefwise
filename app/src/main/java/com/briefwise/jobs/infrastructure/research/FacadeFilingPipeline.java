@@ -32,6 +32,11 @@ class FacadeFilingPipeline implements FilingPipeline {
         result.put("unchanged", s.unchanged());
         result.put("sections", s.sections());
         result.put("suspectedSections", s.suspectedSections());
+        result.put("chunks", s.chunks());
+        result.put("rechunkedFilings", s.rechunkedFilings());
+        result.put("embeddedTokens", s.embeddedTokens());
+        result.put("embeddingBatches", s.embeddingBatches());
+        result.put("embeddingMillis", s.embeddingLatency().toMillis());
         result.put("attempted", s.selected() + (int) failedListings);
         result.put("failed", s.failed().size());
         result.put("failedFilings", failures(s.failed()));

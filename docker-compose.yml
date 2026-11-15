@@ -42,7 +42,7 @@ services:
   ollama:
     image: ollama/ollama:0.40.5
     # Local embeddings and dev LLM (zero cost, lower quality: never used for evals). Pull a model with:
-    #   docker compose exec ollama ollama pull nomic-embed-text
+    #   docker compose exec ollama ollama pull nomic-embed-text:v1.5
     ports:
       - "127.0.0.1:11434:11434"
     volumes:

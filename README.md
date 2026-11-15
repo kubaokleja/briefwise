@@ -13,3 +13,15 @@ with evaluation suites gating every merge, running for under 5 CHF a month.
 > **Work in progress.** Synthetic data only. Not financial advice.
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md), [docs/decisions/](docs/decisions/).
+
+## Local development
+
+```sh
+docker compose up -d                                              # Postgres + pgvector, Kafka, Ollama
+docker compose exec ollama ollama pull nomic-embed-text:v1.5      # filing embeddings (ADR 0028), ~274 MB
+docker compose exec ollama ollama pull llama3.1:8b                # optional: dev chat model, never for evals
+cd app && ./mvnw verify                                           # needs Docker (Testcontainers), no model
+```
+
+Models are never pulled automatically. Filing vectors come from the committed snapshot in `data/embeddings/` by
+default; `--briefwise.research.embedding.source=ollama` embeds live and rewrites the snapshot (ADR 0029).
