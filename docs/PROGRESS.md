@@ -37,6 +37,36 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 ## Session 19 — 2026-11-15 — M2 slice 3: chunking, embeddings, vector store (in progress)
 
 **Phase:** M2 / slice 3, on branch `feat/m2-research`
+**Goal:** Chunk, embed and store the filing sections in pgvector, with a committed vector snapshot.
+
+**Done**
+- Decisions C1, V1, V2, V3 recorded (`bfd460f`).
+- jtokkit 1.1.0 declared; domain `Chunker` (section-bounded recursive split, overlap of whole sentences, table rows
+  kept, tail merge), `ChunkHeader`, `ChunkingPolicy`; ports `TokenCounter`, `DocumentEmbedder`, `ChunkRepository`,
+  `VectorSnapshotWriter`; `FilingChunkService` called by the ingest (suspected sections never chunked; unchanged
+  filings re-chunked only when stale).
+- `OllamaDocumentEmbedder` (own `OllamaApi` with timeouts, batch 16, retry on 5xx / I/O / timeout, `truncate: false`,
+  budget gate + usage per batch); `SnapshotDocumentEmbedder` + `FileVectorSnapshotWriter`; test-only
+  `HashingDocumentEmbedder`.
+- Flyway V19 `research_chunks` + HNSW; the planned B-tree on `embedding_model` dropped
+  ([ADR 0031](decisions/0031-no-btree-index-on-embedding-model.md)); V19 had only run locally, so it was changed in
+  place and the local table re-created.
+- Live Ollama checked (0.40.5, `nomic-embed-text:v1.5`): 768 dims, vectors L2-normalised, an over-long input gets
+  HTTP 400 "the input length exceeds the context length" with `truncate: false`.
+- First local ingest (`local`, job runner `filing-ingest`, `source=ollama`): 110 filings, 204 sections, 0 suspected,
+  **2,295 chunks** (estimate ~2,300); jtokkit 954,908 tokens vs the model's 1,004,549 (+5 %); average 416, max 586
+  tokens per chunk (a merged tail); no token warning; 215 batches, 4,358 s embedding on CPU (~1.9 s per chunk),
+  74 min wall. `research_chunks` 22 MB incl. HNSW 9 MB; local database 44 MB.
+- Vector snapshot `data/embeddings/nomic-embed-text_v1.5/`: `vectors.f32` 7,050,240 bytes + `index.json` 445 KB.
+  Reloaded into an empty V19 with `source=snapshot`: 2,295 chunks matched by text hash, 0 model calls, 96 s.
+- D1 revisit measured (`evals/labelling/d1_embedding_similarity.py`, prints aggregates only: Finnhub data), see
+  open questions.
+- Tests: `ChunkerTest` (10), `ChunkHeaderTest`, `PgVectorTextTest`, `OllamaDocumentEmbedderTest` (6, WireMock),
+  `VectorSnapshotRoundTripTest` (5), `ChunkRepositoryAdapterIT` (3), `FilingIngestServiceTest` (+5),
+  `ResearchFacadeIT` (+2), `FlywayBaselineIT` (19 migrations).
+- Verified: full `./mvnw verify` green, 476 unit + 163 IT + `JsonLoggingIT` (incl. `ArchitectureTest`); `JsonLoggingIT`
+  needed the hashing embedder (own context). A stale `failsafe-summary-json-logging.xml` from a failed run fails
+  `verify` even when the test passes: delete `target/failsafe-reports` (`clean` was blocked by a file lock).
 
 **Decisions**
 - [ADR 0027](decisions/0027-filing-chunking.md) C1 filing chunking (512 tokens, section-bounded, jtokkit, metadata
@@ -47,6 +77,25 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
   query replay, committed vector snapshot).
 - [ADR 0030](decisions/0030-vector-storage.md) V3 vector storage (own table, `vector(768)`, HNSW + iterative scan,
   cosine, text binding).
+- [ADR 0031](decisions/0031-no-btree-index-on-embedding-model.md) no B-tree on `embedding_model` (partly supersedes
+  0030).
+
+**AI concepts introduced / explained**
+- Tokens and token counting (jtokkit `cl100k_base` as an estimate, the model's own `prompt_eval_count`).
+- Recursive chunking, overlap, contextual header; why the header is not stored.
+- Embedding task prefixes (`search_document: `, `clustering: `); feature hashing as a test embedding.
+- HNSW (graph, `m`, `ef_construction`, `ef_search`), post-filtering and iterative scan; why the planner may pick a
+  B-tree and an exact sort instead.
+
+**Open questions / blockers**
+- D1 decision pending (yours): 31 labelled duplicate pairs vs 4,155 distinct pairs (shared ticker, 48 h). Trigram:
+  duplicates median 0.21, max 0.49, so 0.6 catches none of them. nomic `clustering: ` headline cosine: duplicates
+  median 0.87 (min 0.77), distinct median 0.70 (max 0.93); at 0.90 recall 0.32 with 2 false positives, at 0.85
+  recall 0.61 with 49. Some of the top "distinct" pairs are really unlabelled same-event pairs (KFC / Pepsi, P&G Q1),
+  so precision is understated. Plus: news ingest runs in GitHub Actions, which has no Ollama (ADR 0029).
+- Neon not loaded yet: V19 goes to Neon after the commit, then the snapshot load and `REINDEX` (ADR 0030).
+- DESIGN 8 still lists chunking / embedding model as proposals, and DESIGN's `FilingChunk` record differs from
+  V19: update with your OK.
 
 ---
 
