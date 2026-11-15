@@ -34,6 +34,22 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 19 — 2026-11-15 — M2 slice 3: chunking, embeddings, vector store (in progress)
+
+**Phase:** M2 / slice 3, on branch `feat/m2-research`
+
+**Decisions**
+- [ADR 0027](decisions/0027-filing-chunking.md) C1 filing chunking (512 tokens, section-bounded, jtokkit, metadata
+  header).
+- [ADR 0028](decisions/0028-embedding-model.md) V1 embedding model (Ollama nomic-embed-text v1.5, `truncate: false`,
+  ingest as metrics; local comparison in slice 4).
+- [ADR 0029](decisions/0029-embeddings-without-ollama.md) V2 embeddings without Ollama (hashing fake in tests,
+  query replay, committed vector snapshot).
+- [ADR 0030](decisions/0030-vector-storage.md) V3 vector storage (own table, `vector(768)`, HNSW + iterative scan,
+  cosine, text binding).
+
+---
+
 ## Session 18 — 2026-11-15 — M2 slice 2: filing source and ETL (no embeddings)
 
 **Phase:** M2 / slice 2, on branch `feat/m2-research`
