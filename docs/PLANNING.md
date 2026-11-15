@@ -350,20 +350,30 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   designed: JNJ / XOM 10-Qs have no Part II Item 1A (1 section each); XOM has no 10-K under its new CIK yet
 
 ### Slice 3 — Chunking, embeddings, vector store
-- [ ] Decide C1 chunking: by section + size limit (DESIGN 8 proposal) vs fixed size; chunk size and overlap in
-  tokens, how tokens are counted (tokenizer vs char estimate), section title prefixed to each chunk ("contextual"
-  header), minimum chunk size -> ADR
-- [ ] Decide V1 embedding model: Ollama `nomic-embed-text` (DESIGN 8 proposal) vs `mxbai-embed-large` / others
-  (check current Ollama library); dimensions, max input length, task prefixes (`search_document:` /
-  `search_query:` for nomic); finance-model comparison stays an eval experiment (slice 9) -> ADR
-- [ ] Decide V2 embeddings without Ollama: test, CI and `demo` (deterministic fake `EmbeddingModel`, recorded query
-  embeddings in `evals/replay/`, or an Ollama service container in CI) -> ADR (extends ADR 0015)
-- [ ] Decide V3 vector storage: own table + JDBC (Flyway owns the schema) vs Spring AI `PgVectorStore`
-  (`initialize-schema: false`); `vector` vs `halfvec`; HNSW `m`, `ef_construction`, query `ef_search`; cosine
-  distance (`vector_cosine_ops`, `<=>`); embedding model name stored per chunk (vectors from different models are
-  not comparable, re-embed on change) -> ADR
-- [ ] Dependencies (ask first): `spring.ai.model.embedding: ollama` (existing Ollama starter); `com.pgvector:pgvector`
-  if JDBC needs the type, or `?::vector` casts; tokenizer if C1 picks one; versions verified
+- [x] Decide C1 chunking -> [ADR 0027](decisions/0027-filing-chunking.md): section-bounded recursive split
+  (paragraph -> sentence -> hard cut, table rows never cut), 512 tokens incl. header, ~64 overlap of whole sentences,
+  tail < 100 merged back, short sections one chunk; jtokkit `cl100k_base` declared explicitly (approved 2026-11-15,
+  behind port `TokenCounter`); static metadata header at embed time only; `chunker_version` with parameters
+  (corpus measured: 204 sections, median 3.4 K / max 159 K characters, ~2,300 chunks)
+- [x] Decide V1 embedding model -> [ADR 0028](decisions/0028-embedding-model.md): Ollama `nomic-embed-text` v1.5,
+  768 dims, prefixes `search_document: ` / `search_query: ` in `application.yml`, `truncate: false` (Ollama default
+  truncates silently), `prompt_eval_count` checked against jtokkit; ingest embeddings as job-step metrics, query
+  embeddings per call in `ai_generation_log`; `embeddinggemma-2` and `qwen3-embedding:0.6b` compared in slice 4
+  (512-limit models rejected: mxbai, nomic v2 MoE, granite)
+- [x] Decide V2 embeddings without Ollama -> [ADR 0029](decisions/0029-embeddings-without-ollama.md): test-only
+  feature-hashing `EmbeddingPort` for ITs (adapter on WireMock); query embeddings record + replay
+  (`evals/replay/embeddings/*.jsonl`, key SHA-256 model + prefix + normalised query, provider `ollama | replay`);
+  document vectors as a committed snapshot `data/embeddings/{model}/` (`vectors.f32` + `index.json`, matched by chunk
+  text hash, loads Neon / demo / CI eval); `cloud` runs locally, so live Ollama
+- [x] Decide V3 vector storage -> [ADR 0030](decisions/0030-vector-storage.md): own table `research_chunks` + JDBC
+  (no `PgVectorStore`), `vector(768)`, HNSW `vector_cosine_ops` m 16 / ef_construction 64, per query `SET LOCAL
+  hnsw.ef_search = 100` + `iterative_scan = strict_order` (post-filtering would drop results), cosine `<=>`, filter on
+  `embedding_model` always; text `?::vector` binding (no dependency); Neon PG16 has pgvector 0.8.0 -> `REINDEX` after
+  a snapshot load; ANN recall vs exact measured in slice 4
+- [ ] Dependencies: `spring.ai.model.embedding: ollama` (existing Ollama starter, model set explicitly: the Spring
+  AI default is `mxbai-embed-large`); `com.knuddels:jtokkit` declared explicitly (approved 2026-11-15, ADR 0027;
+  version aligned with Spring AI, verified when added); no `com.pgvector:pgvector` (text `?::vector`, ADR 0030), no
+  vector-store starter
 - [ ] Domain `FilingChunk`, `Chunker` (pure; section boundaries, size, overlap) + `ChunkerTest`; port
   `EmbeddingPort` (batch, `TokenCount`); Ollama embedding adapter (timeout, batch size, retry); WireMock tests on the
   Ollama embed API (valid, wrong dimension, timeout)
@@ -373,8 +383,11 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   (ADR 0013; found missing 2026-11-15); a test with the suspected test-snapshot 8-K
 - [ ] `ingestFiling` chunks + embeds (embedding usage recorded in `ai_generation_log`? decide in V1: cost 0 locally,
   but latency and volume are useful); repository IT (insert, HNSW used per `EXPLAIN`)
-- [ ] First local ingest of the G1 corpus: filings, sections, chunks, DB size, ingest time (in PROGRESS); load into
-  Neon per G2
+- [ ] Vector snapshot (ADR 0029): writer (`data/embeddings/{model}/vectors.f32` + `index.json`) and loader
+  (`briefwise.research.embedding.source: snapshot`, re-chunk + match by text hash, mismatch fails); round-trip test;
+  `.gitattributes` `*.f32 binary`
+- [ ] First local ingest of the G1 corpus: filings, sections, chunks, DB size, ingest time (in PROGRESS); vector
+  snapshot committed; load into Neon from the snapshots per G2
 - [ ] D1 revisit (Domain Questions Log 2026-10-23): embed the 7 labelled same-event pairs in `evals/labelling/` and
   a sample of distinct pairs; cosine distribution; decide threshold and place (ingest vs classification) or keep
   trigram only -> ADR (supersedes part of ADR 0009)
@@ -394,6 +407,9 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   `SearchHit` (chunk, score, rank); port `ChunkSearch`; repository IT (filter + order)
 - [ ] Retrieval eval runner (Java, no LLM, cost 0): `research-retrieval-eval` job; report in
   `evals/results/research-retrieval/` (recall@k per question, misses listed); first run committed as baseline
+- [ ] Local embedding model comparison (ADR 0028): re-embed into a throwaway DB with `embeddinggemma-2` and
+  `qwen3-embedding:0.6b` (their prefixes per model card), recall@5 vs the nomic baseline, ingest time; a clear win
+  -> new ADR switching the model
 - [ ] `GET /api/research/search?q=&ticker=` (debug / UI side panel); `docs/api.http` (200, 400, empty); OpenAPI +
   UI types regenerated
 - [ ] Update skill `new-eval-case` for the RAG golden set (anchors, unanswerable cases)
