@@ -220,7 +220,11 @@ public record PortfolioSummary(UUID id, UUID portfolioId, LocalDate summaryDate,
 public record SummaryPoint(String text, List<Citation> citations) {}
 
 // research
-public record Filing(UUID id, Ticker ticker, FilingType type, LocalDate filedAt, String accessionNo) {}
+public record FilingRef(AccessionNo accessionNo, Cik cik, FilingType type, LocalDate filedAt,
+                        Optional<LocalDate> reportDate, String primaryDocument, Set<String> items) {}   // ADR 0025
+public record Filing(UUID id, Ticker ticker, FilingRef ref, String sourceUrl, String extractorVersion,
+                     String contentSha256, List<ScreenedSection> sections) {}   // ADR 0026
+public record ScreenedSection(UUID id, FilingSection section, Screening screening) {}   // ADR 0013
 public record FilingChunk(UUID id, UUID sectionId, int ordinal, String text, int tokenCount,
                           Embedding embedding) {}   // ADR 0027, 0030; research_chunks adds filing, ticker, form,
                                                     // filed_at, chunker_version, embedding_model
