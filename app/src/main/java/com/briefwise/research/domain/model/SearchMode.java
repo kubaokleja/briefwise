@@ -1,8 +1,8 @@
 package com.briefwise.research.domain.model;
 
 /**
- * How the nearest neighbours are found (ADR 0030). {@code ANN}: the HNSW index with iterative scan, what users get.
- * {@code EXACT}: a full scan and sort by distance, 100 % recall by construction; only the retrieval eval uses it, to
- * measure how much of the exact top-k the index returns (ANN recall).
+ * How filing chunks are ranked (ADR 0036). {@code VECTOR}: cosine similarity of the embeddings (meaning).
+ * {@code KEYWORD}: Postgres full-text match of the question's words, ranked by {@code ts_rank_cd} (exact terms).
+ * {@code HYBRID}: both candidate lists fused by reciprocal rank ({@link HybridRanker}).
  */
-public enum SearchMode { ANN, EXACT }
+public enum SearchMode { VECTOR, KEYWORD, HYBRID }

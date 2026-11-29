@@ -8,6 +8,7 @@ import com.briefwise.research.domain.model.RetrievalCaseResult.Passage;
 import com.briefwise.research.domain.model.RetrievalGate;
 import com.briefwise.research.domain.model.RetrievalReport;
 import com.briefwise.research.domain.model.RetrievalSummary;
+import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.port.RetrievalReports;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -32,7 +33,9 @@ import tools.jackson.databind.node.ObjectNode;
  * Retrieval eval reports in {@code results-dir} (ADR 0035): {@code latest.json} (full precision, so it can be
  * committed as {@code baseline.json} unchanged), {@code latest.md} (the table for the PR comment and the misses) and
  * the committed {@code baseline.json}. Pretty JSON with LF line endings on every OS, written atomically. Results hold
- * public filing provenance and metrics only (no chunk text).
+ * public filing provenance and metrics only (no chunk text). {@code summaries} and {@code results} are the gated
+ * search method's ({@code method}, ADR 0036); {@code comparison} holds the summaries of every method. A baseline
+ * without {@code method} (before slice 5) was a vector search.
  */
 @Component
 class FileRetrievalReports implements RetrievalReports {
@@ -64,6 +67,7 @@ class FileRetrievalReports implements RetrievalReports {
             JsonNode unfiltered = root.required("summaries").required(Mode.UNFILTERED.name());
             return Optional.of(new RetrievalBaseline(root.required("model").asString(),
                     root.required("chunkerVersion").asString(), root.required("queryProvider").asString(),
+                    SearchMode.valueOf(root.path("method").asString(SearchMode.VECTOR.name())),
                     new RagGoldenFingerprint(root.required("cases").asInt(), root.required("goldenSha256").asString()),
                     filtered.required("recallAt5").asDouble(), unfiltered.required("recallAt5").asDouble(),
                     filtered.required("mrrAt10").asDouble()));
@@ -85,6 +89,7 @@ class FileRetrievalReports implements RetrievalReports {
         root.put("model", report.model());
         root.put("chunkerVersion", report.chunkerVersion());
         root.put("queryProvider", report.queryProvider());
+        root.put("method", report.method().name());
         root.put("cases", report.golden().cases());
         root.put("goldenSha256", report.golden().sha256());
         root.put("ranAt", report.ranAt().toString());
@@ -92,41 +97,53 @@ class FileRetrievalReports implements RetrievalReports {
         verdict.put("verdict", gate.verdict().name());
         verdict.put("message", gate.message());
         ObjectNode summaries = root.putObject("summaries");
+        for (RetrievalSummary s : report.gatedSummaries()) {
+            summary(summaries.putObject(s.mode().name()), s);
+        }
+        ObjectNode comparison = root.putObject("comparison");
         for (RetrievalSummary s : report.summaries()) {
-            ObjectNode node = summaries.putObject(s.mode().name());
-            node.put("answerableCases", s.answerableCases());
-            node.put("unanswerableCases", s.unanswerableCases());
-            node.put("recallAt5", s.recallAt5());
-            node.put("hitAt5", s.hitAt5());
-            node.put("mrrAt10", s.mrrAt10());
-            node.put("ndcgAt10", s.ndcgAt10());
-            node.put("annRecallAt5", s.annRecallAt5());
-            node.put("meanTopSimilarityAnswerable", s.meanTopSimilarityAnswerable());
-            node.put("minTopSimilarityAnswerable", s.minTopSimilarityAnswerable());
-            node.put("meanTopSimilarityUnanswerable", s.meanTopSimilarityUnanswerable());
-            node.put("maxTopSimilarityUnanswerable", s.maxTopSimilarityUnanswerable());
+            ObjectNode method = comparison.has(s.method().name())
+                    ? (ObjectNode) comparison.get(s.method().name()) : comparison.putObject(s.method().name());
+            summary(method.putObject(s.mode().name()), s);
         }
         ArrayNode results = root.putArray("results");
-        for (RetrievalCaseResult r : report.cases()) {
-            ObjectNode node = results.addObject();
-            node.put("id", r.caseId());
-            node.put("kind", r.kind().name());
-            node.put("mode", r.mode().name());
-            r.scores().ifPresent(s -> {
-                node.put("recallAt5", s.recallAt5());
-                node.put("hitAt5", s.hitAt5());
-                node.put("reciprocalRank", s.reciprocalRank());
-                node.put("ndcgAt10", s.ndcgAt10());
-            });
-            node.put("annRecallAt5", r.annRecallAt5());
-            r.topSimilarity().ifPresent(v -> node.put("topSimilarity", v));
-            ArrayNode top5 = node.putArray("top5");
-            for (Passage p : r.top5()) {
-                top5.add(String.format(Locale.ROOT, "%s %s #%d %.4f%s", p.accessionNo(), p.itemId(), p.ordinal(),
-                        p.similarity(), p.relevant() ? " relevant" : ""));
-            }
+        for (RetrievalCaseResult r : report.gatedCases()) {
+            result(results.addObject(), r);
         }
         return root;
+    }
+
+    private static void summary(ObjectNode node, RetrievalSummary s) {
+        node.put("answerableCases", s.answerableCases());
+        node.put("unanswerableCases", s.unanswerableCases());
+        node.put("recallAt5", s.recallAt5());
+        node.put("hitAt5", s.hitAt5());
+        node.put("mrrAt10", s.mrrAt10());
+        node.put("ndcgAt10", s.ndcgAt10());
+        node.put("annRecallAt5", s.annRecallAt5());
+        node.put("meanTopSimilarityAnswerable", s.meanTopSimilarityAnswerable());
+        node.put("minTopSimilarityAnswerable", s.minTopSimilarityAnswerable());
+        node.put("meanTopSimilarityUnanswerable", s.meanTopSimilarityUnanswerable());
+        node.put("maxTopSimilarityUnanswerable", s.maxTopSimilarityUnanswerable());
+    }
+
+    private static void result(ObjectNode node, RetrievalCaseResult r) {
+        node.put("id", r.caseId());
+        node.put("kind", r.kind().name());
+        node.put("mode", r.mode().name());
+        r.scores().ifPresent(s -> {
+            node.put("recallAt5", s.recallAt5());
+            node.put("hitAt5", s.hitAt5());
+            node.put("reciprocalRank", s.reciprocalRank());
+            node.put("ndcgAt10", s.ndcgAt10());
+        });
+        node.put("annRecallAt5", r.annRecallAt5());
+        r.topSimilarity().ifPresent(v -> node.put("topSimilarity", v));
+        ArrayNode top5 = node.putArray("top5");
+        for (Passage p : r.top5()) {
+            top5.add(String.format(Locale.ROOT, "%s %s #%d %.4f%s", p.accessionNo(), p.itemId(), p.ordinal(),
+                    p.similarity(), p.relevant() ? " relevant" : ""));
+        }
     }
 
     private void write(String name, String content) {

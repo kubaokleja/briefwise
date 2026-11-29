@@ -360,6 +360,14 @@
             "format" : "int32",
             "default" : 5
           }
+        }, {
+          "description" : "vector, keyword or hybrid; none = the configured default",
+          "in" : "query",
+          "name" : "mode",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {

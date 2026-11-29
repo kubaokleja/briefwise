@@ -582,6 +582,8 @@ export interface operations {
                 filedFrom?: string;
                 /** @description Number of hits, 1 to 20 */
                 topK?: number;
+                /** @description vector, keyword or hybrid; none = the configured default */
+                mode?: string;
             };
             header?: never;
             path?: never;

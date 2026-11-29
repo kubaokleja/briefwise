@@ -66,6 +66,7 @@ class FacadeFilingPipeline implements FilingPipeline {
         figures.put("model", r.model());
         figures.put("chunkerVersion", r.chunkerVersion());
         figures.put("queryProvider", r.queryProvider());
+        figures.put("method", r.method());
         figures.put("cases", r.cases());
         figures.put("filteredRecallAt5", r.filteredRecallAt5());
         figures.put("unfilteredRecallAt5", r.unfilteredRecallAt5());

@@ -110,10 +110,17 @@ GET {{host}}/api/portfolios/not-a-uuid/news/summary
 
 ################################################################ research
 
-### Filing search (vector baseline, ADR 0030) - 200. Locally the query is embedded by Ollama (nomic-embed-text:v1.5
-### must be pulled); filings must be ingested (job filing-ingest). ticker and form are repeatable filters
+### Filing search (default mode vector, ADR 0030 / 0036) - 200. Locally the query is embedded by Ollama
+### (nomic-embed-text:v1.5 must be pulled); filings must be ingested (job filing-ingest). ticker and form are
+### repeatable filters
 GET {{host}}/api/research/search?q=Why did JPMorgan buy back less stock?&ticker=JPM&topK=5
 X-Correlation-ID: manual-research-001
+
+### Keyword or hybrid ranking (ADR 0036; measured, not the default) - 200. similarity stays cosine in every mode
+GET {{host}}/api/research/search?q=Why did JPMorgan buy back less stock?&ticker=JPM&topK=5&mode=hybrid
+
+### Unknown mode - 400
+GET {{host}}/api/research/search?q=buybacks&mode=bm25
 
 ### Filters with no matching filings - 200, empty list
 GET {{host}}/api/research/search?q=smartphones&ticker=AAPL&filedFrom=2030-01-01

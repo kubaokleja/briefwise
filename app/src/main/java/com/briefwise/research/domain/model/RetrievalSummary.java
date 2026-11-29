@@ -7,24 +7,25 @@ import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The averages of one mode (ADR 0035): retrieval metrics over the answerable cases (macro: every case weighs the
- * same), ANN recall@5 over all cases, and the top-1 similarity of answerable vs unanswerable cases. If the
+ * The averages of one search method (ADR 0036) in one filter mode (ADR 0035): retrieval metrics over the answerable
+ * cases (macro: every case weighs the same), ANN recall@5 over all cases, and the top-1 similarity of answerable vs unanswerable cases. If the
  * unanswerable top-1 similarities sit well below the answerable ones, a threshold can say "I don't know" before the
  * model is asked; if they overlap, it cannot.
  */
-public record RetrievalSummary(Mode mode, int answerableCases, int unanswerableCases, double recallAt5, double hitAt5,
-                               double mrrAt10, double ndcgAt10, double annRecallAt5,
+public record RetrievalSummary(SearchMode method, Mode mode, int answerableCases, int unanswerableCases,
+                               double recallAt5, double hitAt5, double mrrAt10, double ndcgAt10, double annRecallAt5,
                                double meanTopSimilarityAnswerable, double minTopSimilarityAnswerable,
                                double meanTopSimilarityUnanswerable, double maxTopSimilarityUnanswerable) {
 
-    public static RetrievalSummary of(Mode mode, List<RetrievalCaseResult> results) {
-        List<RetrievalCaseResult> inMode = results.stream().filter(r -> r.mode() == mode).toList();
+    public static RetrievalSummary of(SearchMode method, Mode mode, List<RetrievalCaseResult> results) {
+        List<RetrievalCaseResult> inMode = results.stream().filter(r -> r.method() == method && r.mode() == mode)
+                .toList();
         List<Scores> scores = inMode.stream().flatMap(r -> r.scores().stream()).toList();
         List<Double> answerableTop = inMode.stream().filter(r -> r.scores().isPresent())
                 .flatMap(r -> r.topSimilarity().stream()).toList();
         List<Double> unanswerableTop = inMode.stream().filter(r -> r.scores().isEmpty())
                 .flatMap(r -> r.topSimilarity().stream()).toList();
-        return new RetrievalSummary(mode, scores.size(), inMode.size() - scores.size(),
+        return new RetrievalSummary(method, mode, scores.size(), inMode.size() - scores.size(),
                 mean(scores, Scores::recallAt5), mean(scores, Scores::hitAt5), mean(scores, Scores::reciprocalRank),
                 mean(scores, Scores::ndcgAt10),
                 inMode.stream().mapToDouble(RetrievalCaseResult::annRecallAt5).average().orElse(1),
@@ -39,7 +40,7 @@ public record RetrievalSummary(Mode mode, int answerableCases, int unanswerableC
     }
 
     /** Never empty in a report; {@link Optional} only for a mode a caller asks about without results. */
-    public static Optional<RetrievalSummary> find(List<RetrievalSummary> summaries, Mode mode) {
-        return summaries.stream().filter(s -> s.mode() == mode).findFirst();
+    public static Optional<RetrievalSummary> find(List<RetrievalSummary> summaries, SearchMode method, Mode mode) {
+        return summaries.stream().filter(s -> s.method() == method && s.mode() == mode).findFirst();
     }
 }

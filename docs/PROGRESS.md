@@ -34,7 +34,104 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
-## Session 20 — 2026-11-28 — M2 slice 4: RAG golden set and vector retrieval baseline (in progress)
+## Session 21 — 2026-11-29 — M2 slice 5: hybrid search measured (vector stays)
+
+**Phase:** M2 / slice 5, on branch `feat/m2-research`
+**Goal:** Add a keyword side and reciprocal rank fusion, measure vector vs keyword vs hybrid on the golden set, and
+adopt hybrid only if it wins.
+
+**Done**
+- H1 settled before code (ADR 0036). Neon retired `pg_search` on 2026-09-21. Its BM25 successor `lakebase_text`
+  exists only on Neon, not in the pgvector image used locally and in CI. So the engine is Postgres full-text search.
+- V20: a generated `search_text tsvector` column on `research_chunks`, plus a GIN index. Postgres fills it on insert,
+  so ingest and the vector snapshots are unchanged.
+- Domain:
+  - `SearchMode` is now `VECTOR | KEYWORD | HYBRID`; the old `ANN | EXACT` is renamed `VectorScan`.
+  - `SearchPolicy` holds the default mode, the candidates per side (at least 20) and the RRF k.
+  - `HybridRanker` is pure RRF. Ties go to the better single rank, then the chunk id as text (unsigned order, like
+    Postgres; see the session 20 UUID note).
+- Search:
+  - Port `ChunkSearch.nearest / keyword` with an explicit limit. Keyword hits carry cosine similarity too, so every
+    mode shows the same number.
+  - `JdbcChunkSearch.keyword` turns the question into an OR of its stemmed lexemes (`to_tsvector('english', …)`). Each
+    lexeme is quoted, so input is never parsed as tsquery syntax. Results are ranked by `ts_rank_cd`, ties by chunk id.
+  - `ChunkRetriever` is shared by the search service and the eval, so the eval measures exactly what users get.
+  - `searchFilings` and `GET /api/research/search` take an optional `mode` (case-insensitive; unknown -> 400). The
+    default comes from `briefwise.research.search.mode` (`vector`).
+- Eval:
+  - Every case now runs with all three methods in both filter modes.
+  - The configured method is gated. `latest.json` gains `method` and `comparison`, `latest.md` an "All search
+    methods" table. A baseline without `method` counts as `VECTOR`, and a method change is named in the gate message.
+- Tests:
+  - `HybridRankerTest` (5).
+  - `FilingSearchServiceTest` (4: one per mode, plus replay miss).
+  - `RetrievalEvalServiceTest` (all methods, hybrid candidates 50).
+  - `RetrievalGateTest` (+1, method named).
+  - `FileRetrievalReportsTest` (+1, old baseline = vector).
+  - `JdbcChunkSearchIT` (+4):
+    - an OR match ranked by matched words, through the same filters;
+    - "impairments" / "4.2 billion" found by full text while the hashing vector ranks another chunk first;
+    - stopword-only and tsquery-syntax questions;
+    - the GIN plan.
+  - `ResearchFacadeIT` (hybrid never returns the suspected EX-99.1; unknown mode) and `ResearchControllerIT` (+1).
+  - Targeted tests green, including `ArchitectureTest`.
+- OpenAPI spec (+1 optional query parameter) and UI types regenerated. UI typecheck, lint, 41 tests and build green.
+  `docs/api.http` has hybrid (200) and unknown-mode (400) requests.
+- Eval run (2026-11-29, cost 0). A throwaway DB was loaded fresh from the snapshots (`job,eval`, as in CI: 110
+  filings, 2,295 chunks), then dropped. Filtered recall@5:
+
+  | Method | recall@5 | MRR@10 |
+  |---|---|---|
+  | Vector | 0.579 | 0.395 |
+  | Keyword | 0.184 | 0.124 |
+  | Hybrid | 0.303 | 0.219 |
+
+  Gate `PASSED` (vector vs baseline +0.0000).
+- Why hybrid loses (case aapl-01, inspected in SQL):
+  - Without IDF, boilerplate that repeats "Apple / product / fiscal year" ranks first (`ts_rank_cd` 2.4), and the
+    company name is in every chunk once the ticker filter is on.
+  - Golden questions are paraphrases by design (ADR 0034 no-copy rule).
+  - RRF gives the weak list the same weight as the strong one.
+- Found: ANN recall@5 0.996 (was 1.000). In none-03 the index missed the exact rank-5 chunk (0.6209 vs 0.6208), so two
+  fresh loads can build slightly different HNSW graphs. No gated number moved.
+- README `evals/results/research-retrieval/` updated: methods, comparison table, determinism caveat.
+
+**Decisions** (link ADRs)
+- [ADR 0036](decisions/0036-hybrid-retrieval.md) H1: Postgres FTS, RRF k = 60, OR of lexemes, 50 per side, filters on
+  both sides. After the eval (your call): vector stays the default and the baseline is unchanged. Keyword and hybrid
+  stay as measured modes for slice 6.
+- HNSW load drift: logged, not acted on (yours); revisit if a CI run flips.
+
+**AI concepts introduced / explained**
+- Lexical vs semantic retrieval. BM25 (TF saturation, IDF, length normalisation) vs Postgres `ts_rank_cd` (cover
+  density, no IDF).
+- Stemming and stopwords (`english` config). Why AND-style `plainto_tsquery` fails on full questions.
+- Reciprocal rank fusion: rank-only, no score normalisation, k flattens the head. Its weakness: equal weight for a
+  weak list.
+- A negative result is a result: measured, recorded, and the cheaper default kept.
+- Eval bias: a paraphrase-only golden set penalises lexical search (realistic for RMs, but worth knowing).
+
+**Domain questions added** (also in PLANNING)
+- 2026-11-29: HNSW graphs differ between fresh loads. Gate on exact, raise `ef_search` in the eval, or accept? Open.
+
+**Open questions / blockers**
+- Embedding model comparison (ADR 0028): qwen3 still unfinished (`~/briefwise-cmp/run.sh qwen`). If the model
+  changes, re-run the three-mode comparison (cost 0).
+- DESIGN updated (with your OK): 8 Retrieval row (vectors decided, hybrid measured, ADR 0036), 7.3 pipeline, 6.2 package comment.
+- First `workflow_dispatch` of `rag-eval.yml` still not tried.
+
+**Next session**
+- Either finish qwen3 and the embedding model decision, or slice 6 (Q1 query rewriting, RR1 reranking). Rewriting
+  can strip company names from the keyword query, the first revisit of ADR 0036.
+
+**Verify:** `./mvnw verify` green on 2026-11-29 (545 unit incl. `ArchitectureTest`, 178 IT, 1 JSON logging IT) after bumping `FlywayBaselineIT` to 20 migrations; UI typecheck, lint, 41 tests, build green after the type regeneration.
+
+**Proposed commit message**
+> feat(research): keyword and hybrid search, measured against vectors (vector stays default)
+
+---
+
+## Session 20 — 2026-11-28 — M2 slice 4: RAG golden set and vector retrieval baseline (model comparison open)
 
 **Phase:** M2 / slice 4, on branch `feat/m2-research`
 **Goal:** Golden set, `searchFilings`, a deterministic retrieval eval with a CI gate, and the local model comparison.
@@ -87,8 +184,8 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
     dropped.
 - CI `rag-eval.yml`: retrieval job from `app/` with `job,eval`, run locally the same way (no `local`, no API key,
   no Kafka) before writing it. `evals.yml` PR comment moved from `--edit-last` to a hidden marker, because two evals
-  would overwrite each other's comment. Both files parse (js-yaml). The workflow itself is unrun until the branch
-  is pushed.
+  would overwrite each other's comment. Both files parse (js-yaml). First GitHub run on PR #37 (2026-11-29): `PASSED`,
+  filtered recall@5 0.5789 vs 0.5789, 1 min 51 s, PR comment by marker; PR #37 merged (rebase).
 - Endpoint `GET /api/research/search` (`ResearchController`): ticker and form filters are repeatable, filedFrom is a
   date, topK is 1..20. A replay miss now maps to 422 in the shared handler (decided 2026-11-28, applies app-wide;
   the news adapters still catch their own misses). OpenAPI spec and UI types regenerated; UI checks green.
@@ -137,7 +234,7 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 **Open questions / blockers**
 - Embedding model: keep nomic or switch to embeddinggemma-2, decided after qwen3 (new ADR if switched; otherwise
   ADR 0028 gets a "compared" update; then DESIGN 8 embedding row).
-- `rag-eval.yml` is unrun on GitHub until the branch is pushed (first `workflow_dispatch`).
+- First `workflow_dispatch` of `rag-eval.yml` (possible now that it is on `master`) not tried yet.
 - Throwaway databases `briefwise_cmp_gemma` / `briefwise_cmp_qwen` stay until the comparison is done.
 
 **Next session**

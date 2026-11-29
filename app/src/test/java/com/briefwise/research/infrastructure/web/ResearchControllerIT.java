@@ -56,6 +56,17 @@ class ResearchControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void every_search_mode_is_served_case_insensitively() throws Exception {
+        for (String mode : new String[] {"vector", "KEYWORD", "Hybrid"}) {
+            mvc.perform(get("/api/research/search").param("q", "Who sells smartphones worldwide?")
+                            .param("ticker", "AAPL").param("topK", "3").param("mode", mode))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].rank").value(1))
+                    .andExpect(jsonPath("$[*].ticker", everyItem(is("AAPL"))));
+        }
+    }
+
+    @Test
     void a_filter_without_matching_filings_is_an_empty_list() throws Exception {
         mvc.perform(get("/api/research/search").param("q", "smartphones").param("ticker", "KO"))
                 .andExpect(status().isOk())
@@ -78,5 +89,8 @@ class ResearchControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/research/search").param("q", "x").param("filedFrom", "yesterday"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/research/search").param("q", "x").param("mode", "bm25"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Unknown search mode: bm25 (vector, keyword or hybrid)"));
     }
 }

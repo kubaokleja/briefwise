@@ -2,12 +2,25 @@
 
 **PASSED**: filtered recall@5 0.5789 vs baseline 0.5789 (+0.0000)
 
-Model `nomic-embed-text:v1.5`, chunker `chunks-1/512-64-100`, query vectors `replay`, golden set 45 cases (`88370b474d07`), ran 2026-11-28T20:27:08.309426300Z.
+Model `nomic-embed-text:v1.5`, chunker `chunks-1/512-64-100`, query vectors `replay`, golden set 45 cases (`88370b474d07`), ran 2026-11-29T17:07:20.657313400Z.
+
+Search method `VECTOR` (gated).
 
 | Mode | Cases | recall@5 | hit@5 | MRR@10 | nDCG@10 | ANN recall@5 |
 |---|---|---|---|---|---|---|
-| UNFILTERED | 38 | 0.579 | 0.605 | 0.392 | 0.431 | 1.000 |
-| FILTERED (gated) | 38 | 0.579 | 0.605 | 0.395 | 0.438 | 1.000 |
+| UNFILTERED | 38 | 0.579 | 0.605 | 0.392 | 0.431 | 0.996 |
+| FILTERED (gated) | 38 | 0.579 | 0.605 | 0.395 | 0.438 | 0.996 |
+
+All search methods (ADR 0036):
+
+| Method | Mode | recall@5 | hit@5 | MRR@10 | nDCG@10 | ANN recall@5 |
+|---|---|---|---|---|---|---|
+| VECTOR (gated) | UNFILTERED | 0.579 | 0.605 | 0.392 | 0.431 | 0.996 |
+| VECTOR (gated) | FILTERED | 0.579 | 0.605 | 0.395 | 0.438 | 0.996 |
+| KEYWORD | UNFILTERED | 0.079 | 0.079 | 0.066 | 0.069 | 1.000 |
+| KEYWORD | FILTERED | 0.184 | 0.184 | 0.124 | 0.167 | 1.000 |
+| HYBRID | UNFILTERED | 0.276 | 0.289 | 0.182 | 0.252 | 1.000 |
+| HYBRID | FILTERED | 0.303 | 0.316 | 0.219 | 0.286 | 1.000 |
 
 Top-1 similarity (input for the slice 7 "I don't know" decision):
 
