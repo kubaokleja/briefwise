@@ -3,27 +3,91 @@ package com.briefwise.research;
 import com.briefwise.research.domain.model.AccessionNo;
 import com.briefwise.research.domain.model.FailedFiling;
 import com.briefwise.research.domain.model.FilingIngestSummary;
+import com.briefwise.research.domain.model.FilingType;
 import com.briefwise.research.domain.model.IngestOutcome;
 import com.briefwise.research.domain.model.IngestedFiling;
+import com.briefwise.research.domain.model.QueryRecordingSummary;
+import com.briefwise.research.domain.model.RetrievalCaseResult.Mode;
+import com.briefwise.research.domain.model.RetrievalEvalResult;
+import com.briefwise.research.domain.model.RetrievalReport;
+import com.briefwise.research.domain.model.RetrievalSummary;
+import com.briefwise.research.domain.model.SearchMode;
+import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.port.FilingIngest;
+import com.briefwise.research.domain.port.FilingSearch;
+import com.briefwise.research.domain.port.QueryRecording;
+import com.briefwise.research.domain.port.RetrievalEvals;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * The only class other contexts may import from {@code research}. Planned: ask, searchFilings (M2). Methods are added
+ * The only class other contexts may import from {@code research}. Planned: ask (M2 slice 7). Methods are added
  * with the milestone that implements them (DESIGN 6.2); no logic here, delegate only.
  */
 @Component
 public class ResearchFacade {
 
     private final FilingIngest ingest;
+    private final QueryRecording queryRecording;
+    private final FilingSearch search;
+    private final RetrievalEvals retrievalEvals;
 
-    ResearchFacade(FilingIngest ingest) {
+    ResearchFacade(FilingIngest ingest, QueryRecording queryRecording, FilingSearch search,
+                   RetrievalEvals retrievalEvals) {
         this.ingest = ingest;
+        this.queryRecording = queryRecording;
+        this.search = search;
+        this.retrievalEvals = retrievalEvals;
+    }
+
+    /**
+     * The retrieval eval (ADR 0034, 0035): every golden question searched in both modes, scored against its anchors,
+     * reported in {@code evals/results/research-retrieval/} and gated on filtered recall@5 against the committed
+     * baseline. No LLM; with the {@code eval} profile no embedding model either.
+     *
+     * @throws IllegalStateException if no chunks are stored, an anchor matches no chunk or the golden set is invalid
+     * @throws com.briefwise.shared.domain.exception.ReplayMissException if a golden question was never recorded
+     */
+    public RetrievalEvalView evaluateRetrieval() {
+        RetrievalEvalResult result = retrievalEvals.evaluate();
+        RetrievalReport report = result.report();
+        RetrievalSummary filtered = report.summary(Mode.FILTERED);
+        RetrievalSummary unfiltered = report.summary(Mode.UNFILTERED);
+        return new RetrievalEvalView(result.gate().verdict().name(), result.passed(), result.gate().message(),
+                report.model(), report.chunkerVersion(), report.queryProvider(), report.golden().cases(),
+                filtered.recallAt5(), unfiltered.recallAt5(), filtered.mrrAt10(), filtered.ndcgAt10(),
+                filtered.annRecallAt5(), report.misses(Mode.FILTERED).size());
+    }
+
+    /**
+     * Vector search over the filing chunks (ADR 0030; the slice 4 baseline): the query is embedded with the
+     * configured query embedder and compared by cosine similarity with the chunks of the same model, filtered by
+     * ticker, form and filing date. Sections flagged by the injection screen were never chunked, so they never
+     * appear.
+     *
+     * @throws IllegalArgumentException if the query is blank or too long, {@code topK} is outside 1..20, or a form is
+     *         not {@code 10-K}, {@code 10-Q} or {@code 8-K}
+     * @throws com.briefwise.shared.domain.exception.ReplayMissException in replay mode (demo, eval), for a query that
+     *         was never recorded
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if the query budget is used up
+     */
+    public List<SearchHitView> searchFilings(FilingSearchRequest request) {
+        Set<FilingType> forms = request.forms().stream()
+                .map(f -> FilingType.fromForm(f).orElseThrow(() -> new IllegalArgumentException("Unknown form: " + f)))
+                .collect(Collectors.toSet());
+        SearchQuery query = new SearchQuery(request.query(), request.tickers(), forms, request.filedFrom(),
+                request.topK());
+        return search.search(query, SearchMode.ANN).stream()
+                .map(h -> new SearchHitView(h.chunkId(), h.ticker(), h.accessionNo().value(), h.form().form(),
+                        h.filedAt(), h.itemId(), h.sectionTitle(), h.ordinal(), h.text(), h.similarity(), h.rank()))
+                .toList();
     }
 
     /**
@@ -64,6 +128,19 @@ public class ResearchFacade {
         return view(ingest.ingestHeld());
     }
 
+    /**
+     * Records the query embeddings of every golden-set question with the live model (ADR 0029): only questions
+     * without a recording are embedded, so recorded vectors never move. Explicit local step
+     * ({@code record-query-embeddings} job), never in a test.
+     *
+     * @throws IllegalStateException if the query provider is not the live model, or the golden set or the fixture
+     *         file is invalid
+     */
+    public QueryRecordingView recordQueryEmbeddings() {
+        QueryRecordingSummary s = queryRecording.recordGoldenQueries();
+        return new QueryRecordingView(s.model(), s.questions(), s.embedded(), s.kept(), s.dropped());
+    }
+
     private static IngestedFilingView view(IngestedFiling f) {
         return new IngestedFilingView(f.ticker(), f.ref().accessionNo().value(), f.ref().type().form(),
                 f.ref().filedAt(), IngestOutcomeView.valueOf(f.outcome().name()), f.sections(), f.suspectedSections(),
@@ -84,6 +161,34 @@ public class ResearchFacade {
     }
 
     public enum IngestOutcomeView { INSERTED, REPLACED, UNCHANGED }
+
+    /**
+     * A retrieval eval run: the gate {@code verdict} ({@code NO_BASELINE}, {@code PASSED}, {@code REGRESSED},
+     * {@code NOT_COMPARABLE}, {@code BASELINE_ACCEPTED}), whether it {@code passed}, what was measured and the headline
+     * metrics; {@code filteredMisses} is the number of answerable cases with an anchor missing from the filtered top 5.
+     */
+    public record RetrievalEvalView(String verdict, boolean passed, String message, String model,
+                                    String chunkerVersion, String queryProvider, int cases, double filteredRecallAt5,
+                                    double unfilteredRecallAt5, double filteredMrrAt10, double filteredNdcgAt10,
+                                    double filteredAnnRecallAt5, int filteredMisses) {}
+
+    /**
+     * A filing search: {@code query} text, optional filters (empty set = any ticker / form; {@code forms} as
+     * {@code 10-K}, {@code 10-Q}, {@code 8-K}), and how many hits ({@code topK}, 1 to 20).
+     */
+    public record FilingSearchRequest(String query, Set<Ticker> tickers, Set<String> forms,
+                                      Optional<LocalDate> filedFrom, int topK) {}
+
+    /**
+     * One hit: the chunk, where it comes from (ticker, accession, form, filing date, section item and title, position
+     * in the section), its text, cosine {@code similarity} to the query and {@code rank} (1 = closest).
+     */
+    public record SearchHitView(UUID chunkId, Ticker ticker, String accessionNo, String form, LocalDate filedAt,
+                                String itemId, String sectionTitle, int ordinal, String text, double similarity,
+                                int rank) {}
+
+    /** {@code embedded}: new questions sent to the model; {@code kept}: already recorded; {@code dropped}: obsolete. */
+    public record QueryRecordingView(String model, int questions, int embedded, int kept, int dropped) {}
 
     /**
      * {@code suspectedSections}: flagged by the injection screen, stored but never chunked or retrieved;

@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "cases": [
+    {
+      "id": "it-01",
+      "question": "Which company designs smartphones and sells them worldwide?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [
+        {"accessionNo": "0000320193-26-000026", "itemId": "1", "span": "The Company designs smartphones."}
+      ],
+      "note": "Synthetic test snapshot (ResearchFacadeIT); not bound by the RagGoldenSetTest rules."
+    },
+    {
+      "id": "it-02",
+      "question": "Will the share price recover next month?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [],
+      "note": "Forecast question."
+    }
+  ]
+}

@@ -9,12 +9,17 @@ import java.util.regex.Pattern;
  * wait until consumed), sweep, portfolio summaries. {@code news-classify}: the sweep alone.
  * {@code news-classification-eval}: the classification eval against the golden set (ADR 0018); never scheduled.
  * {@code filing-ingest}: SEC filings of the held companies (ADR 0025, 0026); admin endpoint and runner only.
+ * {@code record-query-embeddings}: query vectors of the RAG golden set with the live model (ADR 0029); local only.
+ * {@code research-retrieval-eval}: the retrieval eval and its gate (ADR 0035); {@code rag-eval.yml} or "run now".
+ * Both share the lock group {@code research-eval}: the eval reads the recordings the other job writes.
  */
 public enum JobName {
     NEWS_INGEST("news-ingest", "news-pipeline"),
     NEWS_CLASSIFY("news-classify", "news-pipeline"),
     NEWS_CLASSIFICATION_EVAL("news-classification-eval", "news-classification-eval"),
-    FILING_INGEST("filing-ingest", "filing-ingest");
+    FILING_INGEST("filing-ingest", "filing-ingest"),
+    RECORD_QUERY_EMBEDDINGS("record-query-embeddings", "research-eval"),
+    RESEARCH_RETRIEVAL_EVAL("research-retrieval-eval", "research-eval");
 
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{0,63}");
 

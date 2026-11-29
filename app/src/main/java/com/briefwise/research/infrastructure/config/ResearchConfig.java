@@ -13,7 +13,7 @@ class ResearchConfig {
 
     @Bean
     FilingSelectionPolicy filingSelectionPolicy(ResearchProperties properties) {
-        return new FilingSelectionPolicy(properties.ingest().lookbackDays());
+        return new FilingSelectionPolicy(properties.ingest().lookbackDays(), properties.ingest().asOf());
     }
 
     @Bean

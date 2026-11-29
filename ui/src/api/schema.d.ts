@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -283,6 +299,24 @@ export interface components {
             tickers: string[];
             url: string;
             weight: number;
+        };
+        SearchHitResponse: {
+            accessionNo: string;
+            /** Format: uuid */
+            chunkId: string;
+            /** Format: date */
+            filedAt: string;
+            form: string;
+            itemId: string;
+            /** Format: int32 */
+            ordinal: number;
+            /** Format: int32 */
+            rank: number;
+            sectionTitle: string;
+            /** Format: double */
+            similarity: number;
+            text: string;
+            ticker: string;
         };
         SummaryResponse: {
             aiGenerated: boolean;
@@ -531,6 +565,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SummaryResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Question or search text, at most 1,000 characters */
+                q: string;
+                /** @description Ticker filter, repeatable; none = all companies */
+                ticker?: string[];
+                /** @description Form filter (10-K, 10-Q, 8-K), repeatable; none = all forms */
+                form?: string[];
+                /** @description Only filings filed on or after this date */
+                filedFrom?: string;
+                /** @description Number of hits, 1 to 20 */
+                topK?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchHitResponse"][];
                 };
             };
         };

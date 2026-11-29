@@ -409,26 +409,66 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   trigram 0.6 stays; same-event grouping moves to the M4 brief
 
 ### Slice 4 — RAG golden set and vector retrieval baseline
-- [ ] Decide RE1 golden set: 40–50 questions ([DESIGN 10](DESIGN.md#10-evaluation-strategy)) incl. unanswerable ones
-  ("I don't know" expected) and multi-ticker ones; expected sources as stable anchors (accession + item + quoted
-  span, not chunk ids, which change on re-chunking); written before any retrieval output; drafted by Claude and
-  reviewed by you (sample + agreement, as ADR 0010); filings public, so committed plain; news-based questions only
-  via the encrypted path (ADR 0018) or synthetic news -> ADR
-- [ ] Decide RE2 retrieval metrics and gate: recall@5 (DESIGN 10), MRR / nDCG as extra; which run is the baseline;
-  CI gate "recall@5 >= baseline" runs where (every PR with recorded query embeddings per V2, or `workflow_dispatch`)
-  -> ADR
-- [ ] `evals/rag_golden.json` + `evals/labelling/` provenance README; anchor resolver (anchor -> chunk ids at eval
-  time) + test
-- [ ] `ResearchFacade.searchFilings(SearchQuery)`: metadata filters (ticker, form, filed-after), top-k, cosine;
-  `SearchHit` (chunk, score, rank); port `ChunkSearch`; repository IT (filter + order)
-- [ ] Retrieval eval runner (Java, no LLM, cost 0): `research-retrieval-eval` job; report in
-  `evals/results/research-retrieval/` (recall@k per question, misses listed); first run committed as baseline
+- [x] Decide RE1 golden set -> [ADR 0034](decisions/0034-rag-golden-set.md): ~45 filing-only cases (~32 answerable,
+  ~6 multi-ticker, ~7 unanswerable); RM phrasing, no 4-word run copied from the anchor span (test); anchors
+  accession + item + verbatim span (1–3, any counts; unresolved anchor fails the run); Claude-drafted before any
+  search code, ~15 reviewed by you (agreement recorded); committed plain
+- [x] Decide RE2 retrieval metrics and gate -> [ADR 0035](decisions/0035-retrieval-metrics-and-gate.md): recall@5
+  gated (filtered by case tickers), hit@5 / MRR / nDCG@10 / ANN recall@5 / unanswerable top-1 similarity reported;
+  both modes (unfiltered, filtered); comparable on golden set only (ADR 0022 rule); gate >= baseline (1e-9);
+  `rag-eval.yml` on path-filtered PRs + `workflow_dispatch`
+- [x] Query embeddings (ADR 0028/0029, missing from this list until 2026-11-28): `query-prefix`, `provider:
+  ollama | replay` (`hashing` in tests), port `QueryEmbedder`; `OllamaQueryEmbedder` (shared `OllamaEmbeddingClients`,
+  budget feature `research-query`, one generation-log row per call); `ReplayQueryEmbedder` (no budget, no log row) +
+  `JsonlQueryEmbeddingFixtures` (`evals/replay/embeddings/{model}.jsonl`, key recomputed per line); job
+  `record-query-embeddings` (lock group `research-eval`; embeds only unrecorded questions). `QueryEmbeddingKeyTest`,
+  `OllamaQueryEmbedderTest` (5, WireMock), `ReplayQueryEmbedderTest` (7), `QueryRecordingServiceTest`,
+  `JsonRagGoldenSetTest`, `JobServiceTest` (+1), `JobModelTest`; the recording run itself is in the first-run step
+- [x] ANN recall (ADR 0030, missing until 2026-11-28): eval reports HNSW vs exact top-5; >= 0.95 or revisit
+  (first run: 1.000, no revisit)
+- [x] `evals/rag_golden.json` (45 cases, 15/15 reviewed) + `evals/labelling/` provenance README; `RagGoldenSetTest`
+  (span rules, no copied wording) on every build; `AnchorResolver` (anchor -> chunk ids at eval time, one shared
+  normalisation; an unresolved anchor fails the run) + `AnchorResolverTest`
+- [x] `ResearchFacade.searchFilings(FilingSearchRequest)` (facade record, so other contexts need no research domain
+  types): `SearchQuery` (text <= 1,000 chars, tickers, forms, filed-from, topK 1..20), `SearchHit` (provenance,
+  cosine similarity, rank), `SearchMode` `ANN | EXACT` (exact only for the eval's ANN recall); ports `FilingSearch`
+  (service: embed, then search the embedder's model) and `ChunkSearch` (`JdbcChunkSearch`: inner HNSW-shaped query
+  with `ef_search` 100 + `strict_order`, outer join for accession / item, ties by chunk id). `SearchQueryTest`,
+  `FilingSearchServiceTest`, `JdbcChunkSearchIT` (6: ranking + provenance, model filter, ticker / form / date filters,
+  exact = ANN, tie order, HNSW plan; moved from `ChunkRepositoryAdapterIT`), `ResearchFacadeIT` (+1: clean passage
+  found, suspected EX-99.1 never)
+- [x] Retrieval eval runner (Java, no LLM, cost 0): `RetrievalEvalService` behind port `RetrievalEvals` (embed once,
+  top 10 per mode, ANN + exact), `RetrievalMetrics` (recall@5, hit@5, MRR@10, nDCG@10, ANN recall@5),
+  `RagGoldenFingerprint`, `RetrievalReport` / `RetrievalSummary` (incl. top-1 similarity answerable vs unanswerable),
+  `RetrievalGate` (ADR 0022 verdicts, tolerance 1e-9); `ResearchFacade.evaluateRetrieval()`; job
+  `research-retrieval-eval` (lock group `research-eval`); `FileRetrievalReports` + `RetrievalMarkdown` in
+  `evals/results/research-retrieval/` (README with definitions). Tests: `RetrievalMetricsTest` (hand-computed),
+  `AnchorResolverTest`, `RetrievalGateTest`, `RagGoldenFingerprintTest`, `RetrievalEvalServiceTest`,
+  `FileRetrievalReportsTest`, `JobServiceTest` (+1), `ResearchFacadeIT` (+1, fixture, deterministic re-run `PASSED`)
+- [x] First run (2026-11-28): 45 query vectors recorded (`evals/replay/embeddings/nomic-embed-text_v1.5.jsonl`);
+  corpus pinned (`briefwise.research.ingest.as-of` 2026-11-15 in `eval`, after a fresh load drifted 110 -> 108
+  filings); pooling of the 23 misses -> 12 extra anchors, anchors of one company are alternatives (ADR 0034 / 0035
+  updates); two independent pinned loads identical to the local DB; `baseline.json` filtered recall@5 0.579, hit@5
+  0.605, MRR@10 0.395, nDCG@10 0.438, ANN recall@5 1.000 (>= 0.95, no revisit); re-run `PASSED`
 - [ ] Local embedding model comparison (ADR 0028): re-embed into a throwaway DB with `embeddinggemma-2` and
   `qwen3-embedding:0.6b` (their prefixes per model card), recall@5 vs the nomic baseline, ingest time; a clear win
-  -> new ADR switching the model
-- [ ] `GET /api/research/search?q=&ticker=` (debug / UI side panel); `docs/api.http` (200, 400, empty); OpenAPI +
-  UI types regenerated
-- [ ] Update skill `new-eval-case` for the RAG golden set (anchors, unanswerable cases)
+  -> new ADR switching the model. Partly done 2026-11-29: `request-dimensions` property (Matryoshka cut);
+  embeddinggemma-2 filtered recall@5 0.618 vs 0.579, ingest 157 vs 74 min, net +1.5 cases (not clear). Left: qwen3
+  (33/110 filings in `briefwise_cmp_qwen`, stopped for low memory), then the decision (ADR / ADR 0028 update,
+  DESIGN 8 embedding row), drop the comparison databases
+- [x] CI `.github/workflows/rag-eval.yml` (ADR 0035; was planned for slice 9, the retrieval job comes now): PR path
+  filter (research code, `application-eval.yml`, golden set, recordings, snapshots, the workflow) + `workflow_dispatch`
+  (`accept_new_baseline`); pgvector service, build, `filing-ingest` then `research-retrieval-eval` from `app/` with
+  `job,eval` (checked locally: starts with no API key and no Kafka); step summary, PR comment by hidden marker
+  (`evals.yml` moved to the same scheme), artifact. First `workflow_dispatch` once the branch is pushed
+- [x] `GET /api/research/search?q=&ticker=&form=&filedFrom=&topK=` (`ResearchController`, facade only; ticker / form
+  repeatable; debug / UI side panel); `ReplayMissException` -> 422 problem detail with `feature` in the shared
+  `ApiExceptionHandler` (decided 2026-11-28: valid request, not servable in replay mode, never retried);
+  `docs/api.http` research section (200, empty, 400, 422 note); `ResearchControllerIT` (3), `ApiExceptionHandlerTest`
+  (+1); `docs/openapi.json` (+116 lines, additive) and `ui/src/api/schema.d.ts` regenerated; UI typecheck, lint,
+  41 tests, build green
+- [x] Update skill `new-eval-case` for the RAG golden set: case format, span and no-copy rules, alternatives per
+  company, unanswerable cases, pooling, re-recording query embeddings, re-baselining, pinned `as-of`
 
 ### Slice 5 — Hybrid search
 - [ ] Decide H1: Postgres full-text (`tsvector`, `english` config, `ts_rank_cd`; not true BM25) vs a BM25

@@ -3,6 +3,8 @@ package com.briefwise.research.infrastructure.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.time.LocalDate;
+import java.util.Optional;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -16,7 +18,8 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("briefwise.research")
 record ResearchProperties(@Valid @DefaultValue Ingest ingest, @Valid @DefaultValue Chunking chunking) {
 
-    record Ingest(@DefaultValue("365") @Positive int lookbackDays) {}
+    /** {@code as-of}: pins the selection date (eval corpus, ADR 0035 update); empty = today. */
+    record Ingest(@DefaultValue("365") @Positive int lookbackDays, Optional<LocalDate> asOf) {}
 
     record Chunking(@DefaultValue("512") @Positive int maxTokens,
                     @DefaultValue("64") @PositiveOrZero int overlapTokens,

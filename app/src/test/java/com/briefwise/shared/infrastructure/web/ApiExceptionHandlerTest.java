@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.briefwise.shared.domain.exception.ReplayMissException;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,21 @@ class ApiExceptionHandlerTest {
             throw new UsageLimitExceededException("news-classification", new BigDecimal("0.10"),
                     new BigDecimal("0.10"));
         }
+
+        @GetMapping("/replayed")
+        String replayed() {
+            throw new ReplayMissException("research-query", "a".repeat(64));
+        }
+    }
+
+    @Test
+    void a_replay_miss_is_422_problem_detail_naming_the_feature() throws Exception {
+        mvc.perform(get("/replayed"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.feature").value("research-query"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("never recorded")));
     }
 
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new BudgetedController())

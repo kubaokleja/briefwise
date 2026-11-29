@@ -1,5 +1,6 @@
 package com.briefwise.shared.infrastructure.web;
 
+import com.briefwise.shared.domain.exception.ReplayMissException;
 import com.briefwise.shared.domain.exception.ResourceNotFoundException;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -26,6 +27,19 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UsageLimitExceededException.class)
     ProblemDetail usageLimitExceeded(UsageLimitExceededException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        problem.setProperty("feature", e.feature());
+        return problem;
+    }
+
+    /**
+     * Replay mode (demo, eval) has no recording for this input, and the model is not called (ADR 0015, 0029): the
+     * request is valid but cannot be served here, so 422, never retried. Decided 2026-11-28 (M2 slice 4).
+     */
+    @ExceptionHandler(ReplayMissException.class)
+    ProblemDetail replayMiss(ReplayMissException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
+                "Replay mode answers only recorded inputs, and this one was never recorded (feature '"
+                        + e.feature() + "')");
         problem.setProperty("feature", e.feature());
         return problem;
     }
