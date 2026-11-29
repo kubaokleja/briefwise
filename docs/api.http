@@ -1,6 +1,6 @@
 ### Briefwise API: happy path, 404, 400 per context. Run the app (`local` profile) and use IntelliJ / VS Code REST Client.
 ### These cases are verified automatically by PortfolioControllerIT, MarketControllerIT, AdminJobControllerIT,
-### PortfolioNewsControllerIT and NewsControllerIT.
+### PortfolioNewsControllerIT, NewsControllerIT and ResearchControllerIT (the 422 in ApiExceptionHandlerTest).
 @host = http://localhost:8080
 @corePortfolio = b0000000-0000-4000-8000-000000000002
 
@@ -70,6 +70,11 @@ POST {{host}}/api/admin/jobs/news-classification-eval/run
 ### that also rewrites the snapshot. Safe to repeat: unchanged filings are counted, not stored again
 POST {{host}}/api/admin/jobs/filing-ingest/run
 
+### Record the query embeddings of the RAG golden set - 200 (ADR 0029). Needs live Ollama with the embedding model
+### (provider ollama, the local default); only questions without a recording are embedded, then
+### evals/replay/embeddings/{model}.jsonl is rewritten. Status FAILED with provider replay
+POST {{host}}/api/admin/jobs/record-query-embeddings/run
+
 ### Unknown job - 404
 POST {{host}}/api/admin/jobs/risk-alerts/run
 
@@ -102,6 +107,23 @@ GET {{host}}/api/portfolios/00000000-0000-4000-8000-0000000000ff/news/relevant
 
 ### Malformed id - 400
 GET {{host}}/api/portfolios/not-a-uuid/news/summary
+
+################################################################ research
+
+### Filing search (vector baseline, ADR 0030) - 200. Locally the query is embedded by Ollama (nomic-embed-text:v1.5
+### must be pulled); filings must be ingested (job filing-ingest). ticker and form are repeatable filters
+GET {{host}}/api/research/search?q=Why did JPMorgan buy back less stock?&ticker=JPM&topK=5
+X-Correlation-ID: manual-research-001
+
+### Filters with no matching filings - 200, empty list
+GET {{host}}/api/research/search?q=smartphones&ticker=AAPL&filedFrom=2030-01-01
+
+### Unknown form - 400 (also: blank q, malformed ticker, topK outside 1..20)
+GET {{host}}/api/research/search?q=risk factors&form=S-1
+
+### In replay mode (demo, eval profile): a query never recorded - 422, problem detail names the feature
+### (research-query). Only the golden-set questions are recorded (evals/replay/embeddings/)
+GET {{host}}/api/research/search?q=a question nobody recorded
 
 ################################################################ ops
 

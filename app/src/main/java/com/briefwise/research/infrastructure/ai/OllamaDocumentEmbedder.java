@@ -8,7 +8,6 @@ import com.briefwise.research.domain.model.Embedding;
 import com.briefwise.research.domain.port.DocumentEmbedder;
 import com.briefwise.research.domain.port.TokenCounter;
 import com.briefwise.shared.domain.model.TokenCount;
-import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,19 +16,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
-import org.springframework.ai.ollama.OllamaEmbeddingModel;
-import org.springframework.ai.ollama.api.OllamaApi;
-import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
-import org.springframework.ai.ollama.management.ModelManagementOptions;
-import org.springframework.ai.retry.TransientAiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClient;
 
 /**
  * Live document embeddings from Ollama {@code /api/embed} (ADR 0028), active with
@@ -46,8 +36,8 @@ import org.springframework.web.client.RestClient;
  *       {@code AiopsFacade.checkAndRecordUsage} at cost 0, so a hosted model later is gated without new code.
  *       Ingest calls are not written to {@code ai_generation_log}: the run reports them as metrics (ADR 0028).</li>
  * </ul>
- * The adapter builds its own {@code OllamaApi} so it gets its own timeouts: Spring AI's shared Ollama client has
- * none, and a shorter one would also cut the dev chat model.
+ * The client (own {@code OllamaApi} with timeouts, retry on transient errors) comes from
+ * {@link OllamaEmbeddingClients}, shared with the query embedder.
  */
 @Component
 @ConditionalOnProperty(prefix = "briefwise.research.embedding", name = "source", havingValue = "ollama")
@@ -71,45 +61,8 @@ class OllamaDocumentEmbedder implements DocumentEmbedder {
         // the largest chunk by design: a merged tail, plus the document prefix
         this.maxInputTokens = maxTokens + minTailTokens + tokens.count(properties.documentPrefix());
         aiops.ensureConfigured(properties.feature(), properties.model());
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(properties.ollama().connectTimeout());
-        requestFactory.setReadTimeout(properties.ollama().readTimeout());
-        OllamaApi api = OllamaApi.builder()
-                .baseUrl(properties.ollama().baseUrl())
-                .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
-                .build();
-        this.model = OllamaEmbeddingModel.builder()
-                .ollamaApi(api)
-                .options(OllamaEmbeddingOptions.builder()
-                        .model(properties.model())
-                        .truncate(false)
-                        .keepAlive(properties.ollama().keepAlive())
-                        .build())
-                .modelManagementOptions(ModelManagementOptions.defaults())   // never pulls: README step
-                .build();
-        this.retry = new RetryTemplate(RetryPolicy.builder()
-                .predicate(OllamaDocumentEmbedder::isTransient)
-                .maxRetries(properties.ollama().maxRetries())
-                .delay(properties.ollama().retryDelay())
-                .multiplier(2)
-                .build());
-    }
-
-    /**
-     * 5xx ({@link TransientAiException}), I/O errors and timeouts. A read timeout can surface as a plain
-     * {@code RestClientException} ("error while extracting response") around a {@code SocketTimeoutException}, so the
-     * cause chain is checked. 4xx ({@code NonTransientAiException}) is never retried.
-     */
-    private static boolean isTransient(Throwable e) {
-        if (e instanceof TransientAiException || e instanceof ResourceAccessException) {
-            return true;
-        }
-        for (Throwable cause = e.getCause(); cause != null; cause = cause.getCause()) {
-            if (cause instanceof IOException) {
-                return true;
-            }
-        }
-        return false;
+        this.model = OllamaEmbeddingClients.model(properties);
+        this.retry = OllamaEmbeddingClients.retry(properties);
     }
 
     @Override

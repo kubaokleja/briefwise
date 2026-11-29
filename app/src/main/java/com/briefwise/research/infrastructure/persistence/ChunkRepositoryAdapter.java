@@ -4,7 +4,9 @@ import com.briefwise.research.domain.model.AccessionNo;
 import com.briefwise.research.domain.model.ChunkVector;
 import com.briefwise.research.domain.model.Filing;
 import com.briefwise.research.domain.model.FilingChunk;
+import com.briefwise.research.domain.model.SectionChunk;
 import com.briefwise.research.domain.port.ChunkRepository;
+import com.briefwise.shared.domain.model.Ticker;
 import java.sql.Date;
 import java.util.List;
 import java.util.UUID;
@@ -75,5 +77,28 @@ class ChunkRepositoryAdapter implements ChunkRepository {
                 (rs, row) -> new ChunkVector(new AccessionNo(rs.getString("accession_no")), rs.getString("item_id"),
                         rs.getInt("ordinal"), rs.getString("text"), PgVectorText.parse(rs.getString("embedding"))),
                 chunkerVersion, embeddingModel);
+    }
+
+    @Override
+    public int total(String chunkerVersion, String embeddingModel) {
+        Integer total = jdbc.queryForObject(
+                "SELECT count(*) FROM research_chunks WHERE chunker_version = ? AND embedding_model = ?",
+                Integer.class, chunkerVersion, embeddingModel);
+        return total == null ? 0 : total;
+    }
+
+    @Override
+    public List<SectionChunk> sectionChunks(AccessionNo accessionNo, String itemId, String chunkerVersion,
+                                            String embeddingModel) {
+        return jdbc.query("""
+                SELECT c.id, f.ticker, c.ordinal, c.text
+                FROM research_chunks c
+                JOIN research_filing_sections s ON s.id = c.section_id
+                JOIN research_filings f ON f.id = c.filing_id
+                WHERE f.accession_no = ? AND s.item_id = ? AND c.chunker_version = ? AND c.embedding_model = ?
+                ORDER BY c.ordinal""",
+                (rs, row) -> new SectionChunk(rs.getObject("id", UUID.class), new Ticker(rs.getString("ticker")),
+                        rs.getInt("ordinal"), rs.getString("text")),
+                accessionNo.value(), itemId, chunkerVersion, embeddingModel);
     }
 }

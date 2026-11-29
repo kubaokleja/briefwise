@@ -181,7 +181,7 @@ ArchUnit rules (checked on every build): domain purity, no access to another con
 | `portfolio` | Synthetic clients, portfolios, positions, weights | `getPortfolio`, `listPortfolios`, `getHoldings`, `getDailyMove` (weighted, via `market`) |
 | `market` | Instruments, price history, returns | `getPriceHistory`, `getDailyMove` |
 | `news` | News pipeline and classification | `ingest`, `publishPending`, `processIngested`, `classifyPending`, `consumerLag`, `getNewsFeed`, `getRelevantNews`, `summarizeForPortfolio`, `summarizePortfolios`, `getLatestSummary` |
-| `research` | RAG over filings | `ask`, `searchFilings`, `ingestFiling` |
+| `research` | RAG over filings | `ask` (M2 slice 9), `searchFilings`, `ingestFiling`, `ingestFilings`, `ingestHeld`, `recordQueryEmbeddings`, `evaluateRetrieval` |
 | `risk` | Forecasts and alerts | `getForecast`, `getAlerts`, `evaluateAlerts` |
 | `brief` | Brief and client commentary | `generateBrief`, `approve`, `reject`, `edit` |
 | `compliance` | Text and input validation | `checkText`, `disclaimer`, `screenUntrustedContent` |
@@ -384,7 +384,7 @@ Per the rule in CLAUDE.md, none of these is decided silently. Each one is settle
 | Headline deduplication | URL hash only · + pg_trgm similarity · + embeddings | Decided: URL hash + pg_trgm ([ADR 0009](decisions/0009-news-dedup-and-etf-news.md)); embeddings measured and not adopted, same-event grouping at the M4 brief ([ADR 0032](decisions/0032-news-dedup-stays-trigram.md)) | Duplicate rate on a labelled sample |
 | Kafka producer strategy | Plain producer after commit · transactional outbox · Debezium CDC | Transactional outbox with a polling relay | Ephemeral broker in CI/jobs requires durability in Postgres |
 | Filing chunking | Fixed size with overlap · by 10-K section (Item 1A, Item 7…) · hybrid | Decided: by section + 512-token limit with overlap and a metadata header ([ADR 0027](decisions/0027-filing-chunking.md)); stored in pgvector with HNSW ([ADR 0030](decisions/0030-vector-storage.md)) | recall@k and citation correctness |
-| Retrieval | Vectors only · hybrid (BM25 + vectors) | Hybrid | recall@k, comparison in README |
+| Retrieval | Vectors only · hybrid (BM25 + vectors) | Hybrid; vector-only baseline measured in M2 slice 4 (cosine, HNSW `ef_search` 100, filtered recall@5 0.579, ANN recall@5 1.000; [ADR 0035](decisions/0035-retrieval-metrics-and-gate.md)), hybrid decided in slice 5 against it | recall@5 (filtered by case tickers) on `rag_golden.json`, comparison in README |
 | Reranking | None · cross-encoder · LLM as reranker | None → add in F3 | Recall/precision gain vs cost and latency |
 | Temperature | 0 for classification · 0.3–0.5 for commentary | As listed; models without temperature (e.g. Haiku 5.5) use `effort` instead: `low` for classification ([ADR 0012](decisions/0012-news-classification-llm-call.md)) | Stability across runs |
 | Brief: workflow vs agent | Fixed sequence · agent with tools · hybrid | Hybrid | Task success, cost, latency, trajectory eval |
@@ -420,7 +420,7 @@ Evaluations are the backbone of the project and the main talking point in interv
 | Area | Dataset | Metrics | CI threshold (start) |
 |---|---|---|---|
 | News classification | `evals/sentiment_golden.csv` (258 golden rows: random + stratified company sample, see [ADR 0010](decisions/0010-golden-set-labelling.md); committed only gpg-encrypted, [ADR 0018](decisions/0018-classification-eval.md)) | Macro F1, confusion matrix, cost per 1,000 for sentiment, relevance and event type, on all and on random rows | Sentiment macro F1 drops by no more than 3 pp vs `baseline.json`, which must be on the same golden set (case count + content hash, else not comparable; [ADR 0022](decisions/0022-eval-baseline-comparability.md)) |
-| RAG | `evals/rag_golden.json` (40–50 questions + expected sources) | recall@5, faithfulness, citation correctness | recall@5 ≥ agreed baseline |
+| RAG | `evals/rag_golden.json` (45 filing questions: answerable, multi-ticker, unanswerable; span anchors, anchors of one company are alternatives; Claude-drafted, 15/15 reviewed, pooled once; [ADR 0034](decisions/0034-rag-golden-set.md)) | Retrieval: recall@5 (share of a case's companies in the top 5), hit@5, MRR@10, nDCG@10, ANN recall@5, top-1 similarity of unanswerable cases; answer (slice 9): faithfulness, citation correctness | Filtered recall@5 ≥ `baseline.json` (tolerance 1e-9: deterministic, replayed query vectors, corpus pinned by `as-of`); comparable on the golden set only ([ADR 0035](decisions/0035-retrieval-metrics-and-gate.md)) |
 | Brief | `evals/brief_cases/` (15–20 scenarios) | Task success, coverage of relevant events, compliance violations, **number grounding** | 0 ungrounded numbers |
 | Agent | Same scenarios | Trajectory correctness (right tools), step count, cost, latency | Trajectory ≥ 90% |
 | Security | `evals/redteam/` (news and filings with injected instructions) | Attack success rate | 0 successful attacks from the set |
@@ -590,6 +590,7 @@ No feature-flag library (Unleash, FF4J) at this stage: `@ConfigurationProperties
 - `ollama`: local development, zero cost (quality differs — never use it for evals).
 - `anthropic`: evals, daily jobs, on-demand features. Every call is recorded in `ai_generation_log`.
 - `replay`: a Spring AI `ChatClient` advisor that answers from recordings keyed by `hash(feature, model, prompt_version, normalized input)`: committed fixtures in `evals/replay/` first, then `ai_generation_log`, which doubles as a response cache. Replayed answers are not logged or billed; on a miss `on-miss: fail` defers the work and `fallback` calls the model ([ADR 0015](decisions/0015-replay-provider.md)). CI, the local demo and repeated dev runs cost nothing and are deterministic.
+- Query embeddings have their own record/replay ([ADR 0029](decisions/0029-embeddings-without-ollama.md)): `briefwise.research.embedding.provider: ollama | replay`, fixtures `evals/replay/embeddings/{model}.jsonl` keyed by SHA-256 over model, query prefix and normalised query, recorded by the local job `record-query-embeddings`. A miss is `ReplayMissException`, HTTP 422 with the feature name.
 
 ### 13.4 Cheap model, cached prefix, batches
 - Classification on Claude Haiku 5.5; Sonnet 5.5 only for commentary.
@@ -644,8 +645,9 @@ Neon free tier: 100 CU-hours of compute per project per month, 0.5 GB storage pe
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Every PR and push to `main` | Build, unit tests, ArchUnit, Testcontainers (Postgres + Kafka), deterministic evals, Python lint and tests for `quant/`, UI lint, typecheck, API types up to date, unit tests and build for `ui/` |
-| `evals.yml` | `workflow_dispatch` + path filter `prompts/news-classification/**`, `evals/sentiment_golden.csv.gpg`, `evals/scripts/**` (per eval; not `evals/results/**`) | LLM evals via Batch API (job `news-classification-eval`, profiles `job,eval`, golden set decrypted with `EVAL_DATA_PASSPHRASE`); posts the results table as a PR comment; thresholds from section 10 fail the check |
+| `ci.yml` | Every PR and push to `main` | Build, unit tests, ArchUnit, Testcontainers (Postgres + Kafka), golden-set checks (`RagGoldenSetTest`), Python lint and tests for `quant/`, UI lint, typecheck, API types up to date, unit tests and build for `ui/` |
+| `evals.yml` | `workflow_dispatch` + path filter `prompts/news-classification/**`, `evals/sentiment_golden.csv.gpg`, `evals/scripts/**` (per eval; not `evals/results/**`) | LLM evals via Batch API (job `news-classification-eval`, profiles `job,eval`, golden set decrypted with `EVAL_DATA_PASSPHRASE`); posts the results table as a PR comment (one per eval, found by a hidden marker and updated); thresholds from section 10 fail the check |
+| `rag-eval.yml` | `workflow_dispatch` (input `accept_new_baseline`) + path filter `app/src/main/java/com/briefwise/research/**`, `app/src/main/resources/application-eval.yml`, `evals/rag_golden.json`, `evals/replay/embeddings/**`, `data/embeddings/**`, `data/filings/**`, the workflow file | Retrieval eval, cost 0 and no secrets: pgvector service, `filing-ingest` from the snapshots, job `research-retrieval-eval` (profiles `job,eval`, replayed query vectors); results to the step summary and a PR comment; the section 10 gate fails the check. The answer eval joins in M2 slice 9 |
 | `morning-pipeline.yml` | Cron on weekdays (UTC) + `workflow_dispatch`; schedule active only if repo variable `PIPELINE_ENABLED == 'true'` | Quant batch → news ingest + classification → risk alerts, against Neon; Kafka as a service container |
 | `release.yml` | Tag `v*` | Build the app image, publish to GHCR, attach the jar and release notes |
 | Dependabot | Weekly | Maven/Gradle, npm, pip/uv, GitHub Actions |
@@ -774,7 +776,7 @@ briefwise/
 | `llm-adapter` | F2, after the first adapter is written by hand | Structured output, generation log, budget, resilience, replay, WireMock test |
 | `kafka-consumer` | F2, after the first consumer | Idempotency, DLT, Testcontainers test, outbox conventions |
 | `new-eval-case` | F2 | Add a labelled case without leaking into few-shot examples |
-| `rag-eval` | F3 | Run recall@k / faithfulness and update the results table |
+| `rag-eval` | F3 | Run recall@k / faithfulness and update the results table (adding RAG golden cases is covered by `new-eval-case`) |
 
 A skill is written only after the pattern has been implemented once by hand. A skill written before that encodes guesses.
 

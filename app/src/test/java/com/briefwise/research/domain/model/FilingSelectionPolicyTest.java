@@ -55,6 +55,22 @@ class FilingSelectionPolicyTest {
     }
 
     @Test
+    void an_as_of_date_pins_the_lookback_and_ignores_later_filings_whatever_today_is() {
+        FilingSelectionPolicy pinned = new FilingSelectionPolicy(365, Optional.of(LocalDate.of(2026, 11, 15)));
+        FilingRef tenK = ref(FilingType.TEN_K, "2025-10-31");
+        FilingRef agedOut = ref(FilingType.EIGHT_K, "2025-11-19", "2.02");    // in the window on 2026-11-15
+        FilingRef afterPin = ref(FilingType.EIGHT_K, "2026-11-20", "2.02");   // a later snapshot refresh added it
+        FilingRef newerTenK = ref(FilingType.TEN_K, "2026-11-16");            // must not replace the pinned 10-K
+
+        List<FilingRef> listed = List.of(tenK, agedOut, afterPin, newerTenK);
+
+        assertThat(pinned.select(listed, LocalDate.of(2027, 3, 1))).containsExactly(tenK, agedOut);
+        assertThat(pinned.select(listed, LocalDate.of(2026, 11, 28))).containsExactly(tenK, agedOut);
+        assertThat(POLICY.select(listed, LocalDate.of(2026, 11, 28)))          // unpinned: today's selection
+                .containsExactly(newerTenK, afterPin);
+    }
+
+    @Test
     void a_listing_twice_is_selected_once() {
         FilingRef tenK = ref(FilingType.TEN_K, "2025-10-31");
         assertThat(POLICY.select(List.of(tenK, tenK), TODAY)).containsExactly(tenK);

@@ -305,6 +305,79 @@
         },
         "tags" : [ "portfolio-news-controller" ]
       }
+    },
+    "/api/research/search" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "Question or search text, at most 1,000 characters",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Ticker filter, repeatable; none = all companies",
+          "in" : "query",
+          "name" : "ticker",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "description" : "Form filter (10-K, 10-Q, 8-K), repeatable; none = all forms",
+          "in" : "query",
+          "name" : "form",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "description" : "Only filings filed on or after this date",
+          "in" : "query",
+          "name" : "filedFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Number of hits, 1 to 20",
+          "in" : "query",
+          "name" : "topK",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 5
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SearchHitResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-controller" ]
+      }
     }
   },
   "components" : {
@@ -614,6 +687,49 @@
           },
           "weight" : {
             "type" : "number"
+          }
+        }
+      },
+      "SearchHitResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessionNo" : {
+            "type" : "string"
+          },
+          "chunkId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "filedAt" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "form" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sectionTitle" : {
+            "type" : "string"
+          },
+          "similarity" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "ticker" : {
+            "type" : "string"
           }
         }
       },

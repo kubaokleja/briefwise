@@ -79,6 +79,10 @@ briefwise:
       enabled: true
     filing-ingest:             # never scheduled, not in the morning pipeline: admin endpoint or job runner (ADR 0026)
       enabled: true
+    record-query-embeddings:   # local only, live Ollama: records the golden-set query vectors (ADR 0029)
+      enabled: true
+    research-retrieval-eval:   # rag-eval.yml (job runner, from app/) or "run now"; disabled would exit 0 = green
+      enabled: true
     risk-alerts:
       enabled: true
     brief:
@@ -158,6 +162,10 @@ briefwise:
       max-retries: 2         # on 429, 5xx, I/O errors (ADR 0005); delay doubles; 403 is not retried
       retry-delay: 1s
       min-request-gap: 150ms # about 6-7 req/s, below the SEC limit (ADR 0026)
+    eval:                    # RAG eval (ADR 0034, 0035); paths relative to app/
+      golden-path: ../evals/rag_golden.json
+      results-dir: ../evals/results/research-retrieval   # latest.json / latest.md written, baseline.json committed
+      accept-new-baseline: false   # only turns NOT_COMPARABLE into BASELINE_ACCEPTED; never hides a regression
     chunking:                # ADR 0027: jtokkit cl100k_base tokens, header included; a change re-chunks and re-embeds
       max-tokens: 512
       overlap-tokens: 64     # whole trailing sentences of the previous chunk
@@ -167,8 +175,13 @@ briefwise:
       snapshot-dir: ../data/embeddings   # {model}/vectors.f32 + index.json, committed; relative to app/
       model: nomic-embed-text:v1.5       # pull: docker compose exec ollama ollama pull nomic-embed-text:v1.5
       dimensions: 768        # research_chunks.embedding vector(768) (V19)
-      document-prefix: "search_document: "   # nomic task prefixes; the query side gets "search_query: " (slice 4)
-      feature: research-embedding        # budget entry; cost 0 for a local model
+      request-dimensions: false  # true sends dimensions to Ollama: Matryoshka cut of a longer native vector (qwen3)
+      document-prefix: "search_document: "   # nomic task prefixes, one per side (asymmetric retrieval)
+      query-prefix: "search_query: "
+      feature: research-embedding        # budget entry of ingest batches; cost 0 for a local model
+      provider: ollama       # query vectors: ollama (live; local, cloud) | replay (recorded; eval, CI, demo) (ADR 0029)
+      query-feature: research-query      # budget + generation-log entry of live query embeddings
+      query-replay-dir: ../evals/replay/embeddings   # {model}.jsonl, committed; relative to app/
       ollama:
         base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
         batch-size: 16       # texts per /api/embed call
@@ -191,6 +204,7 @@ briefwise:
       news-summary: 0.05     # ~0.001 per call on Haiku 5.5
       news-classification-eval: 0.50   # DESIGN 13: < 0.5 USD per run; 258 items on Haiku 5.5 at batch price ~0.02
       research-embedding: 0.01         # cost 0 locally; the gate is there for a hosted model later (ADR 0028)
+      research-query: 0.01             # query embeddings, cost 0 locally (ADR 0028)
   cors:
     allowed-origins:
       - http://localhost:5173

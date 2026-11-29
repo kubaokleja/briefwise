@@ -15,3 +15,6 @@ briefwise:
     provider: replay
     replay:
       on-miss: fail
+  research:
+    embedding:
+      provider: replay        # recorded query vectors only (ADR 0029): no Ollama in the demo

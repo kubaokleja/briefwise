@@ -1,9 +1,12 @@
 package com.briefwise.jobs.infrastructure.research;
 
+import com.briefwise.jobs.domain.model.EvalResult;
 import com.briefwise.jobs.domain.port.FilingPipeline;
 import com.briefwise.research.ResearchFacade;
 import com.briefwise.research.ResearchFacade.FailedFilingView;
 import com.briefwise.research.ResearchFacade.FilingIngestSummaryView;
+import com.briefwise.research.ResearchFacade.QueryRecordingView;
+import com.briefwise.research.ResearchFacade.RetrievalEvalView;
 import com.briefwise.shared.domain.model.Ticker;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +44,36 @@ class FacadeFilingPipeline implements FilingPipeline {
         result.put("failed", s.failed().size());
         result.put("failedFilings", failures(s.failed()));
         return result;
+    }
+
+    @Override
+    public Map<String, Object> recordQueryEmbeddings() {
+        QueryRecordingView r = research.recordQueryEmbeddings();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("model", r.model());
+        result.put("questions", r.questions());
+        result.put("embedded", r.embedded());
+        result.put("kept", r.kept());
+        result.put("dropped", r.dropped());
+        return result;
+    }
+
+    @Override
+    public EvalResult evaluateRetrieval() {
+        RetrievalEvalView r = research.evaluateRetrieval();
+        Map<String, Object> figures = new LinkedHashMap<>();
+        figures.put("verdict", r.verdict());
+        figures.put("model", r.model());
+        figures.put("chunkerVersion", r.chunkerVersion());
+        figures.put("queryProvider", r.queryProvider());
+        figures.put("cases", r.cases());
+        figures.put("filteredRecallAt5", r.filteredRecallAt5());
+        figures.put("unfilteredRecallAt5", r.unfilteredRecallAt5());
+        figures.put("filteredMrrAt10", r.filteredMrrAt10());
+        figures.put("filteredNdcgAt10", r.filteredNdcgAt10());
+        figures.put("filteredAnnRecallAt5", r.filteredAnnRecallAt5());
+        figures.put("filteredMisses", r.filteredMisses());
+        return new EvalResult(r.passed(), r.message(), figures);
     }
 
     /** {@code TICKER accession: reason}, or {@code TICKER listing: reason} when the listing itself failed. */

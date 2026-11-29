@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
  * consumers). {@code news-classify}: sweep.
  * {@code news-classification-eval}: evaluate (ADR 0018); the step fails unless the eval passed its gate, so the job
  * runner exits 1 and the {@code evals.yml} check goes red.
+ * {@code record-query-embeddings}: one step; fails unless the live query model is configured (ADR 0029).
  */
 @Service
 class JobService implements Jobs {
@@ -82,6 +83,8 @@ class JobService implements Jobs {
             case NEWS_CLASSIFY -> List.of(sweep(deadline));
             case NEWS_CLASSIFICATION_EVAL -> List.of(evaluate());
             case FILING_INGEST -> List.of(ingestFilings());
+            case RECORD_QUERY_EMBEDDINGS -> List.of(step("record-queries", filings::recordQueryEmbeddings));
+            case RESEARCH_RETRIEVAL_EVAL -> List.of(evaluateRetrieval());
         };
         JobRun run = new JobRun(job, trigger, steps, startedAt, clock.instant());
         log.info("Job {} {} in {} ms: {}", job.id(), run.status(),
@@ -206,6 +209,21 @@ class JobService implements Jobs {
                     result.figures(), Optional.of(result.message()));
         } catch (RuntimeException e) {
             return failed("evaluate", e);
+        }
+    }
+
+    /**
+     * The retrieval eval (ADR 0035), like the classification eval: only a passed gate succeeds, so a regression or
+     * a run on another golden set (without accept-new-baseline) makes the job runner exit 1 and {@code rag-eval.yml}
+     * go red. An eval that could not measure (nothing ingested, unresolved anchor, unrecorded question) fails too.
+     */
+    private JobStep evaluateRetrieval() {
+        try {
+            EvalResult result = filings.evaluateRetrieval();
+            return new JobStep("evaluate-retrieval", result.passed() ? JobStatus.SUCCEEDED : JobStatus.FAILED,
+                    result.figures(), Optional.of(result.message()));
+        } catch (RuntimeException e) {
+            return failed("evaluate-retrieval", e);
         }
     }
 

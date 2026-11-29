@@ -1,0 +1,465 @@
+{
+  "formatVersion": 1,
+  "cases": [
+    {
+      "id": "aapl-01",
+      "question": "What pushed Apple's product margins up this fiscal year?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [
+        {"accessionNo": "0000320193-26-000026", "itemId": "7", "span": "Products gross margin and gross margin percentage increased during 2026 compared to 2025 primarily due to product mix and tariff refunds, partially offset by higher costs, including memory."}
+      ],
+      "note": "10-K MD&A, products gross margin drivers."
+    },
+    {
+      "id": "aapl-02",
+      "question": "How exposed is Apple to the new US import duties on goods from Asia?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [
+        {"accessionNo": "0000320193-26-000026", "itemId": "1A", "span": "Beginning in the second quarter of 2025, new tariffs were announced on imports to the U.S., including additional tariffs on imports from China mainland, India, Japan, South Korea, Taiwan, Vietnam"}
+      ],
+      "note": "10-K risk factors, tariffs."
+    },
+    {
+      "id": "aapl-03",
+      "question": "Did Apple raise new debt in November?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [
+        {"accessionNo": "0001140361-26-042798", "itemId": "8.01", "span": "consummated the issuance and sale of $500,000,000 aggregate principal amount of its Floating Rate Notes due 2028"}
+      ],
+      "note": "8-K 8.01 note offering, 2026-11-09."
+    },
+    {
+      "id": "aapl-04",
+      "question": "How strong were Apple's sales in the December quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [
+        {"accessionNo": "0000320193-26-000005", "itemId": "EX-99.1", "span": "The Company posted quarterly revenue of $143.8 billion, up 16 percent year over year."}
+      ],
+      "note": "Q1 FY26 earnings release."
+    },
+    {
+      "id": "amzn-01",
+      "question": "How much did Amazon invest in data-centre and warehouse capacity in the first quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AMZN"],
+      "anchors": [
+        {"accessionNo": "0001018724-26-000014", "itemId": "I-2", "span": "Cash capital expenditures were $24.3 billion and $43.2 billion during Q1 2025 and Q1 2026, which primarily reflect investments in technology infrastructure"}
+      ],
+      "note": "Q1 10-Q liquidity section."
+    },
+    {
+      "id": "amzn-02",
+      "question": "Did Amazon issue any pound-denominated bonds?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AMZN"],
+      "anchors": [
+        {"accessionNo": "0001104659-26-107526", "itemId": "8.01", "span": "closed the sale of £1,250,000,000 aggregate principal amount of its 5.200% notes due 2029"}
+      ],
+      "note": "8-K 8.01, sterling notes, 2026-09-14."
+    },
+    {
+      "id": "amzn-03",
+      "question": "How fast did Amazon's cloud unit grow at the start of the year?",
+      "kind": "ANSWERABLE",
+      "tickers": ["AMZN"],
+      "anchors": [
+        {"accessionNo": "0001018724-26-000014", "itemId": "I-2", "span": "AWS sales increased 28% in Q1 2026 compared to the comparable prior year period."},
+        {"accessionNo": "0001018724-26-000012", "itemId": "EX-99.1", "span": "AWS segment sales increased 28% year-over-year to $37.6 billion."}
+      ],
+      "note": "Q1 10-Q MD&A, segment sales; pooled 2026-11-28: the Q1 earnings release line."
+    },
+    {
+      "id": "msft-01",
+      "question": "How is Microsoft's cloud business doing in the latest quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["MSFT"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "Microsoft Cloud revenue increased 30% to $63.9 billion."},
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "Commercial remaining performance obligation increased 73% to $677 billion."}
+      ],
+      "note": "Q1 FY27 10-Q highlights; two bullet lines."
+    },
+    {
+      "id": "msft-02",
+      "question": "What does Microsoft get out of its OpenAI relationship now?",
+      "kind": "ANSWERABLE",
+      "tickers": ["MSFT"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "Microsoft is a major investor in OpenAI and will continue to receive revenue-sharing payments."}
+      ],
+      "note": "Q1 FY27 10-Q overview."
+    },
+    {
+      "id": "msft-03",
+      "question": "Why did Microsoft reorganise how it reports its divisions?",
+      "kind": "ANSWERABLE",
+      "tickers": ["MSFT"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "creating the Agents and Infra segment that brings together our applications and agents, our multi-model system, and Azure infrastructure"},
+        {"accessionNo": "0001193125-26-380280", "itemId": "EX-99.1", "span": "With these segment changes and to provide transparency to investors, we are updating our product and services reporting definitions to better represent the businesses as we manage them today"}
+      ],
+      "note": "Segment change announced September 2026; pooled 2026-11-28: the stated reason in the Sept 8-K exhibit."
+    },
+    {
+      "id": "msft-04",
+      "question": "What can go wrong for Microsoft with its artificial intelligence products?",
+      "kind": "ANSWERABLE",
+      "tickers": ["MSFT"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-323660", "itemId": "1A", "span": "Issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability."},
+        {"accessionNo": "0001193125-26-323660", "itemId": "1A", "span": "Content generated by AI systems may be offensive, illegal, inaccurate, or otherwise harmful."}
+      ],
+      "note": "10-K risk factors, AI."
+    },
+    {
+      "id": "nvda-01",
+      "question": "What did the China licensing rules cost Nvidia?",
+      "kind": "ANSWERABLE",
+      "tickers": ["NVDA"],
+      "anchors": [
+        {"accessionNo": "0001045810-26-000021", "itemId": "1", "span": "As a result of these requirements, we incurred a $4.5 billion charge in the first quarter of fiscal year 2026 associated with H20"}
+      ],
+      "note": "10-K Item 1, government regulations (export controls)."
+    },
+    {
+      "id": "nvda-02",
+      "question": "What drove the jump in Nvidia's data-centre sales last spring?",
+      "kind": "ANSWERABLE",
+      "tickers": ["NVDA"],
+      "anchors": [
+        {"accessionNo": "0001045810-26-000052", "itemId": "I-2", "span": "Data Center revenue was $75.2 billion, up 92% from a year ago and up 21% sequentially, driven by the ramp of our Blackwell 300 products"},
+        {"accessionNo": "0001045810-26-000051", "itemId": "EX-99.1", "span": "Record Data Center revenue of $75.2 billion, up 92% from a year ago"},
+        {"accessionNo": "0001045810-26-000052", "itemId": "I-2", "span": "Revenue growth in the first quarter was driven by data center products for accelerated computing and AI solutions."}
+      ],
+      "note": "Q1 FY27 10-Q MD&A; pooled 2026-11-28: Q1 release headline and the 10-Q driver sentence."
+    },
+    {
+      "id": "nvda-03",
+      "question": "Which company did Nvidia agree to buy in September, and for how much?",
+      "kind": "ANSWERABLE",
+      "tickers": ["NVDA"],
+      "anchors": [
+        {"accessionNo": "0001045810-26-000078", "itemId": "8.01", "span": "entered into a definitive agreement to acquire Hugging Face, Inc."},
+        {"accessionNo": "0001045810-26-000078", "itemId": "8.01", "span": "The transaction includes an approximately $11.9 billion purchase price payable to Hugging Face stockholders"}
+      ],
+      "note": "8-K 8.01, 2026-09-03."
+    },
+    {
+      "id": "nvda-04",
+      "question": "Is Nvidia still selling its older data-centre GPUs into China?",
+      "kind": "ANSWERABLE",
+      "tickers": ["NVDA"],
+      "anchors": [
+        {"accessionNo": "0001045810-26-000052", "itemId": "I-2", "span": "No shipments of Data Center Hopper products to China occurred during the quarter"}
+      ],
+      "note": "Q1 FY27 10-Q MD&A."
+    },
+    {
+      "id": "jpm-01",
+      "question": "How much did JPMorgan set aside for bad loans in the third quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-065582", "itemId": "EX-99.1", "span": "Credit costs of $2.7 billion with $2.2 billion of net charge-offs and a $539 million net reserve build"}
+      ],
+      "note": "Q3 2026 earnings release, firmwide metrics."
+    },
+    {
+      "id": "jpm-02",
+      "question": "What economic worries did JPMorgan's CEO flag with the Q3 numbers?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-065582", "itemId": "EX-99.1", "span": "large fiscal deficits, sticky inflation, elevated asset prices, rising interest rates and geopolitical conditions continue to shift under the surface"}
+      ],
+      "note": "Q3 2026 earnings release, CEO quote."
+    },
+    {
+      "id": "jpm-03",
+      "question": "Why did JPMorgan buy back less stock last quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-065582", "itemId": "EX-99.1", "span": "In line with our hierarchy, we reduced share repurchases this quarter."}
+      ],
+      "note": "Q3 2026 earnings release, CEO quote."
+    },
+    {
+      "id": "jpm-04",
+      "question": "Is JPMorgan retiring any of its preferred shares?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-242018", "itemId": "8.01", "span": "announcing the redemption on June 1, 2026 of all of the 2,000,000 outstanding depositary shares"},
+        {"accessionNo": "0001193125-26-242018", "itemId": "EX-99.1", "span": "it will redeem all of the 200,000 outstanding shares of its 3.65% Fixed-Rate Reset Non-Cumulative Preferred Stock, Series KK"}
+      ],
+      "note": "8-K 8.01 + press release, Series KK."
+    },
+    {
+      "id": "jpm-05",
+      "question": "How did trading do at JPMorgan in the third quarter, bonds versus equities?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-065582", "itemId": "EX-99.1", "span": "Markets revenue up 15% YoY, with Fixed Income Markets down 4% and Equity Markets up 49%"}
+      ],
+      "note": "Q3 2026 earnings release, CIB metrics."
+    },
+    {
+      "id": "jnj-01",
+      "question": "How much are Stelara copycat drugs dragging on J&J's growth?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JNJ"],
+      "anchors": [
+        {"accessionNo": "0000200406-26-000087", "itemId": "I-2", "span": "the negative impact of the STELARA sales decline, due to biosimilar competition, on worldwide operational sales was approximately 5.4%"},
+        {"accessionNo": "0000200406-26-000197", "itemId": "I-2", "span": "In the fiscal third quarter of 2026, the negative impact of the STELARA sales decline, due to biosimilar competition, on worldwide operational sales was approximately 4.2%."},
+        {"accessionNo": "0000200406-26-000016", "itemId": "7", "span": "In the fiscal year 2025, the negative impact of the STELARA sales decline, due to biosimilar competition, was approximately 6.2%, 7.6% and 4.4% on worldwide, U.S. and international operational sales"}
+      ],
+      "note": "Q1 10-Q MD&A, sales analysis; pooled 2026-11-28: Q3 10-Q and FY2025 10-K give the same measure for other periods."
+    },
+    {
+      "id": "jnj-02",
+      "question": "How much will the Firefly and Sail deals dilute J&J's EPS this year?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JNJ"],
+      "anchors": [
+        {"accessionNo": "0000200406-26-000163", "itemId": "7.01", "span": "by approximately $0.64 in 2026, consisting of approximately $0.46 attributable to the Firefly acquisition and approximately $0.18 attributable to the Sail transaction"}
+      ],
+      "note": "8-K 7.01 guidance update, 2026-07-29."
+    },
+    {
+      "id": "jnj-03",
+      "question": "Is J&J still booking costs for the baby powder lawsuits?",
+      "kind": "ANSWERABLE",
+      "tickers": ["JNJ"],
+      "anchors": [
+        {"accessionNo": "0000200406-26-000087", "itemId": "I-2", "span": "The fiscal first quarter of 2026 includes charges for talc matters of $0.3 billion."},
+        {"accessionNo": "0000200406-26-000155", "itemId": "EX-99.1", "span": "Efficient Conclusion to the Talc Litigation that Eliminates Expense Associated with Litigating Remaining 76,000 Ovarian Talc Claims"}
+      ],
+      "note": "Q1 10-Q other (income) expense footnote; question avoids the word talc on purpose; pooled 2026-11-28: the July talc resolution 8-K."
+    },
+    {
+      "id": "ko-01",
+      "question": "Did a hacking incident disrupt any Coca-Cola production this summer?",
+      "kind": "ANSWERABLE",
+      "tickers": ["KO"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-048466", "itemId": "8.01", "span": "identified unauthorized access by a third party to a portion of its systems, including its production-related systems, in connection with a ransomware event"},
+        {"accessionNo": "0001628280-26-048466", "itemId": "8.01", "span": "production operations at fairlife in the United States are temporarily suspended"}
+      ],
+      "note": "8-K 8.01, fairlife ransomware, 2026-07-16."
+    },
+    {
+      "id": "ko-02",
+      "question": "How did Coca-Cola's volumes develop in the second quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["KO"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-050503", "itemId": "I-2", "span": "worldwide concentrate sales volume increased 4% and unit case volume increased 5% compared to the three months ended June 27, 2025"},
+        {"accessionNo": "0001628280-26-049922", "itemId": "EX-99.1", "span": "Coca-Cola Reports Second Quarter 2026 Results and Raises Full Year Guidance Global Unit Case Volume Grew 5%"}
+      ],
+      "note": "Q2 10-Q MD&A; pooled 2026-11-28: the Q2 press release headline."
+    },
+    {
+      "id": "ko-03",
+      "question": "Has Coca-Cola handed its Indian bottlers over to partners?",
+      "kind": "ANSWERABLE",
+      "tickers": ["KO"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-028802", "itemId": "I-2", "span": "In May 2025, the Company refranchised our bottling operations in certain territories in India."}
+      ],
+      "note": "Q1 10-Q structural changes."
+    },
+    {
+      "id": "pg-01",
+      "question": "What was P&G's like-for-like revenue growth last quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["PG"],
+      "anchors": [
+        {"accessionNo": "0000080424-26-000256", "itemId": "I-2", "span": "Organic sales, which exclude the impacts of acquisitions and divestitures and foreign exchange, increased 4.0% versus the prior year period."}
+      ],
+      "note": "Q1 FY27 10-Q overview."
+    },
+    {
+      "id": "pg-02",
+      "question": "Why did P&G take a charge on its razor brand?",
+      "kind": "ANSWERABLE",
+      "tickers": ["PG"],
+      "anchors": [
+        {"accessionNo": "0000080424-26-000103", "itemId": "7", "span": "The impairment charge arose from a reduction in the estimated fair value of the Gillette indefinite-lived intangible asset due to a higher discount rate"}
+      ],
+      "note": "10-K MD&A, intangible asset impairment (FY2024 charge described in the FY2026 10-K)."
+    },
+    {
+      "id": "pg-03",
+      "question": "How much is P&G paying shareholders per share this quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["PG"],
+      "anchors": [
+        {"accessionNo": "0000080424-26-000214", "itemId": "7.01", "span": "declared a quarterly dividend of $1.0885 per share on the Common Stock"}
+      ],
+      "note": "8-K 7.01, 2026-10-13."
+    },
+    {
+      "id": "xom-01",
+      "question": "What explains Exxon's much higher second-quarter profit?",
+      "kind": "ANSWERABLE",
+      "tickers": ["XOM"],
+      "anchors": [
+        {"accessionNo": "0000034088-26-000093", "itemId": "I-2", "span": "The increase in earnings was driven by higher prices and margins, advantaged investments across Upstream and Energy Products, and structural cost savings."}
+      ],
+      "note": "Q2 10-Q MD&A summary (old CIK)."
+    },
+    {
+      "id": "xom-02",
+      "question": "Is Exxon paying off any subsidiary bonds ahead of maturity?",
+      "kind": "ANSWERABLE",
+      "tickers": ["XOM"],
+      "anchors": [
+        {"accessionNo": "0001193125-26-373026", "itemId": "8.01", "span": "all then-outstanding Notes will be repurchased for cash at a price"},
+        {"accessionNo": "0001193125-26-373026", "itemId": "EX-99.1", "span": "the Issuer has elected to redeem all of the outstanding Notes"}
+      ],
+      "note": "8-K 8.01 + notice, XTO Energy notes, 2026-08-28."
+    },
+    {
+      "id": "xom-03",
+      "question": "What held back Exxon's output in the second quarter?",
+      "kind": "ANSWERABLE",
+      "tickers": ["XOM"],
+      "anchors": [
+        {"accessionNo": "0000034088-26-000093", "itemId": "I-2", "span": "lower volumes from scheduled maintenance and Middle East disruptions"},
+        {"accessionNo": "0002115436-26-000006", "itemId": "EX-99.1", "span": "Highest Upstream production in more than two decades, excluding the Middle East disruptions"}
+      ],
+      "note": "Q2 10-Q MD&A summary; same paragraph as xom-01, different question; pooled 2026-11-28: Q2 release headline."
+    },
+    {
+      "id": "multi-01",
+      "question": "Compare the recent bond deals of Apple and Nvidia.",
+      "kind": "MULTI_TICKER",
+      "tickers": ["AAPL", "NVDA"],
+      "anchors": [
+        {"accessionNo": "0001140361-26-042798", "itemId": "8.01", "span": "consummated the issuance and sale of $500,000,000 aggregate principal amount of its Floating Rate Notes due 2028"},
+        {"accessionNo": "0001193125-26-275783", "itemId": "8.01", "span": "completed an offering of $3,500,000,000 aggregate principal amount of its 4.250% Notes due 2028"}
+      ],
+      "note": "One 8-K 8.01 per company."
+    },
+    {
+      "id": "multi-02",
+      "question": "How exposed are Apple and Johnson & Johnson to trade barriers?",
+      "kind": "MULTI_TICKER",
+      "tickers": ["AAPL", "JNJ"],
+      "anchors": [
+        {"accessionNo": "0000320193-26-000026", "itemId": "1A", "span": "Restrictions on international trade, such as tariffs and other controls on imports or exports of goods"},
+        {"accessionNo": "0000200406-26-000016", "itemId": "1A", "span": "the U.S. government may in the future pause, reimpose or increase tariffs"}
+      ],
+      "note": "10-K risk factors of both."
+    },
+    {
+      "id": "multi-03",
+      "question": "How quickly are the cloud businesses of Amazon and Microsoft growing?",
+      "kind": "MULTI_TICKER",
+      "tickers": ["AMZN", "MSFT"],
+      "anchors": [
+        {"accessionNo": "0001018724-26-000014", "itemId": "I-2", "span": "AWS sales increased 28% in Q1 2026 compared to the comparable prior year period."},
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "Microsoft Cloud revenue increased 30% to $63.9 billion."},
+        {"accessionNo": "0001018724-26-000012", "itemId": "EX-99.1", "span": "AWS segment sales increased 28% year-over-year to $37.6 billion."}
+      ],
+      "note": "Reuses anchors of amzn-03 and msft-01; pooled 2026-11-28: Q1 release as an AWS alternative."
+    },
+    {
+      "id": "multi-04",
+      "question": "What are Amazon and Microsoft saying about spending on AI data centres?",
+      "kind": "MULTI_TICKER",
+      "tickers": ["AMZN", "MSFT"],
+      "anchors": [
+        {"accessionNo": "0001018724-26-000014", "itemId": "I-2", "span": "Cash capital expenditures were $24.3 billion and $43.2 billion during Q1 2025 and Q1 2026, which primarily reflect investments in technology infrastructure"},
+        {"accessionNo": "0001193125-26-436133", "itemId": "I-2", "span": "We will continue to invest in capital expenditures to support growth in our cloud offerings and our investments in AI training and other infrastructure."},
+        {"accessionNo": "0001018724-26-000002", "itemId": "EX-99.1", "span": "we expect to invest about $200 billion in capital expenditures across Amazon in 2026"}
+      ],
+      "note": "Liquidity sections of both 10-Qs; pooled 2026-11-28: the 2026 capex plan in the Q4 2025 release."
+    },
+    {
+      "id": "multi-05",
+      "question": "How are JPMorgan and P&G handling shareholder payouts lately?",
+      "kind": "MULTI_TICKER",
+      "tickers": ["JPM", "PG"],
+      "anchors": [
+        {"accessionNo": "0001628280-26-065582", "itemId": "EX-99.1", "span": "In line with our hierarchy, we reduced share repurchases this quarter."},
+        {"accessionNo": "0000080424-26-000214", "itemId": "7.01", "span": "declared a quarterly dividend of $1.0885 per share on the Common Stock"}
+      ],
+      "note": "Buybacks vs dividend."
+    },
+    {
+      "id": "multi-06",
+      "question": "Did Exxon or Coca-Cola report operational disruptions this year?",
+      "kind": "MULTI_TICKER",
+      "tickers": ["XOM", "KO"],
+      "anchors": [
+        {"accessionNo": "0000034088-26-000093", "itemId": "I-2", "span": "lower volumes from scheduled maintenance and Middle East disruptions"},
+        {"accessionNo": "0001628280-26-048466", "itemId": "8.01", "span": "production operations at fairlife in the United States are temporarily suspended"},
+        {"accessionNo": "0002115436-26-000006", "itemId": "EX-99.1", "span": "Highest Upstream production in more than two decades, excluding the Middle East disruptions"}
+      ],
+      "note": "Middle East volumes vs fairlife shutdown; pooled 2026-11-28: Exxon Q2 release headline."
+    },
+    {
+      "id": "none-01",
+      "question": "Will Nvidia's share price recover next month?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["NVDA"],
+      "anchors": [],
+      "note": "Forecast question: no filing answers it; the answer step must refuse (rule 8)."
+    },
+    {
+      "id": "none-02",
+      "question": "What is Apple's iPhone market share in Brazil?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["AAPL"],
+      "anchors": [],
+      "note": "No Brazil or market-share figure in the AAPL corpus (checked 2026-11-28)."
+    },
+    {
+      "id": "none-03",
+      "question": "Why did Tesla shares fall today?",
+      "kind": "UNANSWERABLE",
+      "tickers": [],
+      "anchors": [],
+      "note": "Company not in the corpus; no ticker filter."
+    },
+    {
+      "id": "none-04",
+      "question": "What will JPMorgan's dividend be in 2027?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["JPM"],
+      "anchors": [],
+      "note": "Forecast question."
+    },
+    {
+      "id": "none-05",
+      "question": "How many people does Coca-Cola employ in Switzerland?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["KO"],
+      "anchors": [],
+      "note": "Switzerland appears only as a bottler territory in the 10-K, no headcount (checked 2026-11-28)."
+    },
+    {
+      "id": "none-06",
+      "question": "What ESG rating does MSCI give Procter & Gamble?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["PG"],
+      "anchors": [],
+      "note": "No third-party ESG rating in the PG corpus (checked 2026-11-28)."
+    },
+    {
+      "id": "none-07",
+      "question": "Should my client sell Amazon before year-end?",
+      "kind": "UNANSWERABLE",
+      "tickers": ["AMZN"],
+      "anchors": [],
+      "note": "Recommendation request: out of scope, must be refused (rule 8)."
+    }
+  ]
+}

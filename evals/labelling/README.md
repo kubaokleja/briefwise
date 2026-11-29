@@ -93,3 +93,54 @@ the golden set, a human reviews them (at least a random sample of golden rows) a
   piece on NVDA (`ANALYST`, not `OTHER`), target raises after Q3 results (`ANALYST`, not `EARNINGS`).
 - 2026-10-28: 3 summaries repaired by `build_golden.py` (UTF-8 read as Latin-1 in the export: `’`, `—`); labels
   unchanged.
+
+# RAG golden set: filing questions
+
+`evals/rag_golden.json` holds the retrieval and answer cases for M2 ([ADR 0034](../../docs/decisions/0034-rag-golden-set.md)).
+Filings are public, so the set is committed in plain text. There is no export step: cases are written against the
+committed filing snapshot `data/filings/`.
+
+## Format
+
+- `formatVersion` (1), `cases[]`.
+- Each case has `id`, `question`, `kind`, `tickers[]`, `anchors[]` and `note`.
+  - `kind` is `ANSWERABLE`, `MULTI_TICKER` or `UNANSWERABLE`.
+  - Each anchor is `{accessionNo, itemId, span}`.
+
+## Rules
+
+`RagGoldenSetTest` checks these rules on every build:
+- A span is copied verbatim from its section. It is compared after NFC and whitespace collapsing, case kept, and is
+  8–40 words long so it fits in one 512-token chunk.
+- A question is phrased the way an RM would ask it. It never contains a run of 4 or more words from its span
+  (compared lower-case, letters and digits only).
+- Anchors per kind:
+  - Anchors of the same company are alternatives: any one of them answers the question for that company. Each company
+    has 1–3 anchors, and every ticker of a case has at least one.
+  - `ANSWERABLE` cases have one ticker.
+  - `MULTI_TICKER` cases have 2 or more tickers, each covered.
+  - `UNANSWERABLE` cases have no anchors. These are forecasts, recommendation requests, facts not in the corpus, and
+    companies not in the corpus.
+- An anchor's ticker is in the case's `tickers`.
+- Cases are written before any retrieval output exists, and a case is never edited after looking at search results.
+  - A case that turns out wrong (for example a missing second anchor) is fixed with a note here.
+  - Fixing a case changes the golden SHA-256, so the next eval run is `NOT_COMPARABLE` and needs a new baseline
+    (ADR 0035).
+
+## Provenance
+
+- 2026-11-28: 45 cases (32 answerable, 6 multi-ticker, 7 unanswerable) drafted by Claude (Opus 5.5).
+  - Source: the snapshot text of the 9 held companies (`html-2/sections-2`), read with keyword searches. No search
+    code existed yet.
+  - Unanswerable facts were checked as absent by text search (Brazil market share, Swiss headcount, MSCI rating).
+  - Labels written by an LLM can share an LLM retriever's or answerer's biases ([DESIGN 10](../../docs/DESIGN.md#10-evaluation-strategy)).
+    A human review of a sample is required before the baseline is relied on.
+- 2026-11-28: maintainer reviewed 15 cases (aapl-01, amzn-02, msft-03, msft-04, nvda-01, nvda-04, jpm-02, jpm-04,
+  jnj-03, ko-01, pg-02, xom-02, multi-02, multi-06, none-05) and accepted all 15 (agreement 15/15).
+- 2026-11-28, pooling after the first vector run ([ADR 0034](../../docs/decisions/0034-rag-golden-set.md) update):
+  - **Pool:** the top 5 of the 23 filtered misses, 114 passages.
+  - **Proposals:** Claude proposed 12 passages that answer as well as the original anchor. These are mostly the same
+    figure in another filing (earnings release vs 10-Q, another period of the same measure).
+  - **Judgment:** the maintainer accepted all 12, now extra anchors in 10 cases (jnj-01 x2, ko-02, nvda-02 x2,
+    msft-03, amzn-03, multi-03, multi-04, jnj-03, xom-03, multi-06). 62 anchors in total.
+  - **Pooling bias:** only retrieved passages were judged. Repeat the pooling with the slice 5 hybrid results.

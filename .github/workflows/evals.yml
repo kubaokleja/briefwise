@@ -3,7 +3,7 @@ name: Evals
 # DESIGN 10 / 14.2, ADR 0018: the news classification eval through the Message Batches API (half price,
 # asynchronous). Runs on demand and on PRs that change what this eval measures: the classification prompt, the
 # golden set or the scripts that decrypt it; never on every push (cost rule). Other prompts (news-summary) and other
-# evals/ content (replay fixtures, labelling) do not trigger it; add a filter per eval when M2 adds the RAG eval.
+# evals/ content (replay fixtures, labelling) do not trigger it; the RAG eval has its own workflow (rag-eval.yml).
 # The golden set holds Finnhub text that may not be published, so only its gpg copy is committed and it is decrypted
 # here. The job's exit code is the gate: sentiment macro F1 at most 3 pp below
 # evals/results/news-classification/baseline.json (no baseline yet: passes and says so). ADR 0022: the baseline must be
@@ -106,14 +106,23 @@ jobs:
         if: always() && hashFiles('evals/results/news-classification/latest.md') != ''
         run: cat evals/results/news-classification/latest.md >> "$GITHUB_STEP_SUMMARY"
 
-      # One comment per PR, updated on every run.
+      # One comment per PR and eval, found by its marker and updated on every run. Not --edit-last: since rag-eval.yml
+      # also comments, that would edit whichever eval commented last.
       - name: Comment on the PR
         if: always() && github.event_name == 'pull_request' && hashFiles('evals/results/news-classification/latest.md') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh pr comment "${{ github.event.pull_request.number }}"
-          --body-file evals/results/news-classification/latest.md --edit-last --create-if-none
+          PR: ${{ github.event.pull_request.number }}
+          MARKER: '<!-- briefwise:news-classification-eval -->'
+        run: |
+          { echo "$MARKER"; cat evals/results/news-classification/latest.md; } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith($ENV.MARKER)) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+          fi
 
       # Metrics only (no news text). Commit latest.json as baseline.json when a run should become the reference.
       - name: Upload the results

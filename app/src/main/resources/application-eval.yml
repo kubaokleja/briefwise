@@ -13,3 +13,9 @@ briefwise:
       consumer-enabled: false
     outbox:
       relay-enabled: false
+  research:
+    ingest:
+      as-of: 2026-11-15       # eval corpus = the filing snapshot as selected on its refresh date (110 filings); bump
+                              # together with a snapshot refresh, which re-baselines anyway (ADR 0035 update)
+    embedding:
+      provider: replay        # retrieval eval on recorded query vectors: no model, a stable result (ADR 0029, 0035)

@@ -27,6 +27,10 @@ briefwise:
       snapshot-dir: src/test/resources/research/snapshot   # synthetic AAPL 10-K + 8-K for ResearchFacadeIT
     embedding:
       source: hashing         # HashingDocumentEmbedder (test sources, ADR 0029): no model, no snapshot
+      provider: hashing       # HashingQueryEmbedder (test sources): any query, no recordings
+    eval:                     # retrieval eval on the test snapshot: 2-case fixture, reports under target/
+      golden-path: src/test/resources/research/rag-golden-fixture.json
+      results-dir: target/research-retrieval-eval
   news:
     finnhub:                  # base-url points at WireMock (set by AbstractIntegrationTest)
       api-key: test-key

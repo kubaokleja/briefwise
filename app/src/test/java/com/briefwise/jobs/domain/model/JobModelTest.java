@@ -22,6 +22,8 @@ class JobModelTest {
         assertThat(JobName.fromId("news-classify")).isEqualTo(JobName.NEWS_CLASSIFY);
         assertThat(JobName.fromId("filing-ingest")).isEqualTo(JobName.FILING_INGEST);
         assertThat(JobName.FILING_INGEST.lockGroup()).isNotEqualTo(JobName.NEWS_INGEST.lockGroup());
+        assertThat(JobName.fromId("record-query-embeddings")).isEqualTo(JobName.RECORD_QUERY_EMBEDDINGS);
+        assertThat(JobName.RECORD_QUERY_EMBEDDINGS.lockGroup()).isEqualTo("research-eval");
     }
 
     @Test

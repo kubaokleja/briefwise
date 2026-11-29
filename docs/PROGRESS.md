@@ -34,6 +34,124 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 20 — 2026-11-28 — M2 slice 4: RAG golden set and vector retrieval baseline (in progress)
+
+**Phase:** M2 / slice 4, on branch `feat/m2-research`
+**Goal:** Golden set, `searchFilings`, a deterministic retrieval eval with a CI gate, and the local model comparison.
+
+**Done**
+- Slice planned; two items the PLANNING list missed added (query-embedding replay per ADR 0029, ANN recall per
+  ADR 0030).
+- `evals/rag_golden.json`: 45 cases (32 answerable, 6 multi-ticker, 7 unanswerable), drafted by Claude from the
+  filing snapshot before any search code; provenance in `evals/labelling/README.md`. `RagGoldenSetTest` (6): ids,
+  case mix, anchors per kind, every ticker covered (added with the alternatives rule), every span found in its section (NFC + whitespace) with the right ticker, 8–40 words,
+  no 4-word run copied into the question. Review sample (15): aapl-01, amzn-02, msft-03, msft-04, nvda-01, nvda-04,
+  jpm-02, jpm-04, jnj-03, ko-01, pg-02, xom-02, multi-02, multi-06, none-05; accepted 15/15 by you.
+- Query embeddings (ADR 0028/0029): port `QueryEmbedder` (`model`, `prefix`, `live`, `embed`), provider `ollama |
+  replay` (`hashing` fake in tests); Ollama client factored out of the document embedder
+  (`OllamaEmbeddingClients`); live calls budget-gated (`research-query`) and logged, replay neither (decided
+  2026-11-28: nothing called, nothing spent); fixtures `evals/replay/embeddings/{model}.jsonl` with the key recomputed
+  on read; job `record-query-embeddings` embeds only unrecorded golden questions (re-embedding would move the eval).
+  Golden set read by `JsonRagGoldenSet` (`briefwise.research.eval.golden-path`). Targeted tests green (72 unit incl.
+  `ArchitectureTest`; `ResearchFacadeIT`, `JsonLoggingIT`).
+- Search: `ResearchFacade.searchFilings` over `JdbcChunkSearch` (ADR 0030 SQL moved out of the IT; inner query keeps
+  the HNSW shape, outer query joins provenance and breaks ties by chunk id); `EXACT` mode (`enable_indexscan = off`)
+  for ANN recall. Found on the way: Java's `UUID.compareTo` is signed and disagrees with Postgres' unsigned uuid
+  order (a flaky tie-order assert) -> compare the hex text; keep this in mind wherever Java re-sorts chunk ids.
+- Retrieval eval (ADR 0035): anchors resolved to chunk ids before any search (unresolved -> run fails), each question
+  embedded once and searched top 10 in `UNFILTERED` / `FILTERED` x `ANN` / `EXACT`; recall@5 (gated, filtered),
+  hit@5, MRR@10, nDCG@10 (a relevance group credited once), ANN recall@5, top-1 similarity answerable vs unanswerable;
+  `RetrievalGate` with the ADR 0022 verdicts; reports `latest.json` (full precision = baseline format) / `latest.md`
+  (table, misses with top passages); job `research-retrieval-eval`. The report records `queryProvider` (`replay` |
+  `live`): only replay runs are deterministic. Targeted tests green (incl. `ResearchFacadeIT` end to end on the test
+  snapshot).
+- First run (2026-11-28, local, cost 0):
+  - **Setup:** Compose containers had exited (Docker restart); started Postgres + Ollama.
+  - **Recording:** 45 query vectors recorded (31 s, 875 tokens, 45 `research-query` log rows).
+  - **First eval:** filtered recall@5 0.408, ANN recall@5 1.000.
+  - **Two findings:**
+    - The corpus drifted with the calendar: a fresh snapshot load selected 108 of 110 filings (two Nov 2025 8-Ks
+      aged out of the 365-day window), which changed 6 case results. Fixed by
+      `briefwise.research.ingest.as-of: 2026-11-15` in the `eval` profile (`FilingSelectionPolicy` pins the
+      lookback and ignores later filings; `FilingSelectionPolicyTest` +1).
+    - About half the misses were valid passages in another filing, so we pooled: 12 extra anchors accepted, and
+      anchors of one company became alternatives (recall@5 = companies covered, `AnchorResolver.groups`).
+  - **Determinism:** two independent pinned loads and the local database give identical reports (HNSW random
+    levels do not show at 2,295 rows, `ef_search` 100).
+  - **Result:** filtered recall@5 0.579, hit@5 0.605, MRR@10 0.395, nDCG@10 0.438, 17 misses.
+  - **For slice 7:** unanswerable top-1 similarity (max 0.781) overlaps answerable (min 0.684), so there is no
+    similarity threshold for "I don't know".
+  - **For slices 5/6:** the remaining misses retrieve boilerplate (forward-looking statements, "About" blocks,
+    brand lists) and earnings-release headlines ahead of the 10-K / 10-Q explanation.
+  - `baseline.json` written (filtered recall@5 0.5789); a re-run against it `PASSED` (+0.0000); throwaway databases
+    dropped.
+- CI `rag-eval.yml`: retrieval job from `app/` with `job,eval`, run locally the same way (no `local`, no API key,
+  no Kafka) before writing it. `evals.yml` PR comment moved from `--edit-last` to a hidden marker, because two evals
+  would overwrite each other's comment. Both files parse (js-yaml). The workflow itself is unrun until the branch
+  is pushed.
+- Endpoint `GET /api/research/search` (`ResearchController`): ticker and form filters are repeatable, filedFrom is a
+  date, topK is 1..20. A replay miss now maps to 422 in the shared handler (decided 2026-11-28, applies app-wide;
+  the news adapters still catch their own misses). OpenAPI spec and UI types regenerated; UI checks green.
+- Skill `new-eval-case`: RAG section (case format, span / no-copy rules, alternatives per company, unanswerable
+  cases, pooling and its bias, re-recording query embeddings, re-baselining, pinned `as-of`); description now
+  triggers on RAG golden cases.
+- Model comparison (ADR 0028), 2026-11-29, throwaway databases, live Ollama on both sides, same pinned corpus:
+  - New property `briefwise.research.embedding.request-dimensions` (default `false`): sends `dimensions` to Ollama
+    for a Matryoshka cut (qwen3: 1,024 -> 768). WireMock test that it is sent only when requested.
+  - Prefixes from the model cards: embeddinggemma-2 `title: none | text: ` / `task: search result | query: `;
+    qwen3 none / `Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:`.
+  - embeddinggemma-2 (filtered): recall@5 0.618 (nomic 0.579), hit@5 0.658 (0.605), MRR@10 0.423 (0.395),
+    nDCG@10 0.473 (0.438), ANN recall 1.000; ingest 157 min (nomic 74), 1.3 GB model; its tokenizer counts ~1.23x
+    jtokkit, 21 batches over the ADR 0027 budget (warned, nothing cut). 10 of 38 cases flipped (+4 and two halves
+    won, 3 and a half lost): net +1.5 cases, not a clear win; pooling favours nomic. Unanswerable top-1 max 0.767
+    still above answerable min 0.720.
+  - qwen3-embedding:0.6b: not run to the end. The background run was stopped for low memory (16 GB machine);
+    33 of 110 filings are in `briefwise_cmp_qwen` and the next ingest skips them. Script, gemma vectors and reports
+    outside the repo in `~/briefwise-cmp/` (`run.sh qwen` resumes); nothing committed from the comparison.
+- DESIGN updated (with your OK): 6.2 research facade methods, 8 retrieval row (vector baseline), 10 RAG row
+  (dataset, metrics, gate), 13.3 query-embedding replay and 422, 14.2 `rag-eval.yml` row, `evals.yml` marker
+  comment, `ci.yml` "golden-set checks" instead of "deterministic evals", 17 `rag-eval` skill note. The 8 embedding
+  model row waits for the comparison.
+
+**Decisions**
+- [ADR 0034](decisions/0034-rag-golden-set.md) RE1 RAG golden set.
+- [ADR 0035](decisions/0035-retrieval-metrics-and-gate.md) RE2 retrieval metrics and gate (comparable on golden set
+  only, as ADR 0022).
+- After the first run (both amended in place, not yet committed): anchors of one company are alternatives and
+  recall@5 counts companies; pooling of misses with your judgment; eval corpus pinned by
+  `briefwise.research.ingest.as-of`.
+- Replay miss -> HTTP 422 with `feature` (no ADR: an API convention, recorded here and in `ApiExceptionHandler`).
+
+**AI concepts introduced / explained**
+- Golden-set bias from drafting questions out of the source text; the no-copy rule against it.
+- recall@k, hit@k, MRR, nDCG; relevance groups (alternative anchors of one company).
+- Pooling (TREC) and pooling bias: labels found through one system favour that system.
+- ANN vs exact recall (HNSW vs `enable_indexscan = off`); determinism of a small HNSW index.
+- Asymmetric embedding (query vs document prefixes); record/replay of query vectors.
+- Matryoshka embeddings: the first N numbers are a usable smaller embedding (`dimensions`, renormalised).
+- Similarity thresholds for "I don't know": the answerable and unanswerable top-1 ranges overlap.
+
+**Domain questions added** (also in PLANNING)
+- None.
+
+**Open questions / blockers**
+- Embedding model: keep nomic or switch to embeddinggemma-2, decided after qwen3 (new ADR if switched; otherwise
+  ADR 0028 gets a "compared" update; then DESIGN 8 embedding row).
+- `rag-eval.yml` is unrun on GitHub until the branch is pushed (first `workflow_dispatch`).
+- Throwaway databases `briefwise_cmp_gemma` / `briefwise_cmp_qwen` stay until the comparison is done.
+
+**Next session**
+- Finish qwen3 (`bash ~/briefwise-cmp/run.sh qwen`, ~5 h on CPU, run with little else open), decide the model, ADR, DESIGN 8 row,
+  drop the comparison databases. Then slice 5 (hybrid retrieval) against the baseline.
+
+**Verify:** `./mvnw verify` green on 2026-11-29 (536 unit incl. `ArchitectureTest`, 173 IT, 1 other); UI checks green
+after the type regeneration.
+
+**Proposed commit message**
+> feat(research): RAG golden set, vector search and a gated retrieval eval
+
+---
+
 ## Session 19 — 2026-11-15 — M2 slice 3: chunking, embeddings, vector store (in progress)
 
 **Phase:** M2 / slice 3, on branch `feat/m2-research`

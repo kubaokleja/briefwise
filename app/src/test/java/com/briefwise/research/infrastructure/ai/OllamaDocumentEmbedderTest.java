@@ -57,6 +57,18 @@ class OllamaDocumentEmbedderTest {
     }
 
     @Test
+    void dimensions_are_sent_only_when_requested() {
+        stubEmbeddings(1, 768, 5);
+
+        embedder(16, Duration.ofSeconds(2), 0).embed(ACCESSION, List.of(chunk(0, "Supply chain risk.")));
+        embedder(16, Duration.ofSeconds(2), 0, true).embed(ACCESSION, List.of(chunk(0, "Supply chain risk.")));
+
+        wiremock.verify(1, postRequestedFor(urlEqualTo("/api/embed"))
+                .withRequestBody(matchingJsonPath("$.dimensions", equalTo("768"))));
+        wiremock.verify(2, postRequestedFor(urlEqualTo("/api/embed")));
+    }
+
+    @Test
     void embeds_prefixed_headed_text_without_truncation_and_records_the_tokens() {
         stubEmbeddings(2, 768, 42);
 
@@ -134,7 +146,12 @@ class OllamaDocumentEmbedderTest {
     }
 
     private OllamaDocumentEmbedder embedder(int batchSize, Duration readTimeout, int maxRetries) {
-        var properties = new OllamaEmbeddingProperties(MODEL, 768, "search_document: ", FEATURE,
+        return embedder(batchSize, readTimeout, maxRetries, false);
+    }
+
+    private OllamaDocumentEmbedder embedder(int batchSize, Duration readTimeout, int maxRetries,
+                                            boolean requestDimensions) {
+        var properties = new OllamaEmbeddingProperties(MODEL, 768, requestDimensions, "search_document: ", FEATURE,
                 new OllamaEmbeddingProperties.Ollama(wiremock.baseUrl(), batchSize, Duration.ofSeconds(1), readTimeout,
                         maxRetries, Duration.ofMillis(10), "5m"));
         return new OllamaDocumentEmbedder(properties, aiops, text -> text.split("\\s+").length, 512, 100);

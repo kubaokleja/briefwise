@@ -337,6 +337,40 @@ class JobServiceTest {
                 .hasValueSatisfying(m -> assertThat(m).contains("EDGAR answered 403"));
     }
 
+    @Test
+    void recording_query_embeddings_is_one_step_and_a_replay_provider_fails_it() {
+        when(filings.recordQueryEmbeddings()).thenReturn(Map.of("questions", 45, "embedded", 45))
+                .thenThrow(new IllegalStateException("Recording needs the live model"));
+
+        JobRun ok = service.run(JobName.RECORD_QUERY_EMBEDDINGS, JobTrigger.RUNNER);
+        JobRun refused = service.run(JobName.RECORD_QUERY_EMBEDDINGS, JobTrigger.RUNNER);
+
+        assertThat(ok.status()).isEqualTo(JobStatus.SUCCEEDED);
+        assertThat(step(ok, "record-queries").result()).containsEntry("embedded", 45);
+        assertThat(refused.status()).isEqualTo(JobStatus.FAILED);
+        verifyNoInteractions(news);
+    }
+
+    @Test
+    void the_retrieval_eval_step_fails_unless_its_gate_passed() {
+        when(filings.evaluateRetrieval())
+                .thenReturn(new EvalResult(true, "filtered recall@5 0.7 vs baseline 0.7", Map.of("cases", 45)))
+                .thenReturn(new EvalResult(false, "filtered recall@5 0.6 vs baseline 0.7", Map.of("cases", 45)))
+                .thenThrow(new IllegalStateException("No chunks of model nomic"));
+
+        JobRun passed = service.run(JobName.RESEARCH_RETRIEVAL_EVAL, JobTrigger.RUNNER);
+        JobRun regressed = service.run(JobName.RESEARCH_RETRIEVAL_EVAL, JobTrigger.RUNNER);
+        JobRun unmeasured = service.run(JobName.RESEARCH_RETRIEVAL_EVAL, JobTrigger.RUNNER);
+
+        assertThat(passed.status()).isEqualTo(JobStatus.SUCCEEDED);
+        assertThat(step(passed, "evaluate-retrieval").result()).containsEntry("cases", 45);
+        assertThat(regressed.status()).isEqualTo(JobStatus.FAILED);
+        assertThat(step(regressed, "evaluate-retrieval").message())
+                .hasValueSatisfying(m -> assertThat(m).contains("0.6 vs baseline 0.7"));
+        assertThat(unmeasured.status()).isEqualTo(JobStatus.FAILED);
+        verifyNoInteractions(news);
+    }
+
     /** One lock for every job: {@code taken} simulates another run holding it. */
     private static final class FakeLock implements JobLock {
 

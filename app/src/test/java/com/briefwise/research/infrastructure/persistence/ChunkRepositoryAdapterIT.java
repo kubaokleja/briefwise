@@ -29,11 +29,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * {@code research_chunks} (V19, ADR 0030): replace and count per filing, exact vector round trip, cascade with the
- * sections, and the HNSW index with the per-query settings of ADR 0030.
+ * {@code research_chunks} (V19, ADR 0030): replace and count per filing, exact vector round trip and cascade with the
+ * sections. Search and the HNSW index: {@link JdbcChunkSearchIT}.
  */
 class ChunkRepositoryAdapterIT extends AbstractIntegrationTest {
 
@@ -50,9 +49,6 @@ class ChunkRepositoryAdapterIT extends AbstractIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
-
-    @Autowired
-    TransactionTemplate transactions;
 
     @BeforeEach
     void clean() {
@@ -95,46 +91,6 @@ class ChunkRepositoryAdapterIT extends AbstractIntegrationTest {
 
         assertThat(chunks.count(filing.id(), VERSION, MODEL)).isEqualTo(new ChunkCount(0, 0));
     }
-
-    @Test
-    void nearest_neighbour_search_uses_the_hnsw_index_with_the_adr_settings() {
-        Filing filing = storedFiling("Supply chain risk.", "Revenue grew.");
-        chunks.replace(filing, VERSION, MODEL, List.of(
-                chunk(filing.sections().get(0), 0, "Supply chain risk from chip suppliers."),
-                chunk(filing.sections().get(1), 0, "Revenue grew in services.")));
-        String query = PgVectorText.format(HashingDocumentEmbedder.vector("chip suppliers risk"));
-
-        List<String> plan = transactions.execute(status -> {
-            // tiny table: the planner would rather scan it; this shows the index serves the query shape. With a
-            // ticker filter the planner may also take the (ticker, filed_at) index and sort: exact, and fine.
-            jdbc.execute("SET LOCAL enable_seqscan = off");
-            return jdbc.queryForList("EXPLAIN " + SEARCH_ALL_TICKERS, String.class, query, MODEL, query);
-        });
-        List<String> nearest = transactions.execute(status -> {
-            jdbc.execute("SET LOCAL hnsw.ef_search = 100");
-            jdbc.execute("SET LOCAL hnsw.iterative_scan = strict_order");
-            return jdbc.queryForList("SELECT text FROM (" + SEARCH + ") hits", String.class, query, MODEL, "AAPL",
-                    query);
-        });
-
-        assertThat(String.join("\n", plan)).contains("research_chunks_embedding_idx");
-        assertThat(nearest).first().isEqualTo("Supply chain risk from chip suppliers.");
-    }
-
-    /** The query shapes of ADR 0030; slice 4 moves them into the search adapter. */
-    private static final String SEARCH_ALL_TICKERS = """
-            SELECT text, 1 - (embedding <=> ?::vector) AS similarity
-            FROM research_chunks
-            WHERE embedding_model = ?
-            ORDER BY embedding <=> ?::vector
-            LIMIT 5""";
-
-    private static final String SEARCH = """
-            SELECT text, 1 - (embedding <=> ?::vector) AS similarity
-            FROM research_chunks
-            WHERE embedding_model = ? AND ticker = ?
-            ORDER BY embedding <=> ?::vector
-            LIMIT 5""";
 
     private Filing storedFiling(String riskText, String mdaText) {
         Filing filing = filing(UUID.randomUUID(), riskText, mdaText);

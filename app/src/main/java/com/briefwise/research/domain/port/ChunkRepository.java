@@ -1,8 +1,10 @@
 package com.briefwise.research.domain.port;
 
+import com.briefwise.research.domain.model.AccessionNo;
 import com.briefwise.research.domain.model.ChunkVector;
 import com.briefwise.research.domain.model.Filing;
 import com.briefwise.research.domain.model.FilingChunk;
+import com.briefwise.research.domain.model.SectionChunk;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,4 +30,11 @@ public interface ChunkRepository {
             return all > 0 && all == current;
         }
     }
+
+    /** How many chunks of this chunker version and model are stored (0 = nothing ingested for the eval). */
+    int total(String chunkerVersion, String embeddingModel);
+
+    /** The chunks of one section, by ordinal, for the anchor resolver (ADR 0034). Empty if the section has none. */
+    List<SectionChunk> sectionChunks(AccessionNo accessionNo, String itemId, String chunkerVersion,
+                                     String embeddingModel);
 }
