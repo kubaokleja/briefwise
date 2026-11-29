@@ -21,6 +21,7 @@ import com.briefwise.shared.domain.model.Ticker;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -61,19 +62,20 @@ public class ResearchFacade {
         RetrievalSummary filtered = report.summary(Mode.FILTERED);
         RetrievalSummary unfiltered = report.summary(Mode.UNFILTERED);
         return new RetrievalEvalView(result.gate().verdict().name(), result.passed(), result.gate().message(),
-                report.model(), report.chunkerVersion(), report.queryProvider(), report.golden().cases(),
-                filtered.recallAt5(), unfiltered.recallAt5(), filtered.mrrAt10(), filtered.ndcgAt10(),
-                filtered.annRecallAt5(), report.misses(Mode.FILTERED).size());
+                report.model(), report.chunkerVersion(), report.queryProvider(), report.method().name(),
+                report.golden().cases(), filtered.recallAt5(), unfiltered.recallAt5(), filtered.mrrAt10(),
+                filtered.ndcgAt10(), filtered.annRecallAt5(), report.misses(Mode.FILTERED).size());
     }
 
     /**
-     * Vector search over the filing chunks (ADR 0030; the slice 4 baseline): the query is embedded with the
-     * configured query embedder and compared by cosine similarity with the chunks of the same model, filtered by
-     * ticker, form and filing date. Sections flagged by the injection screen were never chunked, so they never
-     * appear.
+     * Filing search (ADR 0030, 0036): the query is embedded with the configured query embedder, then the chunks of
+     * the same model are ranked by cosine similarity ({@code vector}), by full-text match of the query's words
+     * ({@code keyword}) or by both fused by reciprocal rank ({@code hybrid}); no mode = the configured default.
+     * Filters (ticker, form, filing date) apply in every mode. Sections flagged by the injection screen were never
+     * chunked, so they never appear.
      *
-     * @throws IllegalArgumentException if the query is blank or too long, {@code topK} is outside 1..20, or a form is
-     *         not {@code 10-K}, {@code 10-Q} or {@code 8-K}
+     * @throws IllegalArgumentException if the query is blank or too long, {@code topK} is outside 1..20, a form is
+     *         not {@code 10-K}, {@code 10-Q} or {@code 8-K}, or the mode is unknown
      * @throws com.briefwise.shared.domain.exception.ReplayMissException in replay mode (demo, eval), for a query that
      *         was never recorded
      * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if the query budget is used up
@@ -84,7 +86,8 @@ public class ResearchFacade {
                 .collect(Collectors.toSet());
         SearchQuery query = new SearchQuery(request.query(), request.tickers(), forms, request.filedFrom(),
                 request.topK());
-        return search.search(query, SearchMode.ANN).stream()
+        SearchMode mode = request.mode().map(ResearchFacade::searchMode).orElseGet(search::defaultMode);
+        return search.search(query, mode).stream()
                 .map(h -> new SearchHitView(h.chunkId(), h.ticker(), h.accessionNo().value(), h.form().form(),
                         h.filedAt(), h.itemId(), h.sectionTitle(), h.ordinal(), h.text(), h.similarity(), h.rank()))
                 .toList();
@@ -141,6 +144,14 @@ public class ResearchFacade {
         return new QueryRecordingView(s.model(), s.questions(), s.embedded(), s.kept(), s.dropped());
     }
 
+    private static SearchMode searchMode(String mode) {
+        try {
+            return SearchMode.valueOf(mode.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unknown search mode: " + mode + " (vector, keyword or hybrid)", e);
+        }
+    }
+
     private static IngestedFilingView view(IngestedFiling f) {
         return new IngestedFilingView(f.ticker(), f.ref().accessionNo().value(), f.ref().type().form(),
                 f.ref().filedAt(), IngestOutcomeView.valueOf(f.outcome().name()), f.sections(), f.suspectedSections(),
@@ -165,23 +176,26 @@ public class ResearchFacade {
     /**
      * A retrieval eval run: the gate {@code verdict} ({@code NO_BASELINE}, {@code PASSED}, {@code REGRESSED},
      * {@code NOT_COMPARABLE}, {@code BASELINE_ACCEPTED}), whether it {@code passed}, what was measured and the headline
-     * metrics; {@code filteredMisses} is the number of answerable cases with an anchor missing from the filtered top 5.
+     * metrics of the gated search {@code method} ({@code VECTOR}, {@code KEYWORD}, {@code HYBRID});
+     * {@code filteredMisses} is the number of answerable cases with an anchor missing from the filtered top 5.
      */
     public record RetrievalEvalView(String verdict, boolean passed, String message, String model,
-                                    String chunkerVersion, String queryProvider, int cases, double filteredRecallAt5,
-                                    double unfilteredRecallAt5, double filteredMrrAt10, double filteredNdcgAt10,
-                                    double filteredAnnRecallAt5, int filteredMisses) {}
+                                    String chunkerVersion, String queryProvider, String method, int cases,
+                                    double filteredRecallAt5, double unfilteredRecallAt5, double filteredMrrAt10,
+                                    double filteredNdcgAt10, double filteredAnnRecallAt5, int filteredMisses) {}
 
     /**
      * A filing search: {@code query} text, optional filters (empty set = any ticker / form; {@code forms} as
-     * {@code 10-K}, {@code 10-Q}, {@code 8-K}), and how many hits ({@code topK}, 1 to 20).
+     * {@code 10-K}, {@code 10-Q}, {@code 8-K}), how many hits ({@code topK}, 1 to 20) and the {@code mode}
+     * ({@code vector}, {@code keyword}, {@code hybrid}; empty = the configured default).
      */
     public record FilingSearchRequest(String query, Set<Ticker> tickers, Set<String> forms,
-                                      Optional<LocalDate> filedFrom, int topK) {}
+                                      Optional<LocalDate> filedFrom, int topK, Optional<String> mode) {}
 
     /**
      * One hit: the chunk, where it comes from (ticker, accession, form, filing date, section item and title, position
-     * in the section), its text, cosine {@code similarity} to the query and {@code rank} (1 = closest).
+     * in the section), its text, cosine {@code similarity} to the query (in every mode) and {@code rank} in the
+     * requested mode (1 = best).
      */
     public record SearchHitView(UUID chunkId, Ticker ticker, String accessionNo, String form, LocalDate filedAt,
                                 String itemId, String sectionTitle, int ordinal, String text, double similarity,

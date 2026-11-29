@@ -16,8 +16,8 @@ import com.briefwise.research.domain.model.FilingType;
 import com.briefwise.research.domain.model.ScreenedSection;
 import com.briefwise.research.domain.model.Screening;
 import com.briefwise.research.domain.model.SearchHit;
-import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
+import com.briefwise.research.domain.model.VectorScan;
 import com.briefwise.research.domain.port.ChunkRepository;
 import com.briefwise.research.domain.port.ChunkSearch;
 import com.briefwise.research.domain.port.FilingRepository;
@@ -34,8 +34,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Vector search over {@code research_chunks} (ADR 0030) on hashing vectors: ranking, every filter, the model filter,
- * deterministic tie order, ANN equal to exact on a small table, and the HNSW index serving the query shape.
+ * Both candidate lists over {@code research_chunks}. Vector side (ADR 0030) on hashing vectors: ranking, every filter,
+ * the model filter, deterministic tie order, ANN equal to exact on a small table, and the HNSW index serving the
+ * query shape. Keyword side (ADR 0036, V20): stemmed OR match ranked by matched words, the same filters, hits the
+ * vector side cannot see (another word form, a number), stopword-only and tsquery-syntax questions, the GIN index.
  */
 class JdbcChunkSearchIT extends AbstractIntegrationTest {
 
@@ -72,7 +74,7 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
 
     @Test
     void closest_chunks_first_with_rank_similarity_and_provenance() {
-        List<SearchHit> hits = search(SearchQuery.of("chip suppliers risk", 3), SearchMode.ANN);
+        List<SearchHit> hits = search(SearchQuery.of("chip suppliers risk", 3), VectorScan.ANN);
 
         assertThat(hits).hasSize(3);
         SearchHit top = hits.getFirst();
@@ -91,7 +93,7 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
 
     @Test
     void chunks_of_another_model_are_never_returned() {
-        List<SearchHit> hits = search(SearchQuery.of("chip suppliers risk", 20), SearchMode.ANN);
+        List<SearchHit> hits = search(SearchQuery.of("chip suppliers risk", 20), VectorScan.ANN);
 
         assertThat(hits).hasSize(6).noneMatch(h -> h.ticker().equals(new Ticker("JPM")));
     }
@@ -100,12 +102,12 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
     void ticker_form_and_date_filters_apply_inside_the_scan() {
         SearchQuery chips = SearchQuery.of("chip suppliers", 5);
 
-        assertThat(search(chips.withTickers(Set.of(new Ticker("MSFT"))), SearchMode.ANN))
+        assertThat(search(chips.withTickers(Set.of(new Ticker("MSFT"))), VectorScan.ANN))
                 .extracting(SearchHit::ticker).containsOnly(new Ticker("MSFT")).hasSize(2);
         assertThat(search(new SearchQuery("chip suppliers", Set.of(), Set.of(FilingType.EIGHT_K), Optional.empty(), 5),
-                SearchMode.ANN)).extracting(SearchHit::form).containsOnly(FilingType.EIGHT_K).hasSize(2);
+                VectorScan.ANN)).extracting(SearchHit::form).containsOnly(FilingType.EIGHT_K).hasSize(2);
         assertThat(search(new SearchQuery("chip suppliers", Set.of(new Ticker("AAPL"), new Ticker("MSFT")), Set.of(),
-                Optional.of(LocalDate.parse("2026-10-01")), 5), SearchMode.ANN))
+                Optional.of(LocalDate.parse("2026-10-01")), 5), VectorScan.ANN))
                 .extracting(SearchHit::filedAt).allMatch(d -> !d.isBefore(LocalDate.parse("2026-10-01"))).hasSize(4);
     }
 
@@ -113,11 +115,11 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
     void exact_search_equals_the_index_on_a_small_table_and_is_repeatable() {
         SearchQuery query = SearchQuery.of("revenue grew on demand", 5);
 
-        List<UUID> ann = search(query, SearchMode.ANN).stream().map(SearchHit::chunkId).toList();
-        List<UUID> exact = search(query, SearchMode.EXACT).stream().map(SearchHit::chunkId).toList();
+        List<UUID> ann = search(query, VectorScan.ANN).stream().map(SearchHit::chunkId).toList();
+        List<UUID> exact = search(query, VectorScan.EXACT).stream().map(SearchHit::chunkId).toList();
 
         assertThat(ann).isEqualTo(exact).hasSize(5);
-        assertThat(search(query, SearchMode.ANN).stream().map(SearchHit::chunkId).toList()).isEqualTo(ann);
+        assertThat(search(query, VectorScan.ANN).stream().map(SearchHit::chunkId).toList()).isEqualTo(ann);
     }
 
     @Test
@@ -125,7 +127,7 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM research_filings");
         store("KO", "0001628280-26-048466", FilingType.EIGHT_K, "2026-07-16", MODEL, "Same text.", "Same text.");
 
-        List<SearchHit> hits = search(SearchQuery.of("same text", 2), SearchMode.ANN);
+        List<SearchHit> hits = search(SearchQuery.of("same text", 2), VectorScan.ANN);
 
         assertThat(hits).hasSize(2);
         assertThat(hits.get(0).similarity()).isEqualTo(hits.get(1).similarity());
@@ -149,9 +151,75 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
         assertThat(String.join("\n", plan)).contains("research_chunks_embedding_idx");
     }
 
-    private List<SearchHit> search(SearchQuery query, SearchMode mode) {
+    @Test
+    void keyword_hits_contain_a_query_word_rank_more_matched_words_first_and_pass_the_same_filters() {
+        List<SearchHit> hits = keyword(SearchQuery.of("chip suppliers risk", 20));
+
+        assertThat(hits).extracting(SearchHit::text).containsExactlyInAnyOrder(
+                "Supply chain risk from chip suppliers in Asia.", "Chip suppliers raised memory prices.",
+                "Chip suppliers limit datacenter capacity.");   // JPM is another model; no other chunk has a word
+        assertThat(hits.getFirst().text()).isEqualTo("Supply chain risk from chip suppliers in Asia.");   // 3 words
+        assertThat(hits).extracting(SearchHit::rank).containsExactly(1, 2, 3);
+        // equal full-text rank: chunk id order, as on the vector side
+        assertThat(hits.get(1).chunkId().toString()).isLessThan(hits.get(2).chunkId().toString());
+        SearchHit top = hits.getFirst();
+        assertThat(top.similarity()).isEqualTo(search(SearchQuery.of("chip suppliers risk", 1), VectorScan.ANN)
+                .getFirst().similarity());   // cosine similarity, comparable with the vector side
+        assertThat(top.itemId()).isEqualTo("1A");
+        assertThat(top.accessionNo()).isEqualTo(new AccessionNo("0000320193-26-000026"));
+
+        assertThat(keyword(SearchQuery.of("chip suppliers", 5).withTickers(Set.of(new Ticker("MSFT")))))
+                .extracting(SearchHit::ticker).containsExactly(new Ticker("MSFT"));
+        assertThat(keyword(new SearchQuery("chip suppliers", Set.of(), Set.of(FilingType.TEN_K),
+                Optional.of(LocalDate.parse("2026-11-01")), 5))).hasSize(1);
+        assertThat(keyword(SearchQuery.of("chip suppliers risk", 1))).hasSize(1);
+    }
+
+    @Test
+    void keyword_search_finds_another_word_form_and_a_number_that_the_vector_side_misses() {
+        jdbc.update("DELETE FROM research_filings");
+        store("KO", "0001628280-26-048466", FilingType.TEN_K, "2026-02-20", MODEL,
+                "Bottlers raised prices in every market.", "Impairment charges were 4.2 billion.");
+        store("PG", "0000080424-26-000081", FilingType.TEN_K, "2026-08-04", MODEL,
+                "Item 4 of Part 2 of the report of 2026.", "Commodity costs raised prices.");
+        SearchQuery question = SearchQuery.of("Impairments of 4.2 billion?", 4);
+
+        // the hashing vector knows only identical words split at the dot: "of" (3 times), "4" and "2" weigh more
+        // than "4", "2" and "billion" ("impairments" is not "impairment")
+        assertThat(search(question, VectorScan.ANN).getFirst().text()).startsWith("Item 4 of Part 2");
+        // full text stems "impairments" and "impairment" to 'impair', keeps 4.2 as one lexeme, drops "of"
+        assertThat(keyword(question)).extracting(SearchHit::text)
+                .containsExactly("Impairment charges were 4.2 billion.");
+    }
+
+    @Test
+    void a_stopword_only_question_has_no_keyword_hits_and_tsquery_syntax_is_only_text() {
+        assertThat(keyword(SearchQuery.of("What is it and why was it?", 5))).isEmpty();
+        // quotes, backslashes and operators become words or nothing, never tsquery syntax (no error)
+        assertThat(keyword(SearchQuery.of("Apple's chip \\ suppliers' | !risk & (prices):*", 5)))
+                .extracting(SearchHit::ticker).contains(new Ticker("AAPL"));
+    }
+
+    @Test
+    void the_keyword_query_is_served_by_the_gin_index() {
+        List<String> plan = transactions.execute(status -> {
+            jdbc.execute("SET LOCAL enable_seqscan = off");   // tiny table, as for HNSW above
+            return jdbc.queryForList("""
+                    EXPLAIN SELECT id FROM research_chunks
+                    WHERE search_text @@ to_tsquery('english', 'chip | supplier') AND embedding_model = ?""",
+                    String.class, MODEL);
+        });
+
+        assertThat(String.join("\n", plan)).contains("research_chunks_search_text_idx");
+    }
+
+    private List<SearchHit> search(SearchQuery query, VectorScan scan) {
         Embedding vector = HashingDocumentEmbedder.vector(query.text());
-        return search.search(query, vector, MODEL, mode);
+        return search.nearest(query, vector, MODEL, scan, query.topK());
+    }
+
+    private List<SearchHit> keyword(SearchQuery query) {
+        return search.keyword(query, HashingDocumentEmbedder.vector(query.text()), MODEL, query.topK());
     }
 
     private void store(String ticker, String accession, FilingType form, String filedAt, String model,

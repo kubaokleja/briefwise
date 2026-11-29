@@ -460,7 +460,7 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   filter (research code, `application-eval.yml`, golden set, recordings, snapshots, the workflow) + `workflow_dispatch`
   (`accept_new_baseline`); pgvector service, build, `filing-ingest` then `research-retrieval-eval` from `app/` with
   `job,eval` (checked locally: starts with no API key and no Kafka); step summary, PR comment by hidden marker
-  (`evals.yml` moved to the same scheme), artifact. First `workflow_dispatch` once the branch is pushed
+  (`evals.yml` moved to the same scheme), artifact. First run on PR #37 `PASSED` (identical to local)
 - [x] `GET /api/research/search?q=&ticker=&form=&filedFrom=&topK=` (`ResearchController`, facade only; ticker / form
   repeatable; debug / UI side panel); `ReplayMissException` -> 422 problem detail with `feature` in the shared
   `ApiExceptionHandler` (decided 2026-11-28: valid request, not servable in replay mode, never retried);
@@ -471,14 +471,24 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   company, unanswerable cases, pooling, re-recording query embeddings, re-baselining, pinned `as-of`
 
 ### Slice 5 — Hybrid search
-- [ ] Decide H1: Postgres full-text (`tsvector`, `english` config, `ts_rank_cd`; not true BM25) vs a BM25
-  extension (check what Neon supports); fusion: reciprocal rank fusion (k = 60) vs weighted scores; candidates per
-  side; ticker / date filter applied to both sides -> ADR
-- [ ] Flyway V20: generated `tsvector` column on `research_chunks` + GIN index
-- [ ] `HybridRanker` (pure RRF) + `HybridRankerTest`; `searchFilings` mode `VECTOR | KEYWORD | HYBRID`
-  (`briefwise.research.search.*`); repository IT (keyword hit a vector search misses, e.g. a ticker or a number)
-- [ ] Retrieval eval for all three modes; comparison table (recall@5, MRR) in the ADR and README (DESIGN 8 "comparison
-  in README"); new baseline if hybrid wins
+- [x] Decide H1 -> [ADR 0036](decisions/0036-hybrid-retrieval.md): Postgres full-text (`tsvector` `english`,
+  `ts_rank_cd`, no IDF); Neon retired `pg_search` (2026-09-21) and its BM25 successor `lakebase_text` is Neon-only (not
+  in the local / CI pgvector image); RRF k = 60; question -> OR of its stemmed lexemes; 50 candidates per side, all
+  filters on both sides
+- [x] Flyway V20: generated `search_text tsvector` (`to_tsvector('english', text)`) on `research_chunks` + GIN index
+  (ingest and vector snapshots unchanged)
+- [x] `HybridRanker` (pure RRF; ties: better single rank, then chunk id as text) + `HybridRankerTest` (5, incl.
+  `SearchPolicy`); `SearchMode` now `VECTOR | KEYWORD | HYBRID`, the old `ANN | EXACT` renamed `VectorScan`;
+  `briefwise.research.search.{mode, candidates, rrf-k}` -> `SearchPolicy`; port `ChunkSearch.nearest / keyword`
+  (explicit limit; keyword hits carry cosine similarity too); `ChunkRetriever` shared by search and eval;
+  `searchFilings` + `GET /api/research/search?mode=` (case-insensitive, unknown -> 400); `JdbcChunkSearchIT` (+4: OR
+  match ranked by matched words + filters, stemmed word and number the vector side misses, stopword-only /
+  tsquery-syntax questions, GIN plan), `FilingSearchServiceTest` (4), `ResearchFacadeIT` (hybrid never returns the
+  suspected section; unknown mode), `ResearchControllerIT` (+1); OpenAPI (+1 optional param) and UI types regenerated
+- [x] Retrieval eval for all three methods (gated: the configured one; `method` + `comparison` in `latest.json`, "All
+  search methods" table in `latest.md`; a baseline without `method` = `VECTOR`). Result 2026-11-29 (filtered
+  recall@5): vector 0.579, keyword 0.184, hybrid 0.303 -> vector stays the default, baseline unchanged; table in ADR
+  0036 and `evals/results/research-retrieval/README.md`
 
 ### Slice 6 — Query rewriting and reranking
 - [ ] Decide Q1 query rewriting: deterministic (ticker / company-name lookup, relative dates -> range) vs LLM
@@ -663,6 +673,7 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-11-07 | `briefwise.job-runner.max-duration` (15m) bounds only publish and drain. A slow ingest, sweep (up to 200 sequential LLM calls) or summary can run until the workflow's 25-min timeout kills it, with no exit 1 from the app and no "leftovers for the next run" message. Give every step the deadline (stop between items), or treat max-duration as a wait limit only and document it? | Decided: deadline for sweep and summaries between items, ingest unbounded ([ADR 0021](decisions/0021-job-run-limits-status-and-lock.md)) |
 | 2026-11-14 | A news item fetched for one ticker can be about a related company with another ticker (eval: an item under `KO` about Coca-Cola Consolidated, `COKE`). The model then names no ticker but rates it `MEDIUM`, which ADR 0023 rejects as invalid. Is "listed under a ticker" the same as "about the company"? Map related issuers (bottlers, subsidiaries, share classes) to the held instrument, let the model answer `LOW` for them, or accept as unclassified? | Open (prompt v3 / watch the live unusable rate) |
 | 2026-11-15 | An unchanged filing keeps its stored screening, so a new injection pattern (ADR 0013 list) does not re-screen stored sections. Re-screen all sections when the pattern list changes (screening version per section)? | Open (decide with M2 slice 3 chunking, which skips suspected sections) |
+| 2026-11-29 | Two fresh loads of the same snapshot can build slightly different HNSW graphs (random node levels): in slice 5 the index missed the exact rank-5 chunk of unanswerable case none-03 (0.6209 vs 0.6208), ANN recall@5 0.996 instead of 1.000, no gated number moved (contradicts the ADR 0035 "identical loads" finding). Gate on the exact scan, raise `ef_search` in the eval, or accept? | Open (revisit if a CI run flips on a boundary case; ADR 0036) |
 
 ## Open questions from DESIGN
 

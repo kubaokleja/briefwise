@@ -51,6 +51,17 @@ class RetrievalGateTest {
     }
 
     @Test
+    void a_search_method_change_is_gated_and_named() {
+        RetrievalBaseline hybrid = new RetrievalBaseline("nomic", "chunks-1/512-64-100", "replay", SearchMode.HYBRID,
+                GOLDEN, 0.65, 0.6, 0.5);
+
+        Result r = gate.check(hybrid, Optional.of(run(0.6, GOLDEN, "nomic")));
+
+        assertThat(r.verdict()).isEqualTo(Verdict.PASSED);
+        assertThat(r.message()).contains("method HYBRID vs baseline VECTOR");
+    }
+
+    @Test
     void another_golden_set_is_not_comparable_unless_accepted_and_the_flag_never_hides_a_regression() {
         Result refused = gate.check(run(0.9, OTHER_GOLDEN, "nomic"), Optional.of(run(0.7, GOLDEN, "nomic")));
         RetrievalGate accepting = new RetrievalGate(true);
@@ -66,6 +77,6 @@ class RetrievalGateTest {
     }
 
     private static RetrievalBaseline run(double filteredRecall, RagGoldenFingerprint golden, String model) {
-        return new RetrievalBaseline(model, "chunks-1/512-64-100", "replay", golden, filteredRecall, 0.5, 0.6);
+        return new RetrievalBaseline(model, "chunks-1/512-64-100", "replay", SearchMode.VECTOR, golden, filteredRecall, 0.5, 0.6);
     }
 }

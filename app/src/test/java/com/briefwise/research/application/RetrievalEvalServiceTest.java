@@ -3,6 +3,7 @@ package com.briefwise.research.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -26,7 +27,9 @@ import com.briefwise.research.domain.model.RetrievalGate;
 import com.briefwise.research.domain.model.RetrievalReport;
 import com.briefwise.research.domain.model.SearchHit;
 import com.briefwise.research.domain.model.SearchMode;
+import com.briefwise.research.domain.model.SearchPolicy;
 import com.briefwise.research.domain.model.SectionChunk;
+import com.briefwise.research.domain.model.VectorScan;
 import com.briefwise.research.domain.port.ChunkRepository;
 import com.briefwise.research.domain.port.ChunkSearch;
 import com.briefwise.research.domain.port.QueryEmbedder;
@@ -61,8 +64,8 @@ class RetrievalEvalServiceTest {
     private final ChunkRepository chunks = mock();
     private final RetrievalReports reports = mock();
     private final Chunker chunker = new Chunker(text -> text.split("\\s+").length, new ChunkingPolicy(512, 64, 100));
-    private final RetrievalEvalService service = new RetrievalEvalService(golden, embedder, search, chunks, chunker,
-            reports, new RetrievalGate(false), Clock.fixed(NOW, ZoneOffset.UTC));
+    private final RetrievalEvalService service = new RetrievalEvalService(golden, embedder,
+            new ChunkRetriever(search, new SearchPolicy(SearchMode.HYBRID, 50, 60)), chunks, chunker, reports, new RetrievalGate(false), Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {
@@ -80,11 +83,12 @@ class RetrievalEvalServiceTest {
     }
 
     @Test
-    void every_case_is_searched_in_both_modes_scored_reported_and_gated() {
-        when(search.search(any(), eq(VECTOR), eq(MODEL), eq(SearchMode.ANN))).thenReturn(List.of(hit(NOISE, 1, 0.71),
-                hit(RELEVANT, 2, 0.70)));
-        when(search.search(any(), eq(VECTOR), eq(MODEL), eq(SearchMode.EXACT))).thenReturn(List.of(
+    void every_case_is_searched_with_every_method_in_both_modes_scored_reported_and_the_default_gated() {
+        when(search.nearest(any(), eq(VECTOR), eq(MODEL), eq(VectorScan.ANN), anyInt())).thenReturn(List.of(
+                hit(NOISE, 1, 0.71), hit(RELEVANT, 2, 0.70)));
+        when(search.nearest(any(), eq(VECTOR), eq(MODEL), eq(VectorScan.EXACT), anyInt())).thenReturn(List.of(
                 hit(RELEVANT, 1, 0.72), hit(NOISE, 2, 0.71)));
+        when(search.keyword(any(), eq(VECTOR), eq(MODEL), anyInt())).thenReturn(List.of(hit(RELEVANT, 1, 0.70)));
 
         RetrievalEvalResult result = service.evaluate();
 
@@ -95,22 +99,27 @@ class RetrievalEvalServiceTest {
         assertThat(report.chunkerVersion()).isEqualTo(chunker.version());
         assertThat(report.queryProvider()).isEqualTo("replay");
         assertThat(report.ranAt()).isEqualTo(NOW);
-        assertThat(report.cases()).hasSize(4);
-        RetrievalCaseResult filtered = report.cases().stream()
-                .filter(c -> c.caseId().equals("aapl-01") && c.mode() == Mode.FILTERED).findFirst().orElseThrow();
-        assertThat(filtered.scores()).hasValueSatisfying(s -> {
+        assertThat(report.method()).isEqualTo(SearchMode.HYBRID);   // the configured default is gated
+        assertThat(report.cases()).hasSize(12);                    // 2 cases x 3 methods x 2 modes
+        assertThat(report.gatedCases()).hasSize(4);
+        assertThat(report.summaries()).hasSize(6);
+        RetrievalCaseResult vector = result(report, SearchMode.VECTOR);
+        assertThat(vector.scores()).hasValueSatisfying(s -> {
             assertThat(s.recallAt5()).isEqualTo(1);
             assertThat(s.reciprocalRank()).isEqualTo(0.5);
         });
-        assertThat(filtered.top5()).extracting(RetrievalCaseResult.Passage::relevant).containsExactly(false, true);
-        assertThat(filtered.annRecallAt5()).isEqualTo(1);   // same two chunks, other order
+        assertThat(vector.top5()).extracting(RetrievalCaseResult.Passage::relevant).containsExactly(false, true);
+        assertThat(vector.annRecallAt5()).isEqualTo(1);   // same two chunks, other order
+        // found by both sides, so fusion moves the relevant chunk ahead of the vector-only one
+        assertThat(result(report, SearchMode.HYBRID).scores().orElseThrow().reciprocalRank()).isEqualTo(1);
+        assertThat(result(report, SearchMode.KEYWORD).top5()).hasSize(1);
         assertThat(report.summary(Mode.FILTERED).unanswerableCases()).isEqualTo(1);
-        assertThat(report.summary(Mode.FILTERED).maxTopSimilarityUnanswerable()).isEqualTo(0.71);
-        verify(embedder).embed(QUESTION);                   // once per question, not per mode
-        verify(search).search(argThat(q -> q.text().equals(QUESTION) && q.tickers().equals(Set.of(AAPL))
-                && q.topK() == 10), eq(VECTOR), eq(MODEL), eq(SearchMode.ANN));
-        verify(search).search(argThat(q -> q.text().equals(QUESTION) && q.tickers().isEmpty()), eq(VECTOR),
-                eq(MODEL), eq(SearchMode.EXACT));
+        assertThat(report.summary(SearchMode.VECTOR, Mode.FILTERED).maxTopSimilarityUnanswerable()).isEqualTo(0.71);
+        verify(embedder).embed(QUESTION);                   // once per question, not per method or mode
+        verify(search).nearest(argThat(q -> q.text().equals(QUESTION) && q.tickers().equals(Set.of(AAPL))
+                && q.topK() == 10), eq(VECTOR), eq(MODEL), eq(VectorScan.ANN), eq(10));
+        verify(search).nearest(argThat(q -> q.text().equals(QUESTION) && q.tickers().isEmpty()), eq(VECTOR),
+                eq(MODEL), eq(VectorScan.EXACT), eq(50));    // hybrid candidates
         verify(reports).write(report, result.gate());
     }
 
@@ -120,7 +129,8 @@ class RetrievalEvalServiceTest {
 
         assertThatThrownBy(service::evaluate).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("filing-ingest");
-        verify(search, never()).search(any(), any(), any(), any());
+        verify(search, never()).nearest(any(), any(), any(), any(), anyInt());
+        verify(search, never()).keyword(any(), any(), any(), anyInt());
     }
 
     @Test
@@ -130,6 +140,11 @@ class RetrievalEvalServiceTest {
         assertThatThrownBy(service::evaluate).isInstanceOf(UnresolvedAnchorsException.class)
                 .hasMessageContaining("aapl-01");
         verify(reports, never()).write(any(), any());
+    }
+
+    private static RetrievalCaseResult result(RetrievalReport report, SearchMode method) {
+        return report.cases().stream().filter(c -> c.caseId().equals("aapl-01") && c.method() == method
+                && c.mode() == Mode.FILTERED).findFirst().orElseThrow();
     }
 
     private static SearchHit hit(UUID id, int rank, double similarity) {

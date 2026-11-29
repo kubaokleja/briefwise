@@ -146,7 +146,7 @@ app/src/main/java/com/briefwise/
 ├── portfolio/     # Synthetic clients, portfolios, positions, risk profile
 ├── market/        # Instruments, prices, returns (market data reads)
 ├── news/          # Ingest, deduplication, outbox, Kafka, LLM classification, summaries
-├── research/      # SEC filings: ETL, chunking, embeddings, hybrid search, cited Q&A
+├── research/      # SEC filings: ETL, chunking, embeddings, vector / keyword / hybrid search, cited Q&A
 ├── risk/          # Reads quant forecasts, alert rules
 ├── brief/         # Morning brief agent, commentary drafts, approval workflow
 ├── compliance/    # Guardrails: text rules, injection screening, approval audit
@@ -327,7 +327,7 @@ Cron in GitHub Actions is UTC and can be delayed. Schedule with a margin (e.g. `
 ```
 RM question
   → query rewriting (expand: ticker, period, event type)
-  → hybrid search: Postgres full-text + pgvector, filter by ticker and date
+  → search: pgvector cosine (default; full-text and hybrid measured, ADR 0036), filter by ticker and date
   → rerank top-k
   → answer generated ONLY from the supplied passages
   → validation: every claim has a Citation; no source → "I don't know"
@@ -384,7 +384,7 @@ Per the rule in CLAUDE.md, none of these is decided silently. Each one is settle
 | Headline deduplication | URL hash only · + pg_trgm similarity · + embeddings | Decided: URL hash + pg_trgm ([ADR 0009](decisions/0009-news-dedup-and-etf-news.md)); embeddings measured and not adopted, same-event grouping at the M4 brief ([ADR 0032](decisions/0032-news-dedup-stays-trigram.md)) | Duplicate rate on a labelled sample |
 | Kafka producer strategy | Plain producer after commit · transactional outbox · Debezium CDC | Transactional outbox with a polling relay | Ephemeral broker in CI/jobs requires durability in Postgres |
 | Filing chunking | Fixed size with overlap · by 10-K section (Item 1A, Item 7…) · hybrid | Decided: by section + 512-token limit with overlap and a metadata header ([ADR 0027](decisions/0027-filing-chunking.md)); stored in pgvector with HNSW ([ADR 0030](decisions/0030-vector-storage.md)) | recall@k and citation correctness |
-| Retrieval | Vectors only · hybrid (BM25 + vectors) | Hybrid; vector-only baseline measured in M2 slice 4 (cosine, HNSW `ef_search` 100, filtered recall@5 0.579, ANN recall@5 1.000; [ADR 0035](decisions/0035-retrieval-metrics-and-gate.md)), hybrid decided in slice 5 against it | recall@5 (filtered by case tickers) on `rag_golden.json`, comparison in README |
+| Retrieval | Vectors only · hybrid (BM25 + vectors) | Decided: vectors only (cosine, HNSW `ef_search` 100; filtered recall@5 0.579, [ADR 0035](decisions/0035-retrieval-metrics-and-gate.md)). Hybrid measured in M2 slice 5 and not adopted: Postgres full-text (no IDF; Neon's BM25 is Neon-only) + RRF k = 60 gave 0.303, keyword alone 0.184 ([ADR 0036](decisions/0036-hybrid-retrieval.md)); both stay as measured modes for slice 6 | recall@5 (filtered by case tickers) on `rag_golden.json`, comparison in README |
 | Reranking | None · cross-encoder · LLM as reranker | None → add in F3 | Recall/precision gain vs cost and latency |
 | Temperature | 0 for classification · 0.3–0.5 for commentary | As listed; models without temperature (e.g. Haiku 5.5) use `effort` instead: `low` for classification ([ADR 0012](decisions/0012-news-classification-llm-call.md)) | Stability across runs |
 | Brief: workflow vs agent | Fixed sequence · agent with tools · hybrid | Hybrid | Task success, cost, latency, trajectory eval |
