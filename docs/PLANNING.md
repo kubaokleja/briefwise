@@ -491,16 +491,36 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   0036 and `evals/results/research-retrieval/README.md`
 
 ### Slice 6 — Query rewriting and reranking
-- [ ] Decide Q1 query rewriting: deterministic (ticker / company-name lookup, relative dates -> range) vs LLM
-  structured output (`RewrittenQuery`: tickers, period, event types, search phrases) vs both; feature
-  `research-rewrite`, model, budget -> ADR
-- [ ] Decide RR1 reranking: none vs LLM reranker (top-20 -> top-5) vs cross-encoder (check Java / Ollama options);
-  kept only if the eval shows a gain worth its cost and latency ([DESIGN 8](DESIGN.md#8-ai-and-engineering-decision-points)) -> ADR
-- [ ] Rewriting via the `llm-adapter` skill if Q1 picks an LLM: `prompts/research-rewrite/` (v1 + hash guard),
-  question in a delimited block after `screenUntrustedContent`, code gate (non-empty, length cap), replay fixtures,
-  WireMock tests; otherwise `QueryRewriter` (pure) + tests
-- [ ] Reranker adapter if RR1 keeps one (same skill, feature `research-rerank`)
-- [ ] Retrieval eval with rewriting / reranking on and off; results in the ADRs; new baseline if adopted
+- [x] Decide Q1 -> [ADR 0037](decisions/0037-deterministic-query-rewriting.md): deterministic (no LLM, cost 0).
+  - Tickers come from a config alias map; symbols of 3+ letters match in upper case.
+  - Period phrases map to a filing-date window of two kinds: reporting (end + 1 .. end + 75 days) and event
+    (start .. end + 7 days, capped at as-of).
+  - The fiscal year-end comes from the latest stored 10-K's period of report.
+  - Filters the caller set win. An empty narrowed search falls back to the original query.
+  - The eval's as-of is 2026-11-29, set in config.
+- [x] Decide RR1 -> ADR 0037: no reranker for now. Revisit at the slice 9 answer eval. Today only `aapl-01` and
+  `jpm-03` have their anchor in ranks 6 to 10.
+- [x] Domain:
+  - `QueryRewriter`, `PeriodResolver`, `PeriodWindow`, `FiscalCalendar`, `CompanyAliases`, `RewrittenQuery`.
+  - `SearchQuery.filedUntil` and `withFiled`.
+  - `SearchPolicy.rewrite`.
+  - Port `FiscalCalendars`, adapter `JdbcFiscalCalendars`.
+- [x] Wiring:
+  - `ChunkRetriever.rewrite / retrieve(RewrittenQuery)` with the fallback.
+  - `FilingSearchService` rewrites as of today (`Clock`).
+  - `briefwise.research.rewrite.{enabled, aliases}` and `briefwise.research.eval.as-of`.
+  - `filed_at <=` on both search sides.
+- [x] Tests:
+  - `PeriodResolverTest` (42), `FiscalCalendarTest` (9), `CompanyAliasesTest` (16), `QueryRewriterTest` (4).
+  - `SearchQueryTest` (+1), `FilingSearchServiceTest` (+3: rewrite, fallback, off), `RetrievalGateTest` (+1).
+  - `FileRetrievalReportsTest` (+1), `RetrievalEvalServiceTest`.
+  - `JdbcChunkSearchIT` (date upper bound on both sides), `JdbcFiscalCalendarsIT` (2).
+  - `docs/api.http`: a rewritten search.
+- [x] Retrieval eval with rewriting off and on, for every method:
+  - `rewrite` added to `latest.json` and the baseline (a missing field means off); comparison keys such as
+    `VECTOR+REWRITE`; a "Rewrite" column and a `rewritten` line per miss in `latest.md`.
+  - Result 2026-11-29, vector filtered recall@5: 0.579 -> 0.632, MRR@10 0.395 -> 0.472, no case worse.
+  - Adopted: rewriting on by default, new baseline `VECTOR+REWRITE`. Table in ADR 0037 and the eval README.
 
 ### Slice 7 — Cited answer (non-streaming)
 - [ ] Decide A1 answer model (Haiku 5.5 vs Sonnet 5.5; effort, `maxTokens`), feature `research-answer`, daily budget
@@ -674,6 +694,8 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-11-14 | A news item fetched for one ticker can be about a related company with another ticker (eval: an item under `KO` about Coca-Cola Consolidated, `COKE`). The model then names no ticker but rates it `MEDIUM`, which ADR 0023 rejects as invalid. Is "listed under a ticker" the same as "about the company"? Map related issuers (bottlers, subsidiaries, share classes) to the held instrument, let the model answer `LOW` for them, or accept as unclassified? | Open (prompt v3 / watch the live unusable rate) |
 | 2026-11-15 | An unchanged filing keeps its stored screening, so a new injection pattern (ADR 0013 list) does not re-screen stored sections. Re-screen all sections when the pattern list changes (screening version per section)? | Open (decide with M2 slice 3 chunking, which skips suspected sections) |
 | 2026-11-29 | Two fresh loads of the same snapshot can build slightly different HNSW graphs (random node levels): in slice 5 the index missed the exact rank-5 chunk of unanswerable case none-03 (0.6209 vs 0.6208), ANN recall@5 0.996 instead of 1.000, no gated number moved (contradicts the ADR 0035 "identical loads" finding). Gate on the exact scan, raise `ef_search` in the eval, or accept? | Open (revisit if a CI run flips on a boundary case; ADR 0036) |
+| 2026-11-29 | Keyword and hybrid ties break by chunk id, and chunk ids are `UUID.randomUUID()` per load. So two fresh loads of the same snapshot give different keyword / hybrid numbers (hybrid filtered recall@5 0.303 vs 0.329, slice 6); vector (gated) is unaffected. Make chunk ids deterministic (name-based UUID from accession, item, ordinal, chunker version, model), or break ties by provenance instead of id? | Open (yours: log only; fix before keyword / hybrid is ever gated) |
+| 2026-11-29 | Query rewriting reads fiscal phrases ("Q2", "last quarter") only with a stored 10-K; XOM has only 10-Qs and 8-Ks, so its quarters are not rewritten. Fall back to calendar quarters when no 10-K is stored (true for most December filers), or keep "unknown = no filter"? | Open (minor; ADR 0037) |
 
 ## Open questions from DESIGN
 

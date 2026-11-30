@@ -12,7 +12,8 @@ import java.util.Optional;
  * <p>
  * Comparable only on the same golden set (ADR 0022 rule): otherwise {@code NOT_COMPARABLE}, which fails, unless
  * {@code acceptNewBaseline} makes it {@code BASELINE_ACCEPTED}. The flag applies only to a not-comparable run, so it
- * cannot hide a regression. Model, chunker version, query provider and search method are what a change measures:
+ * cannot hide a regression. Model, chunker version, query provider, search method and query rewriting are what a
+ * change measures:
  * compared, and named in the message.
  */
 public record RetrievalGate(boolean acceptNewBaseline) {
@@ -68,9 +69,16 @@ public record RetrievalGate(boolean acceptNewBaseline) {
         if (run.method() != base.method()) {
             changes.add("method " + run.method() + " vs baseline " + base.method());
         }
+        if (run.rewrite() != base.rewrite()) {
+            changes.add("query rewriting " + onOff(run.rewrite()) + " vs baseline " + onOff(base.rewrite()));
+        }
         if (!run.queryProvider().equals(base.queryProvider())) {
             changes.add("query vectors " + run.queryProvider() + " vs baseline " + base.queryProvider());
         }
         return changes.isEmpty() ? "" : "; measured change: " + String.join(", ", changes);
+    }
+
+    private static String onOff(boolean value) {
+        return value ? "on" : "off";
     }
 }

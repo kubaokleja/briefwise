@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,7 +24,7 @@ class JsonRagGoldenSetTest {
     @Test
     void reads_the_committed_golden_set() {
         List<RagGoldenCase> cases = new JsonRagGoldenSet(
-                new ResearchEvalProperties("../evals/rag_golden.json", "unused", false)).load();
+                new ResearchEvalProperties("../evals/rag_golden.json", "unused", false, LocalDate.parse("2026-11-29"))).load();
 
         assertThat(cases).hasSize(45);
         RagGoldenCase multi = cases.stream().filter(c -> c.id().equals("multi-01")).findFirst().orElseThrow();
@@ -52,6 +53,6 @@ class JsonRagGoldenSetTest {
     private List<RagGoldenCase> load(String json) throws IOException {
         Path file = dir.resolve("golden.json");
         Files.writeString(file, json, StandardCharsets.UTF_8);
-        return new JsonRagGoldenSet(new ResearchEvalProperties(file.toString(), "unused", false)).load();
+        return new JsonRagGoldenSet(new ResearchEvalProperties(file.toString(), "unused", false, LocalDate.parse("2026-11-29"))).load();
     }
 }
