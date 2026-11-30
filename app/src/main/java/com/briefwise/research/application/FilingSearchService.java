@@ -1,29 +1,38 @@
 package com.briefwise.research.application;
 
+import com.briefwise.research.domain.model.RewrittenQuery;
 import com.briefwise.research.domain.model.SearchHit;
 import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.model.VectorScan;
 import com.briefwise.research.domain.port.FilingSearch;
 import com.briefwise.research.domain.port.QueryEmbedder;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Filing search (ADR 0030, 0036): embed the query, then rank the chunks of the same model in the requested mode
- * (vector, keyword or hybrid; the index for the vector side). The query is embedded in every mode: keyword hits also
- * show their cosine similarity, and query and document vectors are only comparable within one model, so the model
- * filter comes from the query embedder.
+ * Filing search (ADR 0030, 0036, 0037): rewrite the query if enabled (filters the question implies, as of today),
+ * embed it, then rank the chunks of the same model in the requested mode (vector, keyword or hybrid; the index for
+ * the vector side). The query is embedded in every mode: keyword hits also show their cosine similarity, and query
+ * and document vectors are only comparable within one model, so the model filter comes from the query embedder.
  */
 @Service
 class FilingSearchService implements FilingSearch {
 
+    private static final Logger log = LoggerFactory.getLogger(FilingSearchService.class);
+
     private final QueryEmbedder embedder;
     private final ChunkRetriever retriever;
+    private final Clock clock;
 
-    FilingSearchService(QueryEmbedder embedder, ChunkRetriever retriever) {
+    FilingSearchService(QueryEmbedder embedder, ChunkRetriever retriever, Clock clock) {
         this.embedder = embedder;
         this.retriever = retriever;
+        this.clock = clock;
     }
 
     @Override
@@ -33,6 +42,12 @@ class FilingSearchService implements FilingSearch {
 
     @Override
     public List<SearchHit> search(SearchQuery query, SearchMode mode) {
-        return retriever.retrieve(query, embedder.embed(query.text()), embedder.model(), mode, VectorScan.ANN);
+        RewrittenQuery rewritten = retriever.policy().rewrite()
+                ? retriever.rewrite(query, LocalDate.now(clock)) : RewrittenQuery.none(query);
+        ChunkRetriever.Retrieval result = retriever.retrieve(rewritten, embedder.embed(query.text()),
+                embedder.model(), mode, VectorScan.ANN);
+        rewritten.describe().ifPresent(applied ->
+                log.info("Query rewritten: {}{}", applied, result.fellBack() ? " (no hits; caller's filters used)" : ""));
+        return result.hits();
     }
 }

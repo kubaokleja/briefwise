@@ -116,6 +116,10 @@ GET {{host}}/api/portfolios/not-a-uuid/news/summary
 GET {{host}}/api/research/search?q=Why did JPMorgan buy back less stock?&ticker=JPM&topK=5
 X-Correlation-ID: manual-research-001
 
+### Query rewriting (ADR 0037, on by default) - 200. No ticker or date given: "JPMorgan" becomes the JPM filter and
+### "third quarter" the filing dates after Q3 (the earnings 8-K, the 10-Q); the app log shows "Query rewritten: ..."
+GET {{host}}/api/research/search?q=How much did JPMorgan set aside for bad loans in the third quarter?&topK=5
+
 ### Keyword or hybrid ranking (ADR 0036; measured, not the default) - 200. similarity stays cosine in every mode
 GET {{host}}/api/research/search?q=Why did JPMorgan buy back less stock?&ticker=JPM&topK=5&mode=hybrid
 

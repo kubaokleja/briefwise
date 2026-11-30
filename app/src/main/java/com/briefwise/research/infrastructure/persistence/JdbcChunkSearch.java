@@ -127,6 +127,10 @@ class JdbcChunkSearch implements ChunkSearch {
             where.append(" AND filed_at >= ?");
             args.add(Date.valueOf(from));
         });
+        query.filedUntil().ifPresent(until -> {
+            where.append(" AND filed_at <= ?");
+            args.add(Date.valueOf(until));
+        });
         return where.toString();
     }
 

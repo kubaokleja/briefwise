@@ -154,6 +154,39 @@ briefwise:
       mode: vector           # vector | keyword | hybrid, when a caller names none; the retrieval eval gates this one
       candidates: 50         # per side before reciprocal rank fusion (hybrid); at least the max topK (20)
       rrf-k: 60              # RRF score = sum of 1 / (k + rank); 60 = the common default, no tuning
+    rewrite:                 # ADR 0037: deterministic query rewriting (aliases -> tickers, period -> filing dates)
+      enabled: true          # adopted 2026-11-29 (ADR 0037); the retrieval eval measures both and gates this one
+      aliases:               # whole words, case-insensitive; symbols of 3+ letters also match in upper case
+        AAPL: [Apple]
+        MSFT: [Microsoft]
+        NVDA: [Nvidia]
+        AMZN: [Amazon]
+        JPM: [JPMorgan, JP Morgan, J.P. Morgan]
+        JNJ: [Johnson & Johnson, J&J]
+        PG: [Procter & Gamble, P&G]
+        KO: [Coca-Cola, Coca Cola]
+        XOM: [Exxon, ExxonMobil]
+        GOOGL: [Alphabet, Google]
+        META: [Meta Platforms, Meta]
+        TSLA: [Tesla]
+        BAC: [Bank of America, BofA]
+        GS: [Goldman Sachs]
+        UNH: [UnitedHealth]
+        LLY: [Eli Lilly]
+        MRK: [Merck]
+        PFE: [Pfizer]
+        WMT: [Walmart]
+        COST: [Costco]
+        HD: [Home Depot]
+        PEP: [PepsiCo]
+        DIS: [Disney]
+        CVX: [Chevron]
+        CAT: [Caterpillar]
+        BA: [Boeing]
+        CSCO: [Cisco]
+        ORCL: [Oracle]
+        INTC: [Intel]
+        V: [Visa]
     filings:
       source: snapshot       # ADR 0026: snapshot everywhere; edgar only for a deliberate local refresh
       snapshot-dir: ../data/filings # {TICKER}/{accession}.json, committed; relative to app/; edgar writes, snapshot reads
@@ -170,6 +203,7 @@ briefwise:
       golden-path: ../evals/rag_golden.json
       results-dir: ../evals/results/research-retrieval   # latest.json / latest.md written, baseline.json committed
       accept-new-baseline: false   # only turns NOT_COMPARABLE into BASELINE_ACCEPTED; never hides a regression
+      as-of: 2026-11-29      # ADR 0037: "today" for rewriting golden questions ("last quarter"): the day they were written
     chunking:                # ADR 0027: jtokkit cl100k_base tokens, header included; a change re-chunks and re-embeds
       max-tokens: 512
       overlap-tokens: 64     # whole trailing sentences of the previous chunk

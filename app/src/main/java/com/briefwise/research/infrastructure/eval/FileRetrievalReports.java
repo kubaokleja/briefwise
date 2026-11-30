@@ -34,8 +34,10 @@ import tools.jackson.databind.node.ObjectNode;
  * committed as {@code baseline.json} unchanged), {@code latest.md} (the table for the PR comment and the misses) and
  * the committed {@code baseline.json}. Pretty JSON with LF line endings on every OS, written atomically. Results hold
  * public filing provenance and metrics only (no chunk text). {@code summaries} and {@code results} are the gated
- * search method's ({@code method}, ADR 0036); {@code comparison} holds the summaries of every method. A baseline
- * without {@code method} (before slice 5) was a vector search.
+ * search method's ({@code method}, ADR 0036) with the gated rewrite setting ({@code rewrite}, ADR 0037);
+ * {@code comparison} holds the summaries of every method with rewriting off ({@code VECTOR}) and on
+ * ({@code VECTOR+REWRITE}). A baseline without {@code method} (before slice 5) was a vector search, one without
+ * {@code rewrite} (before slice 6) ran without rewriting.
  */
 @Component
 class FileRetrievalReports implements RetrievalReports {
@@ -68,6 +70,7 @@ class FileRetrievalReports implements RetrievalReports {
             return Optional.of(new RetrievalBaseline(root.required("model").asString(),
                     root.required("chunkerVersion").asString(), root.required("queryProvider").asString(),
                     SearchMode.valueOf(root.path("method").asString(SearchMode.VECTOR.name())),
+                    root.path("rewrite").asBoolean(false),
                     new RagGoldenFingerprint(root.required("cases").asInt(), root.required("goldenSha256").asString()),
                     filtered.required("recallAt5").asDouble(), unfiltered.required("recallAt5").asDouble(),
                     filtered.required("mrrAt10").asDouble()));
@@ -90,6 +93,7 @@ class FileRetrievalReports implements RetrievalReports {
         root.put("chunkerVersion", report.chunkerVersion());
         root.put("queryProvider", report.queryProvider());
         root.put("method", report.method().name());
+        root.put("rewrite", report.rewrite());
         root.put("cases", report.golden().cases());
         root.put("goldenSha256", report.golden().sha256());
         root.put("ranAt", report.ranAt().toString());
@@ -102,8 +106,8 @@ class FileRetrievalReports implements RetrievalReports {
         }
         ObjectNode comparison = root.putObject("comparison");
         for (RetrievalSummary s : report.summaries()) {
-            ObjectNode method = comparison.has(s.method().name())
-                    ? (ObjectNode) comparison.get(s.method().name()) : comparison.putObject(s.method().name());
+            ObjectNode method = comparison.has(s.label())
+                    ? (ObjectNode) comparison.get(s.label()) : comparison.putObject(s.label());
             summary(method.putObject(s.mode().name()), s);
         }
         ArrayNode results = root.putArray("results");
@@ -131,6 +135,7 @@ class FileRetrievalReports implements RetrievalReports {
         node.put("id", r.caseId());
         node.put("kind", r.kind().name());
         node.put("mode", r.mode().name());
+        r.applied().ifPresent(a -> node.put("rewritten", a));
         r.scores().ifPresent(s -> {
             node.put("recallAt5", s.recallAt5());
             node.put("hitAt5", s.hitAt5());

@@ -13,7 +13,9 @@ import com.briefwise.research.domain.model.RetrievalEvalResult;
 import com.briefwise.research.domain.model.RetrievalGate;
 import com.briefwise.research.domain.model.RetrievalMetrics;
 import com.briefwise.research.domain.model.RetrievalMetrics.Scores;
+import com.briefwise.research.domain.model.RetrievalAsOf;
 import com.briefwise.research.domain.model.RetrievalReport;
+import com.briefwise.research.domain.model.RewrittenQuery;
 import com.briefwise.research.domain.model.SearchHit;
 import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
@@ -36,10 +38,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * The retrieval eval (ADR 0034, 0035, 0036). Per golden question: embed once, then search the top 10 with every
- * search method (vector, keyword, hybrid) in both filter modes (unfiltered; filtered by the case's tickers), with the
- * index and with an exact vector side, score the index result against the resolved anchors, and measure how much of
- * the exact top 5 the index found. The configured default method is gated, the others are the comparison. No LLM;
+ * The retrieval eval (ADR 0034, 0035, 0036, 0037). Per golden question: embed once, then search the top 10 with
+ * every search method (vector, keyword, hybrid), with query rewriting off and on (as of the fixed
+ * {@link RetrievalAsOf}), in both filter modes (unfiltered; filtered by the case's tickers), with the index and with
+ * an exact vector side, score the index result against the resolved anchors, and measure how much of the exact top 5
+ * the index found. The configured method and rewrite setting are gated, the others are the comparison. No LLM;
  * with replayed query vectors no model at all, so the run costs 0 and is deterministic. Uses the
  * {@link ChunkRetriever} directly, not {@code FilingSearch}: one embedding per question instead of one per search.
  * <p>
@@ -58,10 +61,12 @@ class RetrievalEvalService implements RetrievalEvals {
     private final Chunker chunker;
     private final RetrievalReports reports;
     private final RetrievalGate gate;
+    private final RetrievalAsOf asOf;
     private final Clock clock;
 
     RetrievalEvalService(RagGoldenSet golden, QueryEmbedder embedder, ChunkRetriever search, ChunkRepository chunks,
-                         Chunker chunker, RetrievalReports reports, RetrievalGate gate, Clock clock) {
+                         Chunker chunker, RetrievalReports reports, RetrievalGate gate, RetrievalAsOf asOf,
+                         Clock clock) {
         this.golden = golden;
         this.embedder = embedder;
         this.search = search;
@@ -69,6 +74,7 @@ class RetrievalEvalService implements RetrievalEvals {
         this.chunker = chunker;
         this.reports = reports;
         this.gate = gate;
+        this.asOf = asOf;
         this.clock = clock;
     }
 
@@ -88,33 +94,40 @@ class RetrievalEvalService implements RetrievalEvals {
         for (RagGoldenCase c : cases) {
             Embedding vector = embedder.embed(c.question());
             List<Set<UUID>> relevant = AnchorResolver.groups(c, anchors);   // one group per company
-            for (SearchMode method : SearchMode.values()) {
-                for (Mode mode : Mode.values()) {
-                    SearchQuery query = SearchQuery.of(c.question(), RetrievalMetrics.RANK_K);
-                    if (mode == Mode.FILTERED) {
-                        query = query.withTickers(c.tickers());   // none (a company outside the corpus): no filter
+            for (Mode mode : Mode.values()) {
+                SearchQuery query = SearchQuery.of(c.question(), RetrievalMetrics.RANK_K);
+                if (mode == Mode.FILTERED) {
+                    query = query.withTickers(c.tickers());   // none (a company outside the corpus): no filter
+                }
+                for (boolean rewrite : new boolean[] {false, true}) {
+                    RewrittenQuery rewritten = rewrite
+                            ? search.rewrite(query, asOf.date()) : RewrittenQuery.none(query);
+                    for (SearchMode method : SearchMode.values()) {
+                        ChunkRetriever.Retrieval ann = search.retrieve(rewritten, vector, model, method,
+                                VectorScan.ANN);
+                        ChunkRetriever.Retrieval exact = method == SearchMode.KEYWORD
+                                ? ann   // no vector side: nothing approximate to measure
+                                : search.retrieve(rewritten, vector, model, method, VectorScan.EXACT);
+                        results.add(result(c, method, rewrite, rewritten, mode, ann, exact.hits(), relevant));
                     }
-                    List<SearchHit> ann = search.retrieve(query, vector, model, method, VectorScan.ANN);
-                    List<SearchHit> exact = method == SearchMode.KEYWORD
-                            ? ann   // no vector side: nothing approximate to measure
-                            : search.retrieve(query, vector, model, method, VectorScan.EXACT);
-                    results.add(result(c, method, mode, ann, exact, relevant));
                 }
             }
         }
 
-        SearchMode gated = search.policy().defaultMode();
-        RetrievalReport report = RetrievalReport.of(model, version, embedder.live() ? "live" : "replay", gated,
-                RagGoldenFingerprint.of(cases), clock.instant(), results);
+        RetrievalReport report = RetrievalReport.of(model, version, embedder.live() ? "live" : "replay",
+                search.policy().defaultMode(), search.policy().rewrite(), RagGoldenFingerprint.of(cases),
+                clock.instant(), results);
         RetrievalGate.Result verdict = gate.check(report.asBaseline(), reports.baseline());
         reports.write(report, verdict);
-        log.info("Retrieval eval {} ({}): {} ({} cases, {} misses filtered)", verdict.verdict(), gated,
+        log.info("Retrieval eval {} ({}): {} ({} cases, {} misses filtered)", verdict.verdict(), report.label(),
                 verdict.message(), cases.size(), report.misses(Mode.FILTERED).size());
         return new RetrievalEvalResult(report, verdict);
     }
 
-    private static RetrievalCaseResult result(RagGoldenCase c, SearchMode method, Mode mode, List<SearchHit> ann,
+    private static RetrievalCaseResult result(RagGoldenCase c, SearchMode method, boolean rewrite,
+                                              RewrittenQuery rewritten, Mode mode, ChunkRetriever.Retrieval retrieval,
                                               List<SearchHit> exact, List<Set<UUID>> relevant) {
+        List<SearchHit> ann = retrieval.hits();
         List<UUID> annIds = ann.stream().map(SearchHit::chunkId).toList();
         List<UUID> exactIds = exact.stream().map(SearchHit::chunkId).toList();
         Optional<Scores> scores = c.answerable()
@@ -125,7 +138,9 @@ class RetrievalEvalService implements RetrievalEvals {
                 .map(h -> new Passage(h.accessionNo().value(), h.itemId(), h.ordinal(), h.similarity(),
                         anyRelevant.contains(h.chunkId())))
                 .toList();
-        return new RetrievalCaseResult(c.id(), c.kind(), method, mode, c.question(), scores,
+        Optional<String> applied = rewritten.describe()
+                .map(d -> retrieval.fellBack() ? d + "; no hits, fell back" : d);
+        return new RetrievalCaseResult(c.id(), c.kind(), method, rewrite, mode, c.question(), applied, scores,
                 RetrievalMetrics.overlap(annIds, exactIds, RetrievalMetrics.RECALL_K),
                 ann.stream().findFirst().map(SearchHit::similarity), top5);
     }

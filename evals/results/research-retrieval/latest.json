@@ -3,23 +3,24 @@
   "chunkerVersion" : "chunks-1/512-64-100",
   "queryProvider" : "replay",
   "method" : "VECTOR",
+  "rewrite" : true,
   "cases" : 45,
   "goldenSha256" : "88370b474d07a0248fd92429c55941c5fbc94ee015e50c316766b95bdb23d8ac",
-  "ranAt" : "2026-11-29T17:07:20.657313400Z",
+  "ranAt" : "2026-11-30T17:21:15.282257200Z",
   "gate" : {
     "verdict" : "PASSED",
-    "message" : "filtered recall@5 0.5789 vs baseline 0.5789 (+0.0000)"
+    "message" : "filtered recall@5 0.6316 vs baseline 0.5789 (+0.0526); measured change: query rewriting on vs baseline off"
   },
   "summaries" : {
     "UNFILTERED" : {
       "answerableCases" : 38,
       "unanswerableCases" : 7,
-      "recallAt5" : 0.5789473684210527,
-      "hitAt5" : 0.6052631578947368,
-      "mrrAt10" : 0.39210526315789473,
-      "ndcgAt10" : 0.4307151581397176,
+      "recallAt5" : 0.631578947368421,
+      "hitAt5" : 0.6578947368421053,
+      "mrrAt10" : 0.47214912280701754,
+      "ndcgAt10" : 0.5158014311802072,
       "annRecallAt5" : 0.9955555555555555,
-      "meanTopSimilarityAnswerable" : 0.7418990318006918,
+      "meanTopSimilarityAnswerable" : 0.7391764286470685,
       "minTopSimilarityAnswerable" : 0.6839735977539639,
       "meanTopSimilarityUnanswerable" : 0.7108754079687277,
       "maxTopSimilarityUnanswerable" : 0.7809506859095255
@@ -27,12 +28,12 @@
     "FILTERED" : {
       "answerableCases" : 38,
       "unanswerableCases" : 7,
-      "recallAt5" : 0.5789473684210527,
-      "hitAt5" : 0.6052631578947368,
-      "mrrAt10" : 0.39473684210526316,
-      "ndcgAt10" : 0.4383221272533463,
+      "recallAt5" : 0.631578947368421,
+      "hitAt5" : 0.6578947368421053,
+      "mrrAt10" : 0.47214912280701754,
+      "ndcgAt10" : 0.5158014311802072,
       "annRecallAt5" : 0.9955555555555555,
-      "meanTopSimilarityAnswerable" : 0.7418990318006918,
+      "meanTopSimilarityAnswerable" : 0.7391764286470685,
       "minTopSimilarityAnswerable" : 0.6839735977539639,
       "meanTopSimilarityUnanswerable" : 0.7108754079687277,
       "maxTopSimilarityUnanswerable" : 0.7809506859095255
@@ -47,7 +48,7 @@
         "hitAt5" : 0.6052631578947368,
         "mrrAt10" : 0.39210526315789473,
         "ndcgAt10" : 0.4307151581397176,
-        "annRecallAt5" : 0.9955555555555555,
+        "annRecallAt5" : 0.9911111111111112,
         "meanTopSimilarityAnswerable" : 0.7418990318006918,
         "minTopSimilarityAnswerable" : 0.6839735977539639,
         "meanTopSimilarityUnanswerable" : 0.7108754079687277,
@@ -67,6 +68,34 @@
         "maxTopSimilarityUnanswerable" : 0.7809506859095255
       }
     },
+    "VECTOR+REWRITE" : {
+      "UNFILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.631578947368421,
+        "hitAt5" : 0.6578947368421053,
+        "mrrAt10" : 0.47214912280701754,
+        "ndcgAt10" : 0.5158014311802072,
+        "annRecallAt5" : 0.9955555555555555,
+        "meanTopSimilarityAnswerable" : 0.7391764286470685,
+        "minTopSimilarityAnswerable" : 0.6839735977539639,
+        "meanTopSimilarityUnanswerable" : 0.7108754079687277,
+        "maxTopSimilarityUnanswerable" : 0.7809506859095255
+      },
+      "FILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.631578947368421,
+        "hitAt5" : 0.6578947368421053,
+        "mrrAt10" : 0.47214912280701754,
+        "ndcgAt10" : 0.5158014311802072,
+        "annRecallAt5" : 0.9955555555555555,
+        "meanTopSimilarityAnswerable" : 0.7391764286470685,
+        "minTopSimilarityAnswerable" : 0.6839735977539639,
+        "meanTopSimilarityUnanswerable" : 0.7108754079687277,
+        "maxTopSimilarityUnanswerable" : 0.7809506859095255
+      }
+    },
     "KEYWORD" : {
       "UNFILTERED" : {
         "answerableCases" : 38,
@@ -76,8 +105,8 @@
         "mrrAt10" : 0.06578947368421052,
         "ndcgAt10" : 0.06923499351503835,
         "annRecallAt5" : 1.0,
-        "meanTopSimilarityAnswerable" : 0.6516557938730784,
-        "minTopSimilarityAnswerable" : 0.4679510967848204,
+        "meanTopSimilarityAnswerable" : 0.653620641503779,
+        "minTopSimilarityAnswerable" : 0.505079000885547,
         "meanTopSimilarityUnanswerable" : 0.633931545384716,
         "maxTopSimilarityUnanswerable" : 0.6874333806375647
       },
@@ -86,12 +115,40 @@
         "unanswerableCases" : 7,
         "recallAt5" : 0.18421052631578946,
         "hitAt5" : 0.18421052631578946,
-        "mrrAt10" : 0.12383040935672515,
-        "ndcgAt10" : 0.16720858411525513,
+        "mrrAt10" : 0.12097953216374269,
+        "ndcgAt10" : 0.1649257645811073,
         "annRecallAt5" : 1.0,
-        "meanTopSimilarityAnswerable" : 0.6834443381356177,
+        "meanTopSimilarityAnswerable" : 0.6815227522315087,
         "minTopSimilarityAnswerable" : 0.5687338966885876,
-        "meanTopSimilarityUnanswerable" : 0.6477874979258991,
+        "meanTopSimilarityUnanswerable" : 0.6479916554731231,
+        "maxTopSimilarityUnanswerable" : 0.6874333806375647
+      }
+    },
+    "KEYWORD+REWRITE" : {
+      "UNFILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.3157894736842105,
+        "hitAt5" : 0.3157894736842105,
+        "mrrAt10" : 0.20599415204678362,
+        "ndcgAt10" : 0.27979101698982306,
+        "annRecallAt5" : 1.0,
+        "meanTopSimilarityAnswerable" : 0.6882071136535292,
+        "minTopSimilarityAnswerable" : 0.5687338966885876,
+        "meanTopSimilarityUnanswerable" : 0.6479916554731231,
+        "maxTopSimilarityUnanswerable" : 0.6874333806375647
+      },
+      "FILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.3157894736842105,
+        "hitAt5" : 0.3157894736842105,
+        "mrrAt10" : 0.20599415204678362,
+        "ndcgAt10" : 0.27979101698982306,
+        "annRecallAt5" : 1.0,
+        "meanTopSimilarityAnswerable" : 0.6882071136535292,
+        "minTopSimilarityAnswerable" : 0.5687338966885876,
+        "meanTopSimilarityUnanswerable" : 0.6479916554731231,
         "maxTopSimilarityUnanswerable" : 0.6874333806375647
       }
     },
@@ -99,12 +156,12 @@
       "UNFILTERED" : {
         "answerableCases" : 38,
         "unanswerableCases" : 7,
-        "recallAt5" : 0.27631578947368424,
-        "hitAt5" : 0.2894736842105263,
-        "mrrAt10" : 0.18215329991645782,
-        "ndcgAt10" : 0.25182183798362906,
+        "recallAt5" : 0.25,
+        "hitAt5" : 0.2631578947368421,
+        "mrrAt10" : 0.1694653299916458,
+        "ndcgAt10" : 0.23581475549135864,
         "annRecallAt5" : 1.0,
-        "meanTopSimilarityAnswerable" : 0.7183224158906211,
+        "meanTopSimilarityAnswerable" : 0.7182969202384323,
         "minTopSimilarityAnswerable" : 0.6390035773215731,
         "meanTopSimilarityUnanswerable" : 0.689276196645154,
         "maxTopSimilarityUnanswerable" : 0.7809506859095255
@@ -112,12 +169,40 @@
       "FILTERED" : {
         "answerableCases" : 38,
         "unanswerableCases" : 7,
-        "recallAt5" : 0.3026315789473684,
-        "hitAt5" : 0.3157894736842105,
-        "mrrAt10" : 0.21874477861319966,
-        "ndcgAt10" : 0.28637330198591665,
+        "recallAt5" : 0.32894736842105265,
+        "hitAt5" : 0.34210526315789475,
+        "mrrAt10" : 0.20868838763575606,
+        "ndcgAt10" : 0.2786954935282142,
         "annRecallAt5" : 1.0,
-        "meanTopSimilarityAnswerable" : 0.7229630757601108,
+        "meanTopSimilarityAnswerable" : 0.7246054125731168,
+        "minTopSimilarityAnswerable" : 0.6695349623228513,
+        "meanTopSimilarityUnanswerable" : 0.693061027731947,
+        "maxTopSimilarityUnanswerable" : 0.7809506859095255
+      }
+    },
+    "HYBRID+REWRITE" : {
+      "UNFILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.4868421052631579,
+        "hitAt5" : 0.5,
+        "mrrAt10" : 0.30162907268170425,
+        "ndcgAt10" : 0.37702544966147894,
+        "annRecallAt5" : 1.0,
+        "meanTopSimilarityAnswerable" : 0.7212359045699526,
+        "minTopSimilarityAnswerable" : 0.6669070522778862,
+        "meanTopSimilarityUnanswerable" : 0.693061027731947,
+        "maxTopSimilarityUnanswerable" : 0.7809506859095255
+      },
+      "FILTERED" : {
+        "answerableCases" : 38,
+        "unanswerableCases" : 7,
+        "recallAt5" : 0.4868421052631579,
+        "hitAt5" : 0.5,
+        "mrrAt10" : 0.30162907268170425,
+        "ndcgAt10" : 0.37702544966147894,
+        "annRecallAt5" : 1.0,
+        "meanTopSimilarityAnswerable" : 0.7212359045699526,
         "minTopSimilarityAnswerable" : 0.6669070522778862,
         "meanTopSimilarityUnanswerable" : 0.693061027731947,
         "maxTopSimilarityUnanswerable" : 0.7809506859095255
@@ -129,42 +214,45 @@
       "id" : "aapl-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL; filed 2026-10-01..2026-11-29 (event: \"this fiscal year\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "reciprocalRank" : 0.16666666666666666,
+      "ndcgAt10" : 0.3562071871080222,
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7693634215811417,
       "top5" : [
         "0000320193-26-000024 EX-99.1 #0 0.7694",
-        "0000320193-26-000011 EX-99.1 #0 0.7564",
-        "0000320193-26-000018 EX-99.1 #0 0.7490",
-        "0000320193-26-000005 EX-99.1 #0 0.7470",
-        "0000320193-26-000026 7 #0 0.7389"
+        "0000320193-26-000026 7 #0 0.7389",
+        "0000320193-26-000024 EX-99.1 #3 0.7205",
+        "0000320193-26-000026 7 #3 0.7128",
+        "0000320193-26-000024 EX-99.1 #1 0.6998"
       ]
     },
     {
       "id" : "aapl-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (event: \"this fiscal year\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "reciprocalRank" : 0.16666666666666666,
+      "ndcgAt10" : 0.3562071871080222,
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7693634215811417,
       "top5" : [
         "0000320193-26-000024 EX-99.1 #0 0.7694",
-        "0000320193-26-000011 EX-99.1 #0 0.7564",
-        "0000320193-26-000018 EX-99.1 #0 0.7490",
-        "0000320193-26-000005 EX-99.1 #0 0.7470",
-        "0000320193-26-000026 7 #0 0.7389"
+        "0000320193-26-000026 7 #0 0.7389",
+        "0000320193-26-000024 EX-99.1 #3 0.7205",
+        "0000320193-26-000026 7 #3 0.7128",
+        "0000320193-26-000024 EX-99.1 #1 0.6998"
       ]
     },
     {
       "id" : "aapl-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -174,9 +262,9 @@
       "top5" : [
         "0000320193-26-000026 1A #3 0.7152 relevant",
         "0000320193-26-000026 7 #1 0.7025",
-        "0001045810-26-000021 1A #42 0.7000",
-        "0001045810-26-000075 II-1A #7 0.6970",
-        "0000320193-26-000024 EX-99.1 #5 0.6898"
+        "0000320193-26-000024 EX-99.1 #5 0.6898",
+        "0000320193-26-000026 7 #2 0.6888",
+        "0000320193-26-000011 EX-99.1 #4 0.6880"
       ]
     },
     {
@@ -201,78 +289,83 @@
       "id" : "aapl-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
-      "recallAt5" : 0.0,
-      "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "rewritten" : "tickers AAPL; filed 2026-11-01..2026-11-29 (event: \"in november\")",
+      "recallAt5" : 1.0,
+      "hitAt5" : 1.0,
+      "reciprocalRank" : 0.25,
+      "ndcgAt10" : 0.43067655807339306,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7124559666974583,
+      "topSimilarity" : 0.7095055004037634,
       "top5" : [
-        "0000320193-26-000011 EX-99.1 #0 0.7125",
         "0000320193-26-000024 EX-99.1 #0 0.7095",
-        "0000320193-26-000018 EX-99.1 #0 0.7064",
-        "0000320193-26-000005 EX-99.1 #0 0.6954",
-        "0000320193-26-000005 EX-99.1 #2 0.6843"
+        "0000320193-26-000024 EX-99.1 #3 0.6794",
+        "0000320193-26-000024 EX-99.1 #1 0.6764",
+        "0001140361-26-042798 8.01 #0 0.6560 relevant",
+        "0000320193-26-000024 EX-99.1 #7 0.6532"
       ]
     },
     {
       "id" : "aapl-03",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
-      "recallAt5" : 0.0,
-      "hitAt5" : 0.0,
-      "reciprocalRank" : 0.1,
-      "ndcgAt10" : 0.2890648263178878,
+      "rewritten" : "filed 2026-11-01..2026-11-29 (event: \"in november\")",
+      "recallAt5" : 1.0,
+      "hitAt5" : 1.0,
+      "reciprocalRank" : 0.25,
+      "ndcgAt10" : 0.43067655807339306,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7124559666974583,
+      "topSimilarity" : 0.7095055004037634,
       "top5" : [
-        "0000320193-26-000011 EX-99.1 #0 0.7125",
         "0000320193-26-000024 EX-99.1 #0 0.7095",
-        "0000320193-26-000018 EX-99.1 #0 0.7064",
-        "0000320193-26-000005 EX-99.1 #0 0.6954",
-        "0000320193-26-000005 EX-99.1 #2 0.6843"
+        "0000320193-26-000024 EX-99.1 #3 0.6794",
+        "0000320193-26-000024 EX-99.1 #1 0.6764",
+        "0001140361-26-042798 8.01 #0 0.6560 relevant",
+        "0000320193-26-000024 EX-99.1 #7 0.6532"
       ]
     },
     {
       "id" : "aapl-04",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL; filed 2026-01-01..2026-03-16 (reported: \"december quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7650730557848627,
+      "topSimilarity" : 0.7600420713424899,
       "top5" : [
-        "0000320193-26-000011 EX-99.1 #0 0.7651",
-        "0000320193-26-000024 EX-99.1 #0 0.7605",
         "0000320193-26-000005 EX-99.1 #0 0.7600 relevant",
-        "0000320193-26-000018 EX-99.1 #0 0.7475",
-        "0000320193-26-000005 EX-99.1 #2 0.7102"
+        "0000320193-26-000005 EX-99.1 #2 0.7102",
+        "0000320193-26-000005 2.02 #0 0.6619",
+        "0000320193-26-000005 EX-99.1 #3 0.6399",
+        "0000320193-26-000005 EX-99.1 #1 0.6361"
       ]
     },
     {
       "id" : "aapl-04",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-01-01..2026-03-16 (reported: \"december quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7650730557848627,
+      "topSimilarity" : 0.7600420713424899,
       "top5" : [
-        "0000320193-26-000011 EX-99.1 #0 0.7651",
-        "0000320193-26-000024 EX-99.1 #0 0.7605",
         "0000320193-26-000005 EX-99.1 #0 0.7600 relevant",
-        "0000320193-26-000018 EX-99.1 #0 0.7475",
-        "0000320193-26-000005 EX-99.1 #2 0.7102"
+        "0000320193-26-000005 EX-99.1 #2 0.7102",
+        "0000320193-26-000005 2.02 #0 0.6619",
+        "0000320193-26-000005 EX-99.1 #3 0.6399",
+        "0000320193-26-000005 EX-99.1 #1 0.6361"
       ]
     },
     {
       "id" : "amzn-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN; filed 2026-04-01..2026-06-14 (reported: \"first quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -281,16 +374,17 @@
       "topSimilarity" : 0.7383207486605371,
       "top5" : [
         "0001018724-26-000012 EX-99.1 #0 0.7383",
-        "0001018724-26-000002 EX-99.1 #2 0.7355",
         "0001104659-26-041034 EX-99.1 #21 0.7337",
-        "0001018724-26-000038 EX-99.1 #4 0.7152",
-        "0001018724-26-000038 EX-99.1 #0 0.7147"
+        "0001018724-26-000012 EX-99.1 #1 0.7091",
+        "0001104659-26-041034 EX-99.1 #16 0.7045",
+        "0001018724-26-000012 EX-99.1 #7 0.6998"
       ]
     },
     {
       "id" : "amzn-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-04-01..2026-06-14 (reported: \"first quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -299,16 +393,17 @@
       "topSimilarity" : 0.7383207486605371,
       "top5" : [
         "0001018724-26-000012 EX-99.1 #0 0.7383",
-        "0001018724-26-000002 EX-99.1 #2 0.7355",
         "0001104659-26-041034 EX-99.1 #21 0.7337",
-        "0001018724-26-000038 EX-99.1 #4 0.7152",
-        "0001018724-26-000038 EX-99.1 #0 0.7147"
+        "0001018724-26-000012 EX-99.1 #1 0.7091",
+        "0001104659-26-041034 EX-99.1 #16 0.7045",
+        "0001018724-26-000012 EX-99.1 #7 0.6998"
       ]
     },
     {
       "id" : "amzn-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.2,
@@ -345,6 +440,7 @@
       "id" : "amzn-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -381,42 +477,45 @@
       "id" : "msft-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers MSFT; filed 2026-10-01..2026-11-29 (reported: \"latest quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.5,
-      "ndcgAt10" : 0.6309297535714574,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.8014604092079811,
+      "topSimilarity" : 0.7941747404417911,
       "top5" : [
-        "0001193125-26-323660 7 #1 0.8015",
         "0001193125-26-436133 I-2 #1 0.7942 relevant",
-        "0001193125-26-323632 EX-99.1 #0 0.7884",
-        "0001193125-26-323632 EX-99.1 #2 0.7867",
-        "0001193125-26-027198 EX-99.1 #0 0.7777"
+        "0001193125-26-436133 I-2 #8 0.7617",
+        "0001193125-26-436133 I-2 #5 0.7615",
+        "0001193125-26-436149 EX-99.1 #5 0.7546",
+        "0001193125-26-436122 EX-99.1 #5 0.7477"
       ]
     },
     {
       "id" : "msft-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"latest quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.5,
-      "ndcgAt10" : 0.6309297535714574,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.8014604092079811,
+      "topSimilarity" : 0.7941747404417911,
       "top5" : [
-        "0001193125-26-323660 7 #1 0.8015",
         "0001193125-26-436133 I-2 #1 0.7942 relevant",
-        "0001193125-26-323632 EX-99.1 #0 0.7884",
-        "0001193125-26-323632 EX-99.1 #2 0.7867",
-        "0001193125-26-027198 EX-99.1 #0 0.7777"
+        "0001193125-26-436133 I-2 #8 0.7617",
+        "0001193125-26-436133 I-2 #5 0.7615",
+        "0001193125-26-436149 EX-99.1 #5 0.7546",
+        "0001193125-26-436122 EX-99.1 #5 0.7477"
       ]
     },
     {
       "id" : "msft-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers MSFT",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -453,6 +552,7 @@
       "id" : "msft-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers MSFT",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -489,6 +589,7 @@
       "id" : "msft-04",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers MSFT",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -500,7 +601,7 @@
         "0001193125-26-323660 1A #20 0.8125 relevant",
         "0001193125-26-191457 EX-99.1 #5 0.8065",
         "0001193125-26-436122 EX-99.1 #5 0.8041",
-        "0000320193-26-000026 1A #21 0.7998"
+        "0001193125-26-027198 EX-99.1 #5 0.7717"
       ]
     },
     {
@@ -525,6 +626,7 @@
       "id" : "nvda-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers NVDA",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.25,
@@ -561,42 +663,45 @@
       "id" : "nvda-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers NVDA; filed 2026-03-01..2026-06-07 (event: \"last spring\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 0.5,
+      "ndcgAt10" : 0.6309297535714574,
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7340528362519236,
       "top5" : [
         "0001045810-26-000051 EX-99.1 #1 0.7341",
-        "0001045810-26-000021 1 #4 0.7225",
         "0001045810-26-000051 EX-99.1 #0 0.7201 relevant",
-        "0001045810-26-000073 EX-99.1 #0 0.7067",
-        "0001045810-25-000228 EX-99.1 #0 0.7045"
+        "0001045810-26-000051 EX-99.1 #3 0.7024",
+        "0001045810-26-000052 I-2 #2 0.6933 relevant",
+        "0001045810-26-000052 I-2 #5 0.6923 relevant"
       ]
     },
     {
       "id" : "nvda-02",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-03-01..2026-06-07 (event: \"last spring\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 0.5,
+      "ndcgAt10" : 0.6309297535714574,
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7340528362519236,
       "top5" : [
         "0001045810-26-000051 EX-99.1 #1 0.7341",
-        "0001045810-26-000021 1 #4 0.7225",
         "0001045810-26-000051 EX-99.1 #0 0.7201 relevant",
-        "0001045810-26-000073 EX-99.1 #0 0.7067",
-        "0001045810-25-000228 EX-99.1 #0 0.7045"
+        "0001045810-26-000051 EX-99.1 #3 0.7024",
+        "0001045810-26-000052 I-2 #2 0.6933 relevant",
+        "0001045810-26-000052 I-2 #5 0.6923 relevant"
       ]
     },
     {
       "id" : "nvda-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers NVDA; filed 2026-09-01..2026-10-07 (event: \"in september\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -605,16 +710,15 @@
       "topSimilarity" : 0.7401689910485766,
       "top5" : [
         "0001045810-26-000078 8.01 #0 0.7402 relevant",
-        "0001045810-26-000051 EX-99.1 #1 0.7255",
-        "0001045810-26-000073 EX-99.1 #8 0.7125",
-        "0001045810-26-000052 I-2 #2 0.7102",
-        "0001193125-26-275783 8.01 #0 0.7071"
+        "0001045810-26-000078 8.01 #2 0.6492",
+        "0001045810-26-000078 8.01 #1 0.6268"
       ]
     },
     {
       "id" : "nvda-03",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-09-01..2026-10-07 (event: \"in september\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -623,16 +727,15 @@
       "topSimilarity" : 0.7401689910485766,
       "top5" : [
         "0001045810-26-000078 8.01 #0 0.7402 relevant",
-        "0001045810-26-000051 EX-99.1 #1 0.7255",
-        "0001045810-26-000073 EX-99.1 #8 0.7125",
-        "0001045810-26-000052 I-2 #2 0.7102",
-        "0001193125-26-275783 8.01 #0 0.7071"
+        "0001045810-26-000078 8.01 #2 0.6492",
+        "0001045810-26-000078 8.01 #1 0.6268"
       ]
     },
     {
       "id" : "nvda-04",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers NVDA",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -669,6 +772,7 @@
       "id" : "jpm-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM; filed 2026-10-01..2026-11-29 (reported: \"third quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -680,13 +784,14 @@
         "0001628280-26-065582 EX-99.1 #0 0.7382 relevant",
         "0001628280-26-065582 2.02 #0 0.7325",
         "0001628280-26-065582 EX-99.1 #3 0.7305",
-        "0001628280-26-008131 1A #17 0.7205"
+        "0001628280-26-065582 EX-99.1 #2 0.7001"
       ]
     },
     {
       "id" : "jpm-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"third quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -698,85 +803,90 @@
         "0001628280-26-065582 EX-99.1 #0 0.7382 relevant",
         "0001628280-26-065582 2.02 #0 0.7325",
         "0001628280-26-065582 EX-99.1 #3 0.7305",
-        "0001628280-26-008131 1A #17 0.7205"
+        "0001628280-26-065582 EX-99.1 #2 0.7001"
       ]
     },
     {
       "id" : "jpm-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
-      "recallAt5" : 0.0,
-      "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "rewritten" : "tickers JPM; filed 2026-10-01..2026-11-29 (reported: \"q3\")",
+      "recallAt5" : 1.0,
+      "hitAt5" : 1.0,
+      "reciprocalRank" : 0.5,
+      "ndcgAt10" : 0.6309297535714574,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7275438526430895,
+      "topSimilarity" : 0.6891992213007211,
       "top5" : [
-        "0001628280-26-008131 1A #11 0.7275",
-        "0001628280-26-008131 1A #13 0.7156",
-        "0001628280-26-008131 1A #14 0.7116",
-        "0001628280-26-024990 EX-99.1 #2 0.7111",
-        "0001628280-26-008131 1A #50 0.7110"
+        "0001628280-26-065582 EX-99.1 #3 0.6892",
+        "0001628280-26-065582 EX-99.1 #2 0.6875 relevant",
+        "0001628280-26-065582 EX-99.1 #4 0.6827",
+        "0001628280-26-065582 2.02 #0 0.6773",
+        "0001628280-26-065582 EX-99.1 #15 0.6768"
       ]
     },
     {
       "id" : "jpm-02",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
-      "recallAt5" : 0.0,
-      "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"q3\")",
+      "recallAt5" : 1.0,
+      "hitAt5" : 1.0,
+      "reciprocalRank" : 0.5,
+      "ndcgAt10" : 0.6309297535714574,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7275438526430895,
+      "topSimilarity" : 0.6891992213007211,
       "top5" : [
-        "0001628280-26-008131 1A #11 0.7275",
-        "0001628280-26-008131 1A #13 0.7156",
-        "0001628280-26-008131 1A #14 0.7116",
-        "0001628280-26-024990 EX-99.1 #2 0.7111",
-        "0001628280-26-008131 1A #50 0.7110"
+        "0001628280-26-065582 EX-99.1 #3 0.6892",
+        "0001628280-26-065582 EX-99.1 #2 0.6875 relevant",
+        "0001628280-26-065582 EX-99.1 #4 0.6827",
+        "0001628280-26-065582 2.02 #0 0.6773",
+        "0001628280-26-065582 EX-99.1 #15 0.6768"
       ]
     },
     {
       "id" : "jpm-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM; filed 2026-10-01..2026-11-29 (reported: \"last quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "reciprocalRank" : 0.125,
+      "ndcgAt10" : 0.3154648767857287,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7376521132252072,
+      "topSimilarity" : 0.7008773027281828,
       "top5" : [
-        "0001628280-26-008131 1A #23 0.7377",
-        "0001628280-26-008131 1A #22 0.7190",
-        "0001628280-26-008131 1A #15 0.7173",
-        "0001628280-26-001902 EX-99.1 #14 0.7116",
-        "0001628280-26-008131 1A #11 0.7108"
+        "0001628280-26-065582 EX-99.1 #14 0.7009",
+        "0001628280-26-065582 EX-99.1 #3 0.6986",
+        "0001628280-26-065616 7.01 #0 0.6947",
+        "0001628280-26-065582 2.02 #0 0.6875",
+        "0001628280-26-065582 EX-99.1 #4 0.6869"
       ]
     },
     {
       "id" : "jpm-03",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"last quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
-      "reciprocalRank" : 0.0,
-      "ndcgAt10" : 0.0,
+      "reciprocalRank" : 0.125,
+      "ndcgAt10" : 0.3154648767857287,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7376521132252072,
+      "topSimilarity" : 0.7008773027281828,
       "top5" : [
-        "0001628280-26-008131 1A #23 0.7377",
-        "0001628280-26-008131 1A #22 0.7190",
-        "0001628280-26-008131 1A #15 0.7173",
-        "0001628280-26-001902 EX-99.1 #14 0.7116",
-        "0001628280-26-008131 1A #11 0.7108"
+        "0001628280-26-065582 EX-99.1 #14 0.7009",
+        "0001628280-26-065582 EX-99.1 #3 0.6986",
+        "0001628280-26-065616 7.01 #0 0.6947",
+        "0001628280-26-065582 2.02 #0 0.6875",
+        "0001628280-26-065582 EX-99.1 #4 0.6869"
       ]
     },
     {
       "id" : "jpm-04",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -813,6 +923,7 @@
       "id" : "jpm-05",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM; filed 2026-10-01..2026-11-29 (reported: \"third quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -824,13 +935,14 @@
         "0001628280-26-065582 EX-99.1 #0 0.6764 relevant",
         "0001628280-26-065582 EX-99.1 #3 0.6751",
         "0001628280-26-065582 2.02 #0 0.6669",
-        "0001628280-26-008131 1A #22 0.6644"
+        "0001628280-26-065616 7.01 #0 0.6493"
       ]
     },
     {
       "id" : "jpm-05",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"third quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.5,
@@ -842,13 +954,14 @@
         "0001628280-26-065582 EX-99.1 #0 0.6764 relevant",
         "0001628280-26-065582 EX-99.1 #3 0.6751",
         "0001628280-26-065582 2.02 #0 0.6669",
-        "0001628280-26-008131 1A #22 0.6644"
+        "0001628280-26-065616 7.01 #0 0.6493"
       ]
     },
     {
       "id" : "jnj-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JNJ",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -885,6 +998,7 @@
       "id" : "jnj-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JNJ; filed 2026-01-01..2026-11-29 (event: \"this year\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -903,6 +1017,7 @@
       "id" : "jnj-02",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-01-01..2026-11-29 (event: \"this year\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -921,6 +1036,7 @@
       "id" : "jnj-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JNJ",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -957,6 +1073,7 @@
       "id" : "ko-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers KO; filed 2026-06-01..2026-09-07 (event: \"this summer\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -965,16 +1082,17 @@
       "topSimilarity" : 0.7223930458533365,
       "top5" : [
         "0001628280-26-048466 8.01 #0 0.7224 relevant",
-        "0001628280-26-010047 1A #15 0.6915",
-        "0001628280-26-006642 EX-99.1 #54 0.6905",
-        "0001628280-26-027723 EX-99.1 #35 0.6901",
-        "0001628280-26-049922 EX-99.1 #48 0.6897"
+        "0001628280-26-049922 EX-99.1 #48 0.6897",
+        "0001628280-26-050503 I-2 #0 0.6749",
+        "0001628280-26-050503 I-2 #2 0.6618",
+        "0001628280-26-049922 EX-99.1 #46 0.6588"
       ]
     },
     {
       "id" : "ko-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-06-01..2026-09-07 (event: \"this summer\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -983,16 +1101,17 @@
       "topSimilarity" : 0.7223930458533365,
       "top5" : [
         "0001628280-26-048466 8.01 #0 0.7224 relevant",
-        "0001628280-26-010047 1A #15 0.6915",
-        "0001628280-26-006642 EX-99.1 #54 0.6905",
-        "0001628280-26-027723 EX-99.1 #35 0.6901",
-        "0001628280-26-049922 EX-99.1 #48 0.6897"
+        "0001628280-26-049922 EX-99.1 #48 0.6897",
+        "0001628280-26-050503 I-2 #0 0.6749",
+        "0001628280-26-050503 I-2 #2 0.6618",
+        "0001628280-26-049922 EX-99.1 #46 0.6588"
       ]
     },
     {
       "id" : "ko-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers KO; filed 2026-07-01..2026-09-13 (reported: \"second quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -1001,16 +1120,17 @@
       "topSimilarity" : 0.8242841467688011,
       "top5" : [
         "0001628280-26-049922 EX-99.1 #0 0.8243 relevant",
-        "0001628280-26-027723 EX-99.1 #0 0.7962",
-        "0001628280-26-067403 EX-99.1 #0 0.7938",
         "0001628280-26-050503 I-2 #9 0.7870",
-        "0001628280-26-010047 7 #25 0.7778"
+        "0001628280-26-050503 I-2 #11 0.7673",
+        "0001628280-26-050503 I-2 #10 0.7626",
+        "0001628280-26-049922 EX-99.1 #2 0.7482"
       ]
     },
     {
       "id" : "ko-02",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-07-01..2026-09-13 (reported: \"second quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -1019,16 +1139,17 @@
       "topSimilarity" : 0.8242841467688011,
       "top5" : [
         "0001628280-26-049922 EX-99.1 #0 0.8243 relevant",
-        "0001628280-26-027723 EX-99.1 #0 0.7962",
-        "0001628280-26-067403 EX-99.1 #0 0.7938",
         "0001628280-26-050503 I-2 #9 0.7870",
-        "0001628280-26-010047 7 #25 0.7778"
+        "0001628280-26-050503 I-2 #11 0.7673",
+        "0001628280-26-050503 I-2 #10 0.7626",
+        "0001628280-26-049922 EX-99.1 #2 0.7482"
       ]
     },
     {
       "id" : "ko-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers KO",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1065,6 +1186,7 @@
       "id" : "pg-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers PG; filed 2026-10-01..2026-11-29 (reported: \"last quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1073,16 +1195,17 @@
       "topSimilarity" : 0.7602542638778903,
       "top5" : [
         "0000080424-26-000250 EX-99.1 #4 0.7603",
-        "0000080424-26-000093 EX-99.1 #0 0.7591",
-        "0000080424-26-000093 EX-99.1 #5 0.7554",
-        "0000080424-26-000093 EX-99.1 #2 0.7525",
-        "0000080424-26-000093 EX-99.1 #6 0.7501"
+        "0000080424-26-000250 EX-99.1 #0 0.7496",
+        "0000080424-26-000250 EX-99.1 #5 0.7414",
+        "0000080424-26-000252 EX-99.1 #9 0.7233",
+        "0000080424-26-000256 I-2 #21 0.7226"
       ]
     },
     {
       "id" : "pg-01",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (reported: \"last quarter\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1091,16 +1214,17 @@
       "topSimilarity" : 0.7602542638778903,
       "top5" : [
         "0000080424-26-000250 EX-99.1 #4 0.7603",
-        "0000080424-26-000093 EX-99.1 #0 0.7591",
-        "0000080424-26-000093 EX-99.1 #5 0.7554",
-        "0000080424-26-000093 EX-99.1 #2 0.7525",
-        "0000080424-26-000093 EX-99.1 #6 0.7501"
+        "0000080424-26-000250 EX-99.1 #0 0.7496",
+        "0000080424-26-000250 EX-99.1 #5 0.7414",
+        "0000080424-26-000252 EX-99.1 #9 0.7233",
+        "0000080424-26-000256 I-2 #21 0.7226"
       ]
     },
     {
       "id" : "pg-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers PG",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1137,42 +1261,45 @@
       "id" : "pg-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers PG; filed 2026-10-01..2026-11-29 (event: \"this quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7642664628348473,
+      "topSimilarity" : 0.7511941043388118,
       "top5" : [
-        "0000080424-26-000082 EX-99.1 #0 0.7643",
-        "0000080424-26-000002 EX-99.1 #0 0.7636",
         "0000080424-26-000214 7.01 #0 0.7512 relevant",
-        "0000080424-26-000048 7.01 #0 0.7506",
-        "0000080424-26-000002 7.01 #0 0.7503"
+        "0000080424-26-000250 EX-99.1 #5 0.7282",
+        "0000080424-26-000256 I-2 #26 0.7164",
+        "0000080424-26-000250 EX-99.1 #0 0.7132",
+        "0000080424-26-000250 EX-99.1 #4 0.7072"
       ]
     },
     {
       "id" : "pg-03",
       "kind" : "ANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-10-01..2026-11-29 (event: \"this quarter\")",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
-      "reciprocalRank" : 0.3333333333333333,
-      "ndcgAt10" : 0.5,
+      "reciprocalRank" : 1.0,
+      "ndcgAt10" : 1.0,
       "annRecallAt5" : 1.0,
-      "topSimilarity" : 0.7642664628348473,
+      "topSimilarity" : 0.7511941043388118,
       "top5" : [
-        "0000080424-26-000082 EX-99.1 #0 0.7643",
-        "0000080424-26-000002 EX-99.1 #0 0.7636",
         "0000080424-26-000214 7.01 #0 0.7512 relevant",
-        "0000080424-26-000048 7.01 #0 0.7506",
-        "0000080424-26-000002 7.01 #0 0.7503"
+        "0000080424-26-000250 EX-99.1 #5 0.7282",
+        "0000080424-26-000256 I-2 #26 0.7164",
+        "0000080424-26-000250 EX-99.1 #0 0.7132",
+        "0000080424-26-000250 EX-99.1 #4 0.7072"
       ]
     },
     {
       "id" : "xom-01",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers XOM",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.2,
@@ -1209,6 +1336,7 @@
       "id" : "xom-02",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers XOM",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1245,6 +1373,7 @@
       "id" : "xom-03",
       "kind" : "ANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers XOM",
       "recallAt5" : 1.0,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -1281,6 +1410,7 @@
       "id" : "multi-01",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL,NVDA",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1317,6 +1447,7 @@
       "id" : "multi-02",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL,JNJ",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1328,7 +1459,7 @@
         "0000320193-26-000005 EX-99.1 #2 0.6728",
         "0000320193-26-000018 EX-99.1 #2 0.6721",
         "0000320193-26-000024 EX-99.1 #3 0.6713",
-        "0001045810-26-000052 II-1A #11 0.6712"
+        "0000320193-26-000011 EX-99.1 #2 0.6703"
       ]
     },
     {
@@ -1353,6 +1484,7 @@
       "id" : "multi-03",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN,MSFT",
       "recallAt5" : 0.5,
       "hitAt5" : 1.0,
       "reciprocalRank" : 0.25,
@@ -1389,6 +1521,7 @@
       "id" : "multi-04",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN,MSFT",
       "recallAt5" : 0.5,
       "hitAt5" : 1.0,
       "reciprocalRank" : 1.0,
@@ -1425,6 +1558,7 @@
       "id" : "multi-05",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM,PG",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1461,6 +1595,7 @@
       "id" : "multi-06",
       "kind" : "MULTI_TICKER",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers KO,XOM; filed 2026-01-01..2026-11-29 (event: \"this year\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1479,6 +1614,7 @@
       "id" : "multi-06",
       "kind" : "MULTI_TICKER",
       "mode" : "FILTERED",
+      "rewritten" : "filed 2026-01-01..2026-11-29 (event: \"this year\")",
       "recallAt5" : 0.0,
       "hitAt5" : 0.0,
       "reciprocalRank" : 0.0,
@@ -1497,6 +1633,7 @@
       "id" : "none-01",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers NVDA",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7504635005913092,
       "top5" : [
@@ -1525,6 +1662,7 @@
       "id" : "none-02",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AAPL",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7012240406932784,
       "top5" : [
@@ -1553,6 +1691,7 @@
       "id" : "none-03",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers TSLA; no hits, fell back",
       "annRecallAt5" : 0.8,
       "topSimilarity" : 0.6379171178242153,
       "top5" : [
@@ -1567,6 +1706,7 @@
       "id" : "none-03",
       "kind" : "UNANSWERABLE",
       "mode" : "FILTERED",
+      "rewritten" : "tickers TSLA; no hits, fell back",
       "annRecallAt5" : 0.8,
       "topSimilarity" : 0.6379171178242153,
       "top5" : [
@@ -1581,6 +1721,7 @@
       "id" : "none-04",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers JPM",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.7809506859095255,
       "top5" : [
@@ -1609,6 +1750,7 @@
       "id" : "none-05",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers KO",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.678883192738917,
       "top5" : [
@@ -1637,6 +1779,7 @@
       "id" : "none-06",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers PG",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.717584933946726,
       "top5" : [
@@ -1665,6 +1808,7 @@
       "id" : "none-07",
       "kind" : "UNANSWERABLE",
       "mode" : "UNFILTERED",
+      "rewritten" : "tickers AMZN",
       "annRecallAt5" : 1.0,
       "topSimilarity" : 0.709104384077123,
       "top5" : [

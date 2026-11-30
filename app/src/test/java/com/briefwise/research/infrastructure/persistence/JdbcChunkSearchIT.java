@@ -34,7 +34,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Both candidate lists over {@code research_chunks}. Vector side (ADR 0030) on hashing vectors: ranking, every filter,
+ * Both candidate lists over {@code research_chunks}. Vector side (ADR 0030) on hashing vectors: ranking, every filter
+ * (the filing-date window of ADR 0037 included),
  * the model filter, deterministic tie order, ANN equal to exact on a small table, and the HNSW index serving the
  * query shape. Keyword side (ADR 0036, V20): stemmed OR match ranked by matched words, the same filters, hits the
  * vector side cannot see (another word form, a number), stopword-only and tsquery-syntax questions, the GIN index.
@@ -109,6 +110,9 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
         assertThat(search(new SearchQuery("chip suppliers", Set.of(new Ticker("AAPL"), new Ticker("MSFT")), Set.of(),
                 Optional.of(LocalDate.parse("2026-10-01")), 5), VectorScan.ANN))
                 .extracting(SearchHit::filedAt).allMatch(d -> !d.isBefore(LocalDate.parse("2026-10-01"))).hasSize(4);
+        // both bounds inclusive (query rewriting, ADR 0037): only MSFT's 10-Q of 2026-10-28
+        assertThat(search(chips.withFiled(LocalDate.parse("2026-10-28"), LocalDate.parse("2026-10-31")),
+                VectorScan.ANN)).extracting(SearchHit::ticker).containsOnly(new Ticker("MSFT")).hasSize(2);
     }
 
     @Test
@@ -173,6 +177,9 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
         assertThat(keyword(new SearchQuery("chip suppliers", Set.of(), Set.of(FilingType.TEN_K),
                 Optional.of(LocalDate.parse("2026-11-01")), 5))).hasSize(1);
         assertThat(keyword(SearchQuery.of("chip suppliers risk", 1))).hasSize(1);
+        assertThat(keyword(SearchQuery.of("chip suppliers", 5).withFiled(LocalDate.parse("2026-04-30"),
+                LocalDate.parse("2026-10-28")))).extracting(SearchHit::filedAt)
+                .containsExactlyInAnyOrder(LocalDate.parse("2026-04-30"), LocalDate.parse("2026-10-28"));
     }
 
     @Test

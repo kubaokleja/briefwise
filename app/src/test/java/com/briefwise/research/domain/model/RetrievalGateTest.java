@@ -53,12 +53,23 @@ class RetrievalGateTest {
     @Test
     void a_search_method_change_is_gated_and_named() {
         RetrievalBaseline hybrid = new RetrievalBaseline("nomic", "chunks-1/512-64-100", "replay", SearchMode.HYBRID,
-                GOLDEN, 0.65, 0.6, 0.5);
+                false, GOLDEN, 0.65, 0.6, 0.5);
 
         Result r = gate.check(hybrid, Optional.of(run(0.6, GOLDEN, "nomic")));
 
         assertThat(r.verdict()).isEqualTo(Verdict.PASSED);
         assertThat(r.message()).contains("method HYBRID vs baseline VECTOR");
+    }
+
+    @Test
+    void a_query_rewriting_change_is_gated_and_named() {
+        RetrievalBaseline rewritten = new RetrievalBaseline("nomic", "chunks-1/512-64-100", "replay",
+                SearchMode.VECTOR, true, GOLDEN, 0.55, 0.5, 0.5);
+
+        Result r = gate.check(rewritten, Optional.of(run(0.6, GOLDEN, "nomic")));
+
+        assertThat(r.verdict()).isEqualTo(Verdict.REGRESSED);
+        assertThat(r.message()).contains("query rewriting on vs baseline off").doesNotContain("method");
     }
 
     @Test
@@ -77,6 +88,7 @@ class RetrievalGateTest {
     }
 
     private static RetrievalBaseline run(double filteredRecall, RagGoldenFingerprint golden, String model) {
-        return new RetrievalBaseline(model, "chunks-1/512-64-100", "replay", SearchMode.VECTOR, golden, filteredRecall, 0.5, 0.6);
+        return new RetrievalBaseline(model, "chunks-1/512-64-100", "replay", SearchMode.VECTOR, false, golden,
+                filteredRecall, 0.5, 0.6);
     }
 }

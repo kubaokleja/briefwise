@@ -34,6 +34,113 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 22 — 2026-11-29 — M2 slice 6: deterministic query rewriting adopted, reranking deferred
+
+**Phase:** M2 / slice 6, on branch `feat/m2-research`
+**Goal:** Settle Q1 (query rewriting) and RR1 (reranking), build what they pick, and measure each with the eval
+on and off.
+
+**Done**
+- Q1 and RR1 decided before code ([ADR 0037](decisions/0037-deterministic-query-rewriting.md)).
+  - First, every golden anchor was mapped to its filing date. Most of the 17 misses ask about a period, and their top
+    hits are the same company's press releases from other quarters.
+  - Q1: deterministic rewriting. RR1: no reranker for now.
+- Domain (pure):
+  - `CompanyAliases`: whole-word names; symbols of 3+ letters, upper case only.
+  - `FiscalCalendar`: year-end month; a 52/53-week year ending on day <= 7 counts as the month before.
+  - `PeriodResolver` / `PeriodWindow`:
+    - a *reporting* window (end + 1 .. end + 75 days) for completed quarters and fiscal years;
+    - an *event* window (start .. end + 7 days) for months, seasons and the current period;
+    - both capped at as-of;
+    - no window for vague, future or conflicting phrases.
+  - `QueryRewriter` / `RewrittenQuery`: filters the caller set win, and the question text is never changed.
+  - `SearchQuery.filedUntil`.
+- Wiring:
+  - Port `FiscalCalendars` -> `JdbcFiscalCalendars` (latest stored 10-K's period of report).
+  - `ChunkRetriever.rewrite / retrieve(RewrittenQuery)`: an empty narrowed search falls back to the caller's query.
+  - `FilingSearchService` rewrites as of today and logs "Query rewritten: ...".
+  - `filed_at <=` on both search sides.
+  - Config `briefwise.research.rewrite.{enabled, aliases}` (30 stocks) and `briefwise.research.eval.as-of`
+    2026-11-29.
+- Eval:
+  - Every method runs with rewriting off and on, in both filter modes.
+  - Gated: the configured method and rewrite pair.
+  - `rewrite` is in `latest.json` and the baseline (a missing field means off). Comparison keys are like
+    `VECTOR+REWRITE`, and each miss shows a `rewritten` line.
+  - The gate names a rewrite change.
+- Tests:
+  - New: `PeriodResolverTest` (42), `FiscalCalendarTest` (9), `CompanyAliasesTest` (16), `QueryRewriterTest` (4),
+    `JdbcFiscalCalendarsIT` (2).
+  - Added to: `SearchQueryTest` (+1), `FilingSearchServiceTest` (+3), `RetrievalGateTest` (+1),
+    `FileRetrievalReportsTest` (+1), `RetrievalEvalServiceTest` (rewrite axis), `JdbcChunkSearchIT` (date upper bound
+    on both sides).
+  - `docs/api.http` has a rewritten search.
+- Eval run (2026-11-29, cost 0):
+  - Throwaway DB loaded fresh from the snapshots (`job,eval`, 110 filings, 2,295 chunks), dropped afterwards.
+  - Filtered numbers:
+
+  | Method | Rewrite off: recall@5 / MRR@10 | Rewrite on |
+  |---|---|---|
+  | Vector | 0.579 / 0.395 | **0.632 / 0.472** |
+  | Keyword | 0.184 / 0.121 | 0.316 / 0.206 |
+  | Hybrid | 0.329 / 0.209 | 0.487 / 0.302 |
+
+  - Fixed: `aapl-03` ("in November") and `jpm-02` ("Q3").
+  - Now at rank 1: `aapl-04`, `msft-01`, `pg-03`.
+  - No case got worse.
+  - `none-03` (Tesla, no filings) fell back to the original query.
+- Adopted: rewriting on by default. The new `baseline.json` is `VECTOR+REWRITE`, filtered recall@5 0.632 (gate
+  `PASSED`, change named). The eval README has a "Query rewriting" section.
+
+**Decisions** (link ADRs)
+- [ADR 0037](decisions/0037-deterministic-query-rewriting.md), your picks:
+  - Q1 deterministic, with the fiscal year-end taken from the latest stored 10-K.
+  - A config alias map.
+  - Two window kinds.
+  - The eval's as-of set in config.
+  - RR1 deferred.
+- After the eval (yours): rewriting adopted, new baseline.
+- Keyword / hybrid tie order: log only (yours).
+
+**AI concepts introduced / explained**
+- Query rewriting: a deterministic rewriter versus an LLM one (cost, latency, replayability).
+- Rewriting only *narrows* the search with metadata, so the query embedding is unchanged, while an LLM rewrite
+  would need new recorded vectors.
+- Reranking:
+  - a bi-encoder (embedding question and passage separately) versus a cross-encoder or LLM reranker (reading both
+    together);
+  - a reranker can only reorder candidates, so it pays only for near misses.
+- Precision through metadata filters: the "right company, wrong quarter" failure.
+- Fallback when narrowing empties the result.
+- Eval bias: rules written with the golden set in view give an upper bound; held-out cases fix that.
+
+**Domain questions added** (also in PLANNING)
+- 2026-11-29: Keyword and hybrid ties break by random chunk ids, so their numbers differ between fresh loads.
+  Deterministic chunk ids? Open (log only for now).
+- 2026-11-29: Fiscal phrases need a stored 10-K, so XOM's quarters are not rewritten. Fall back to calendar
+  quarters? Open (minor).
+
+**Open questions / blockers**
+- DESIGN updated (with your OK): 7.3 pipeline (deterministic rewriting, rerank deferred); 8 new "Query rewriting"
+  row, "Reranking" and "Retrieval" rows.
+- Held-out golden cases with new period wordings are needed before any phrase is added (`new-eval-case`).
+- Still open from earlier:
+  - the qwen3 embedding comparison (ADR 0028);
+  - the first `workflow_dispatch` of `rag-eval.yml`;
+  - HNSW load drift.
+
+**Next session**
+- Slice 7, the cited answer, with decisions A1 to A4 first. `ResearchFacade.ask` uses the rewritten search.
+- Or the qwen3 comparison first. If the model changes, re-run the comparison (cost 0).
+
+**Verify:** `./mvnw verify` green on 2026-11-30 (622 unit incl. `ArchitectureTest`, 180 IT, 1 JSON logging IT). No
+UI or API contract change, so no type regeneration.
+
+**Proposed commit message**
+> feat(research): deterministic query rewriting (company names, period -> filing dates), adopted after the eval
+
+---
+
 ## Session 21 — 2026-11-29 — M2 slice 5: hybrid search measured (vector stays)
 
 **Phase:** M2 / slice 5, on branch `feat/m2-research`

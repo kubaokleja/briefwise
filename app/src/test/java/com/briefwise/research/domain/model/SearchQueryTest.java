@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.briefwise.shared.domain.model.Ticker;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +30,22 @@ class SearchQueryTest {
         assertThatThrownBy(() -> SearchQuery.of("x".repeat(SearchQuery.MAX_TEXT_LENGTH + 1), 5))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("at most 1000");
         assertThat(SearchQuery.of("x".repeat(SearchQuery.MAX_TEXT_LENGTH), 5).text()).hasSize(1_000);
+    }
+
+    @Test
+    void the_date_bounds_are_inclusive_and_ordered() {
+        LocalDate from = LocalDate.parse("2026-10-01");
+        LocalDate until = LocalDate.parse("2026-12-14");
+
+        SearchQuery query = SearchQuery.of("q", 5).withFiled(from, until);
+
+        assertThat(query.filedFrom()).contains(from);
+        assertThat(query.filedUntil()).contains(until);
+        assertThat(query.hasDateFilter()).isTrue();
+        assertThat(SearchQuery.of("q", 5).hasDateFilter()).isFalse();
+        assertThat(query.withFiled(from, from).filedUntil()).contains(from);
+        assertThatThrownBy(() -> SearchQuery.of("q", 5).withFiled(until, from))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("before filedFrom");
     }
 
     @Test
