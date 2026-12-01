@@ -1,0 +1,12 @@
+{
+  "id": "msg_test_research_answer_fabricated_id",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "text", "text": "{\"claims\": [{\"text\": \"Apple cut its full-year guidance.\", \"sourceIds\": [\"F9\"], \"quote\": \"the Company lowered its full-year outlook\"}]}"}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1900, "output_tokens": 120, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+}

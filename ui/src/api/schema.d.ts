@@ -164,6 +164,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["askQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/answers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAnswer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research/search": {
         parameters: {
             query?: never;
@@ -184,11 +216,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AskBody: {
+            question: string;
+            ticker: string | null;
+        };
         CitationResponse: {
             excerpt: string;
             locator: string;
             sourceId: string;
             type: string;
+        };
+        ClaimResponse: {
+            quote: string;
+            sourceIds: string[];
+            text: string;
         };
         DailyMoveResponse: {
             change: number;
@@ -198,6 +239,13 @@ export interface components {
             date: string;
             previousClose: number;
             ticker: string;
+        };
+        DroppedClaimResponse: {
+            detail: string;
+            quote: string;
+            reason: string;
+            sourceIds: string[];
+            text: string;
         };
         JobRunView: {
             /** Format: date-time */
@@ -300,6 +348,26 @@ export interface components {
             url: string;
             weight: number;
         };
+        ResearchAnswerResponse: {
+            aiGenerated: boolean;
+            claims: components["schemas"]["ClaimResponse"][];
+            /** @enum {string|null} */
+            confidence: "LOW" | "MEDIUM" | "HIGH" | null;
+            /** Format: date-time */
+            createdAt: string;
+            dropped: components["schemas"]["DroppedClaimResponse"][];
+            fallback: boolean;
+            /** Format: uuid */
+            id: string;
+            model: string | null;
+            promptVersion: string | null;
+            question: string;
+            refusalRule: string | null;
+            sources: components["schemas"]["SourceResponse"][];
+            status: string;
+            text: string;
+            tickers: string[];
+        };
         SearchHitResponse: {
             accessionNo: string;
             /** Format: uuid */
@@ -317,6 +385,15 @@ export interface components {
             similarity: number;
             text: string;
             ticker: string;
+        };
+        SourceResponse: {
+            id: string;
+            label: string;
+            /** Format: double */
+            similarity: number | null;
+            sourceRef: string;
+            text: string;
+            type: string;
         };
         SummaryResponse: {
             aiGenerated: boolean;
@@ -565,6 +642,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SummaryResponse"];
+                };
+            };
+        };
+    };
+    askQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResearchAnswerResponse"];
+                };
+            };
+        };
+    };
+    getAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResearchAnswerResponse"];
                 };
             };
         };

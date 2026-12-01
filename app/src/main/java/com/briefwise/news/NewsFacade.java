@@ -22,9 +22,11 @@ import com.briefwise.news.domain.port.OutboxRelay;
 import com.briefwise.news.domain.port.PendingClassification;
 import com.briefwise.news.domain.port.PortfolioSummaries;
 import com.briefwise.news.domain.port.RelevantNewsQuery;
+import com.briefwise.news.domain.port.TickerNewsQuery;
 import com.briefwise.shared.domain.model.Citation;
 import com.briefwise.shared.domain.model.Ticker;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -49,10 +51,11 @@ public class NewsFacade {
     private final PortfolioSummaries summaries;
     private final ClassificationEvals evals;
     private final NewsFeed feed;
+    private final TickerNewsQuery tickerNews;
 
     NewsFacade(NewsIngest ingest, OutboxRelay relay, NewsProcessing processing, PendingClassification pending,
                NewsConsumerLag consumerLag, RelevantNewsQuery relevantNews, PortfolioSummaries summaries,
-               ClassificationEvals evals, NewsFeed feed) {
+               ClassificationEvals evals, NewsFeed feed, TickerNewsQuery tickerNews) {
         this.ingest = ingest;
         this.relay = relay;
         this.processing = processing;
@@ -62,6 +65,7 @@ public class NewsFacade {
         this.summaries = summaries;
         this.evals = evals;
         this.feed = feed;
+        this.tickerNews = tickerNews;
     }
 
     /**
@@ -133,6 +137,18 @@ public class NewsFacade {
     }
 
     /**
+     * Recent classified news about one company, for the research answer (ADR 0038): relevance {@code MEDIUM} or
+     * {@code HIGH}, the ticker among the item's affected tickers, published within {@code window} before now;
+     * {@code HIGH} first, then newest; at most {@code limit}. Never calls the LLM. An unknown ticker has no news.
+     *
+     * @throws IllegalArgumentException if {@code limit} is not between 1 and {@link #TICKER_NEWS_MAX_LIMIT} or
+     *                                  {@code window} is not positive and at most 30 days
+     */
+    public List<TickerNewsView> getRecentNews(Ticker ticker, Duration window, int limit) {
+        return tickerNews.recentFor(ticker, window, limit).stream().map(NewsFacade::toTickerView).toList();
+    }
+
+    /**
      * The news feed (M1 slice 9): newest {@code RECEIVED}, {@code CLASSIFIED} and {@code UNCLASSIFIED} items, at most
      * {@code limit}; with a portfolio, only items fetched for one of its held tickers. Never calls the LLM.
      *
@@ -198,6 +214,13 @@ public class NewsFacade {
                 EventTypeView.valueOf(n.eventType().name()), n.rationale());
     }
 
+    private static TickerNewsView toTickerView(ClassifiedNews n) {
+        return new TickerNewsView(n.id(), n.headline(), n.summary(), n.url(), n.source(), n.publishedAt(),
+                n.affectedTickers().stream().sorted(Comparator.comparing(Ticker::symbol)).toList(),
+                SentimentView.valueOf(n.sentiment().name()), RelevanceView.valueOf(n.relevance().name()),
+                EventTypeView.valueOf(n.eventType().name()), n.rationale());
+    }
+
     private static NewsFeedItemView toView(NewsFeedItem n) {
         Optional<NewsFeedItem.Labels> labels = n.labels();
         return new NewsFeedItemView(n.id(), n.headline(), n.url(), n.source(), n.publishedAt(),
@@ -241,6 +264,17 @@ public class NewsFacade {
     public record RelevantNewsView(UUID id, String headline, String url, String source, Instant publishedAt,
                                    List<Ticker> heldTickers, BigDecimal weight, SentimentView sentiment,
                                    RelevanceView relevance, EventTypeView eventType, String rationale) {}
+
+    /** Largest {@code limit} of {@link #getRecentNews}. */
+    public static final int TICKER_NEWS_MAX_LIMIT = TickerNewsQuery.MAX_LIMIT;
+
+    /**
+     * A classified item about one company. {@code summary} is the provider's text (untrusted: screen it before it goes
+     * into a prompt); {@code affectedTickers}: every ticker the classifier named.
+     */
+    public record TickerNewsView(UUID id, String headline, String summary, String url, String source,
+                                 Instant publishedAt, List<Ticker> affectedTickers, SentimentView sentiment,
+                                 RelevanceView relevance, EventTypeView eventType, String rationale) {}
 
     /** Largest {@code limit} of {@link #getNewsFeed}. */
     public static final int FEED_MAX_LIMIT = NewsFeed.MAX_LIMIT;

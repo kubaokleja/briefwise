@@ -7,6 +7,7 @@ import com.briefwise.research.domain.model.FilingType;
 import com.briefwise.research.domain.model.IngestOutcome;
 import com.briefwise.research.domain.model.IngestedFiling;
 import com.briefwise.research.domain.model.QueryRecordingSummary;
+import com.briefwise.research.domain.model.ResearchAnswer;
 import com.briefwise.research.domain.model.RetrievalCaseResult.Mode;
 import com.briefwise.research.domain.model.RetrievalEvalResult;
 import com.briefwise.research.domain.model.RetrievalReport;
@@ -16,9 +17,11 @@ import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.port.FilingIngest;
 import com.briefwise.research.domain.port.FilingSearch;
 import com.briefwise.research.domain.port.QueryRecording;
+import com.briefwise.research.domain.port.ResearchAnswers;
 import com.briefwise.research.domain.port.RetrievalEvals;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +32,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * The only class other contexts may import from {@code research}. Planned: ask (M2 slice 7). Methods are added
+ * The only class other contexts may import from {@code research}. Methods are added
  * with the milestone that implements them (DESIGN 6.2); no logic here, delegate only.
  */
 @Component
@@ -39,13 +42,42 @@ public class ResearchFacade {
     private final QueryRecording queryRecording;
     private final FilingSearch search;
     private final RetrievalEvals retrievalEvals;
+    private final ResearchAnswers answers;
 
     ResearchFacade(FilingIngest ingest, QueryRecording queryRecording, FilingSearch search,
-                   RetrievalEvals retrievalEvals) {
+                   RetrievalEvals retrievalEvals, ResearchAnswers answers) {
         this.ingest = ingest;
         this.queryRecording = queryRecording;
         this.search = search;
         this.retrievalEvals = retrievalEvals;
+        this.answers = answers;
+    }
+
+    /**
+     * Answers an RM's research question ("why is AAPL down?") from cited sources only (DESIGN 7.3, ADR 0038), and
+     * stores the answer for audit and reload. A forecast or advice question is refused before any LLM call; up to 5
+     * filing passages, plus the company's recent news and daily move when one company is known (the {@code ticker},
+     * or the one the query rewriter finds); claims are validated in code (citation, quote, numbers) and checked
+     * against the compliance rules. Internal to the RM: no client disclaimer.
+     *
+     * @throws IllegalArgumentException if the question is blank or longer than 1,000 characters
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if a daily budget (query embedding,
+     *         answer) is used up; nothing is stored
+     * @throws com.briefwise.shared.domain.exception.ReplayMissException in replay mode (demo, CI), for an input never
+     *         recorded
+     * @throws com.briefwise.shared.domain.exception.FeatureUnavailableException if no chat model is configured
+     */
+    public ResearchAnswerView ask(AskRequest request) {
+        return view(answers.ask(request.question(), request.ticker()));
+    }
+
+    /**
+     * A stored research answer, as it was given.
+     *
+     * @throws com.briefwise.shared.domain.exception.ResourceNotFoundException if no answer has this id
+     */
+    public ResearchAnswerView getAnswer(UUID id) {
+        return view(answers.get(id));
     }
 
     /**
@@ -152,6 +184,18 @@ public class ResearchFacade {
         }
     }
 
+    private static ResearchAnswerView view(ResearchAnswer a) {
+        return new ResearchAnswerView(a.id(), a.question(), a.tickers(), a.status().name(), a.text(),
+                a.aiGenerated(), a.claims().stream().map(c -> new ClaimView(c.text(), c.sourceIds(), c.quote())).toList(),
+                a.sources().stream().map(s -> new AnswerSourceView(s.id(), s.type().name(), s.sourceRef(), s.label(),
+                        s.text(), s.similarity())).toList(),
+                a.confidence().map(Enum::name), a.refusalRule(), a.fallback(),
+                a.dropped().stream().map(d -> new DroppedClaimView(d.claim().text(), d.claim().sourceIds(),
+                        d.claim().quote(), d.reason().name(), d.detail())).toList(),
+                a.generation().map(ResearchAnswer.Generation::model),
+                a.generation().map(ResearchAnswer.Generation::promptVersion), a.createdAt());
+    }
+
     private static IngestedFilingView view(IngestedFiling f) {
         return new IngestedFilingView(f.ticker(), f.ref().accessionNo().value(), f.ref().type().form(),
                 f.ref().filedAt(), IngestOutcomeView.valueOf(f.outcome().name()), f.sections(), f.suspectedSections(),
@@ -172,6 +216,38 @@ public class ResearchFacade {
     }
 
     public enum IngestOutcomeView { INSERTED, REPLACED, UNCHANGED }
+
+    /** A research question; {@code ticker}: the company asked about, if the RM names one. */
+    public record AskRequest(String question, Optional<Ticker> ticker) {}
+
+    /**
+     * A research answer. {@code status}: {@code ANSWERED}, {@code NO_ANSWER} ("I don't know"; {@code fallback} when
+     * the model output stayed unusable) or {@code REFUSED} ({@code refusalRule}, e.g. {@code NO_FORECAST}).
+     * {@code text}: what the RM sees, the kept claims with their source ids or the fixed reply; {@code aiGenerated}
+     * when it came from the model. {@code confidence} ({@code LOW}, {@code MEDIUM}, {@code HIGH}) only when answered,
+     * derived in code. {@code sources}: everything the model was given (third-party text: render as text only);
+     * {@code dropped}: claims the validator removed, for audit. {@code model} / {@code promptVersion}: empty when no
+     * LLM was called.
+     */
+    public record ResearchAnswerView(UUID id, String question, List<Ticker> tickers, String status, String text,
+                                     boolean aiGenerated, List<ClaimView> claims, List<AnswerSourceView> sources,
+                                     Optional<String> confidence, Optional<String> refusalRule, boolean fallback,
+                                     List<DroppedClaimView> dropped, Optional<String> model,
+                                     Optional<String> promptVersion, Instant createdAt) {}
+
+    /** A kept claim: its text, the ids of the sources it cites and the verbatim quote that supports it. */
+    public record ClaimView(String text, List<String> sourceIds, String quote) {}
+
+    /**
+     * A source of the answer: {@code id} as cited ({@code M1}, {@code N1..}, {@code F1..}), {@code type}
+     * ({@code MARKET_DATA}, {@code NEWS}, {@code FILING}), {@code sourceRef} (news id, chunk id, {@code TICKER:date}),
+     * a {@code label} for the RM, the exact {@code text} the model saw and, for filings, the retrieval similarity.
+     */
+    public record AnswerSourceView(String id, String type, String sourceRef, String label, String text,
+                                   Optional<Double> similarity) {}
+
+    /** {@code reason}: {@code UNKNOWN_SOURCE}, {@code QUOTE_NOT_FOUND}, {@code UNGROUNDED_NUMBER}, ... */
+    public record DroppedClaimView(String text, List<String> sourceIds, String quote, String reason, String detail) {}
 
     /**
      * A retrieval eval run: the gate {@code verdict} ({@code NO_BASELINE}, {@code PASSED}, {@code REGRESSED},

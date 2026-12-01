@@ -523,31 +523,52 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   - Adopted: rewriting on by default, new baseline `VECTOR+REWRITE`. Table in ADR 0037 and the eval README.
 
 ### Slice 7 — Cited answer (non-streaming)
-- [ ] Decide A1 answer model (Haiku 5.5 vs Sonnet 5.5; effort, `maxTokens`), feature `research-answer`, daily budget
-  -> ADR
-- [ ] Decide A2 sources for "why is X down?": filing passages + classified news for the ticker (`NewsFacade`, last N
+- [x] Decide A1 answer model (Haiku 5.5 vs Sonnet 5.5; effort, `maxTokens`), feature `research-answer`, daily budget
+  -> [ADR 0038](decisions/0038-research-cited-answer.md): Haiku 5.5, effort low, 2048, 0.05 USD/day
+- [x] Decide A2 sources for "why is X down?": filing passages + classified news for the ticker (`NewsFacade`, last N
   days) + the daily move (`MarketFacade.getDailyMove`, `SourceType.MARKET_DATA`); max 5 passages in total
   ([DESIGN 12](DESIGN.md#12-non-functional-requirements)) or 5 filing passages + facts; order in the prompt (stable
-  prefix first) -> ADR
-- [ ] Decide A3 output shape and hallucination control: `claims[]` each with passage ids + a short verbatim quote;
+  prefix first) -> ADR 0038: 5 filings + 3 news (7 days) + daily move
+- [x] Decide A3 output shape and hallucination control: `claims[]` each with passage ids + a short verbatim quote;
   validator: cited ids subset of supplied ids, quote found in the passage (normalised), numbers in a claim found in
   its passages (deterministic, as DESIGN 10 number grounding); uncited / failing claims dropped; nothing left ->
   "I don't know"; one re-ask on invalid structure; `Confidence` derived how (retrieval scores, share of kept claims,
-  model self-report) -> ADR
-- [ ] Decide A4 compliance and audit: `compliance.checkText` on the answer (forecast questions such as "will it
+  model self-report) -> ADR 0038: as planned, confidence derived in code
+- [x] Decide A4 compliance and audit: `compliance.checkText` on the answer (forecast questions such as "will it
   recover?" -> refusal, rule 8), disclaimer or not (RM-internal text), store Q&A in `research_answers` for audit and
-  reload; budget check before the replay advisor (Domain Questions Log 2026-11-07, revisit here) -> ADR
-- [ ] Prompt `prompts/research-answer/` via `llm-adapter`: system rules (answer only from passages, cite every claim,
-  say "I don't know"), passages in `<passage id=...>` blocks after screening; `ResearchAnswer`, `Claim`,
-  `AnswerValidator` (pure) + `AnswerValidatorTest` (fabricated id, quote not in passage, ungrounded number, all
-  dropped)
-- [ ] `ResearchFacade.ask(question)`: rewrite -> search -> answer -> validate -> compliance -> store; Flyway V21
-  `research_answers` (if A4); generation log with `subject_id`; facade `*IT` (replay)
-- [ ] `POST /api/research/answers` (JSON) + `GET /api/research/answers/{id}`; `UsageLimitExceededException` -> 429;
-  `docs/api.http` (200, 404, 400, 429 note); OpenAPI + UI types
-- [ ] Tests: `LlmResearchAnswererIT` (WireMock: valid, malformed + re-ask, fabricated citation, timeout, budget),
-  `ReplayResearchAnswerIT`; recording run for `research-answer` (throwaway DB) -> `evals/replay/research-answer.jsonl`
-- [ ] DESIGN 6.2 (`research` facade), 6.3 (`ResearchAnswer`, `Claim`), 7.3, 13.7 (research cost rows) updated
+  reload; budget check before the replay advisor (Domain Questions Log 2026-11-07, revisit here) -> ADR 0038: checked, stored (V21), no disclaimer, budget for live calls only
+- [x] Prompt `prompts/research-answer/` via `llm-adapter`:
+  - system rules: answer only from the passages, cite every claim, say "I don't know"; two synthetic few-shot
+    examples;
+  - sources in `<passage id=...>` blocks, news screened first;
+  - pure domain: `ResearchAnswer`, `Claim`, `ClaimDraft`, `DroppedClaim`, `ResearchSources`, `ResearchSource`,
+    `SourceContent`, `Grounding`, `AnswerValidator`, `ConfidencePolicy`;
+  - tests: `AnswerValidatorTest` (fabricated id, quote not in passage, ungrounded number, all dropped),
+    `GroundingTest`, `ConfidencePolicyTest`, `ResearchSourcesTest`, `ResearchAnswerTest`, `ResearchAnswerPromptTest`,
+    `AnswerOutputTest`.
+- [x] `ResearchFacade.ask(question, ticker?)` / `getAnswer(id)` via `ResearchAnswerService`: question gate -> search
+  (rewritten, top 5) -> news + move when one company is known -> answer -> validate -> compliance -> store.
+  - New pieces:
+    - Flyway V21 `research_answers`;
+    - ports `ResearchAnswers`, `AnswerCompliance`, `ResearchNews`, `DailyMoves`, plus `screenNews`;
+    - `NewsFacade.getRecentNews` and `ComplianceFacade.checkQuestion` (`QuestionRules`);
+    - `AiopsFacade.willReplay`, so the budget gate covers live calls only;
+    - config `briefwise.research.answer.{news-window, confidence}` (0.781 / 0.684).
+  - The generation log's `subject_id` is the answer id.
+  - Tests: `ResearchAnswerServiceTest` (13), `ResearchAnswerFacadeIT` (4, WireMock live then replayed),
+    `ResearchAnswerRepositoryAdapterIT`, `TickerNewsServiceTest`, `TickerNewsFacadeIT`, `QuestionRulesTest`.
+- [x] `POST /api/research/answers` (JSON) + `GET /api/research/answers/{id}` (`ResearchAnswerController`).
+  - Status codes: `UsageLimitExceededException` -> 429, `ReplayMissException` -> 422, new
+    `FeatureUnavailableException` (no chat model) -> 503.
+  - `docs/api.http` covers 200, refused, 404, 400 and notes the 429, 422 and 503.
+  - `ResearchAnswerControllerIT` (5); OpenAPI and UI types regenerated.
+- [x] Tests: `LlmResearchAnswererIT` (WireMock: valid, empty, malformed + re-ask, fabricated citation, timeout, 529,
+  budget -> exception, record-then-replay), `ReplayResearchAnswerIT` (replayed without budget; miss -> exception)
+- [ ] Recording run for `research-answer` -> `evals/replay/research-answer.jsonl`: moved to slice 9, decided
+  2026-12-01. The answer eval runs the golden questions live, and the recordings come from that run. Until then the
+  demo cannot replay answers.
+- [x] DESIGN 6.2 (`research` facade), 6.3 (`ResearchAnswer`, `Claim`, `ResearchSource`), 7.3 (as built), 13.7
+  (research answer cost row) updated; ADR 0038 "as built" update
 
 ### Slice 8 — SSE streaming
 - [ ] Decide ST1: what streams. Progress events (`step`: rewriting, retrieving, n passages, answering, validating)
@@ -570,6 +591,8 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - [ ] `.github/workflows/rag-eval.yml` (`workflow_dispatch` + path filter on `prompts/research-*/**`,
   `evals/rag_golden.json`; retrieval eval also on `research` search changes if RE2 says so); PR comment, artifact
 - [ ] First live run; `baseline.json` for retrieval and answers; README section "RAG: vector vs hybrid vs reranked"
+- [ ] `research-answer` replay recordings (moved from slice 7): export the answer eval's live calls to
+  `evals/replay/research-answer.jsonl` (`export_replay.sql`, synthetic news only), so the demo can replay answers
 - [ ] Optional experiment (V1): a finance or hosted embedding model vs the chosen one on recall@5 (only if free or
   within budget; ask first)
 - [ ] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once
@@ -683,7 +706,7 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-11-07 | The classification `rationale` is AI text shown to the RM (feed, relevant news) but never goes through `compliance.checkText`; only the prompt asks for "no advice", and the 25-word limit is not enforced. Check it like the summary (rule 8 in CLAUDE.md), or accept it as RM-internal text that never reaches a client? | Open (decide before M4 brief reuses the labels) |
 | 2026-11-07 | `NewsClassified` is published (`NewsProcessingService`) but nothing listens; the summary finds new HIGH items by DB query (`RegenerationGate`). Keep the event for a future consumer (M4 brief, M6 metrics), or drop it until one exists? | Open (decide at M4) |
 | 2026-11-07 | Idempotency guarantees one stored result, not one LLM call: two concurrent deliveries (consumer + sweep, or a redelivery while the first call runs) can both pass `status = RECEIVED` and both pay. Accept (sweep min-age 10m), or claim the item first (e.g. a `CLASSIFYING` status or `SELECT … FOR UPDATE SKIP LOCKED`)? | Open (watch generation-log duplicates per `subject_id`) |
-| 2026-11-07 | The budget gate runs before the replay advisor, so a replay hit (free) still needs a budget entry and is deferred when the budget is used up. Check the budget only for live calls? | Open (minor; revisit with the next LLM adapter in M2) |
+| 2026-11-07 | The budget gate runs before the replay advisor, so a replay hit (free) still needs a budget entry and is deferred when the budget is used up. Check the budget only for live calls? | Decided for `research-answer`: live calls only ([ADR 0038](decisions/0038-research-cited-answer.md)); news adapters follow when next changed |
 | 2026-11-07 | The code gate calls `listPortfolios()` + `getInstrument()` per held ticker for every message, to compute COMPANY/FUND it does not need (N+1 per message). A held-tickers-only port, or a per-run cache? | Open (performance; revisit with M6 metrics or the production review) |
 | 2026-11-07 | The only scheduled sweep is the weekday 04:30 UTC runner, but `provider-error-retry-window` is 48h: a Friday `PROVIDER_ERROR` is ~72h old on Monday and is never retried. Widen the window (e.g. 96h), count it in runs instead of hours, or accept? | Decided: window 96h ([ADR 0021](decisions/0021-job-run-limits-status-and-lock.md)) |
 | 2026-11-07 | Items DLT'd or deferred in a run are younger than `min-age` when the sweep runs after the drain, so with one run a day they wait ~24h (72h over a weekend) and then fall outside the summary's 24h published window: they reach the feed but never a summary. Acceptable, a second sweep later in the run (after `min-age`), or a shorter `min-age` in the runner (lag is already 0 there)? | Open (watch the first pipeline runs) |
@@ -696,6 +719,9 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-11-29 | Two fresh loads of the same snapshot can build slightly different HNSW graphs (random node levels): in slice 5 the index missed the exact rank-5 chunk of unanswerable case none-03 (0.6209 vs 0.6208), ANN recall@5 0.996 instead of 1.000, no gated number moved (contradicts the ADR 0035 "identical loads" finding). Gate on the exact scan, raise `ef_search` in the eval, or accept? | Open (revisit if a CI run flips on a boundary case; ADR 0036) |
 | 2026-11-29 | Keyword and hybrid ties break by chunk id, and chunk ids are `UUID.randomUUID()` per load. So two fresh loads of the same snapshot give different keyword / hybrid numbers (hybrid filtered recall@5 0.303 vs 0.329, slice 6); vector (gated) is unaffected. Make chunk ids deterministic (name-based UUID from accession, item, ordinal, chunker version, model), or break ties by provenance instead of id? | Open (yours: log only; fix before keyword / hybrid is ever gated) |
 | 2026-11-29 | Query rewriting reads fiscal phrases ("Q2", "last quarter") only with a stored 10-K; XOM has only 10-Qs and 8-Ks, so its quarters are not rewritten. Fall back to calendar quarters when no 10-K is stored (true for most December filers), or keep "unknown = no filter"? | Open (minor; ADR 0037) |
+| 2026-12-01 | An answer refused by the compliance check is stored as `REFUSED` with no claims: the kept claims that broke the rule live only in the generation log (`generation_id`), and a replayed answer has no log row. Store them in the row (e.g. `rejected_claims`) for audit, or is the log enough? | Open (decide before the slice 10 UI shows refusals) |
+| 2026-12-01 | A replayed answer only matches while its sources are byte-identical, and the daily move (`M1`) changes every trading day: research-answer recordings replay only against a pinned price snapshot (demo, eval), never against a live DB. Pin "as-of" for the move in the demo, or drop the move from the replay key? | Open (slice 9 recordings) |
+| 2026-12-01 | News is screened twice: at classification and again before the answer prompt (ADR 0038). Store the screening result on the news item and reuse it, or keep screening at each use (cheap, regex)? | Open (minor) |
 
 ## Open questions from DESIGN
 

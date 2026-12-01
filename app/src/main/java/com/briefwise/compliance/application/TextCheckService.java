@@ -3,9 +3,12 @@ package com.briefwise.compliance.application;
 import com.briefwise.compliance.domain.model.ComplianceResult;
 import com.briefwise.compliance.domain.model.Disclaimer;
 import com.briefwise.compliance.domain.model.Passage;
+import com.briefwise.compliance.domain.model.QuestionRules;
+import com.briefwise.compliance.domain.model.QuestionRules.Refusal;
 import com.briefwise.compliance.domain.model.TextRules;
 import com.briefwise.compliance.domain.port.TextCheck;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,13 @@ class TextCheckService implements TextCheck {
                     result.violations().stream().map(v -> v.rule() + " [" + v.offendingText() + "]").toList());
         }
         return result;
+    }
+
+    @Override
+    public Optional<Refusal> checkQuestion(String question) {
+        Optional<Refusal> refusal = QuestionRules.check(QuestionRules.ALL, question);
+        refusal.ifPresent(r -> log.info("Question refused: {} ({}) [{}]", r.rule(), r.ruleName(), r.offendingText()));
+        return refusal;
     }
 
     @Override
