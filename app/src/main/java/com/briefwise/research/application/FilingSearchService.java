@@ -7,9 +7,11 @@ import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.model.VectorScan;
 import com.briefwise.research.domain.port.FilingSearch;
 import com.briefwise.research.domain.port.QueryEmbedder;
+import com.briefwise.shared.domain.model.Ticker;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,14 +42,23 @@ class FilingSearchService implements FilingSearch {
         return retriever.policy().defaultMode();
     }
 
+    /** The hits, and the companies the search was about: the caller's tickers, or those the rewriter found. */
+    record Found(List<SearchHit> hits, Set<Ticker> tickers) {
+    }
+
     @Override
     public List<SearchHit> search(SearchQuery query, SearchMode mode) {
+        return find(query, mode).hits();
+    }
+
+    /** {@link #search}, plus the tickers: the research answer needs one company for its news and daily move. */
+    Found find(SearchQuery query, SearchMode mode) {
         RewrittenQuery rewritten = retriever.policy().rewrite()
                 ? retriever.rewrite(query, LocalDate.now(clock)) : RewrittenQuery.none(query);
         ChunkRetriever.Retrieval result = retriever.retrieve(rewritten, embedder.embed(query.text()),
                 embedder.model(), mode, VectorScan.ANN);
         rewritten.describe().ifPresent(applied ->
                 log.info("Query rewritten: {}{}", applied, result.fellBack() ? " (no hits; caller's filters used)" : ""));
-        return result.hits();
+        return new Found(result.hits(), rewritten.query().tickers());
     }
 }

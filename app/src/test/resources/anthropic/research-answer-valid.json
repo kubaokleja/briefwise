@@ -1,0 +1,13 @@
+{
+  "id": "msg_test_research_answer_valid",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "Move in M1, cause in N1.", "signature": "c2lnLXRlc3Q="},
+    {"type": "text", "text": "{\"claims\": [{\"text\": \"Apple closed at 189.50, down 2.31% on the day.\", \"sourceIds\": [\"M1\"], \"quote\": \"AAPL closed at 189.50 on 2026-11-27, down 4.48 (2.31%)\"}, {\"text\": \"Apple reported quarterly revenue below analyst estimates.\", \"sourceIds\": [\"N1\"], \"quote\": \"iPhone sales fell short of forecasts\"}]}"}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 1900, "output_tokens": 260, "cache_creation_input_tokens": 1100, "cache_read_input_tokens": 0}
+}

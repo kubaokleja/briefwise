@@ -1,8 +1,10 @@
 package com.briefwise.research.infrastructure.config;
 
+import com.briefwise.research.domain.model.AnswerPolicy;
 import com.briefwise.research.domain.model.Chunker;
 import com.briefwise.research.domain.model.CompanyAliases;
 import com.briefwise.research.domain.model.ChunkingPolicy;
+import com.briefwise.research.domain.model.ConfidencePolicy;
 import com.briefwise.research.domain.model.FilingSelectionPolicy;
 import com.briefwise.research.domain.model.QueryRewriter;
 import com.briefwise.research.domain.model.SearchPolicy;
@@ -33,6 +35,13 @@ class ResearchConfig {
     SearchPolicy searchPolicy(ResearchProperties properties) {
         ResearchProperties.Search s = properties.search();
         return new SearchPolicy(s.mode(), s.candidates(), s.rrfK(), properties.rewrite().enabled());
+    }
+
+    @Bean
+    AnswerPolicy answerPolicy(ResearchProperties properties) {
+        ResearchProperties.Answer a = properties.answer();
+        return new AnswerPolicy(a.newsWindow(),
+                new ConfidencePolicy(a.confidence().highSimilarity(), a.confidence().lowSimilarity()));
     }
 
     @Bean

@@ -1,5 +1,6 @@
 package com.briefwise.shared.infrastructure.web;
 
+import com.briefwise.shared.domain.exception.FeatureUnavailableException;
 import com.briefwise.shared.domain.exception.ReplayMissException;
 import com.briefwise.shared.domain.exception.ResourceNotFoundException;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
@@ -40,6 +41,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
                 "Replay mode answers only recorded inputs, and this one was never recorded (feature '"
                         + e.feature() + "')");
+        problem.setProperty("feature", e.feature());
+        return problem;
+    }
+
+    /** A feature switched off in this configuration (e.g. no chat model for research answers): 503. */
+    @ExceptionHandler(FeatureUnavailableException.class)
+    ProblemDetail featureUnavailable(FeatureUnavailableException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         problem.setProperty("feature", e.feature());
         return problem;
     }

@@ -34,6 +34,97 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 23 — 2026-11-30 / 2026-12-01 — M2 slice 7: cited research answer (non-streaming)
+
+**Phase:** M2 / slice 7, on branch `feat/m2-research`
+**Goal:** Settle A1 to A4, then build "why is X down?": sources, one LLM call, claim validation in code, the
+compliance check, storage and REST.
+
+**Done**
+- A1 to A4 decided before code ([ADR 0038](decisions/0038-research-cited-answer.md); "as built" update 2026-12-01).
+- 2026-11-30 (not logged that day):
+  - prompt `prompts/research-answer/` with two synthetic few-shot examples;
+  - pure domain: `AnswerValidator`, `Grounding`, `ConfidencePolicy`, `ResearchSources`, `ResearchAnswer`;
+  - adapters: `LlmResearchAnswerer` + `NoChatModelResearchAnswerer`;
+  - Flyway V21 `research_answers` + `ResearchAnswerRepositoryAdapter`;
+  - `NewsFacade.getRecentNews`, `ComplianceFacade.checkQuestion` (`QuestionRules`), `AiopsFacade.willReplay`;
+  - the WireMock and replay ITs.
+- 2026-12-01:
+  - `ResearchAnswerService` behind the port `ResearchAnswers`. The order: question gate, search (rewritten, top 5),
+    then news + daily move when exactly one company is known, the answer, validation, compliance, store.
+  - New ports and adapters: `AnswerCompliance`, `ResearchNews`, `DailyMoves`, `UntrustedContentScreen.screenNews`.
+  - `FilingSearchService.find` also returns the tickers the rewriter found.
+  - `ResearchFacade.ask / getAnswer` and `ResearchAnswerController`: `POST /api/research/answers`,
+    `GET /api/research/answers/{id}`.
+  - The adapter no longer defers a stop:
+    - a used-up budget is `UsageLimitExceededException` (429);
+    - a replay miss is `ReplayMissException` (422);
+    - no chat model is the new shared `FeatureUnavailableException` (503).
+  - Config `briefwise.research.answer.{news-window 7d, confidence 0.781 / 0.684}`.
+  - The daily move sentence prints `190.00`, not the stored `190.000000`.
+  - `createdAt` is truncated to microseconds, so a reload equals the answer returned.
+  - Tests:
+    - new: `ResearchAnswerServiceTest` (13), `ResearchAnswerFacadeIT` (4: live via WireMock, then replayed; refused;
+      404 / 400), `ResearchAnswerControllerIT` (5: refused + reload, 400, 404, 429, 422);
+    - added to: `FilingSearchServiceTest` (+1), `ResearchSourcesTest` (+1);
+    - `LlmResearchAnswererIT` and `ReplayResearchAnswerIT` now expect the exceptions.
+  - `docs/api.http` research answer section; `docs/openapi.json` (+195 lines, additive; controller methods named
+    `askQuestion` / `getAnswer` so the portfolio `get` operationId stays) and `ui/src/api/schema.d.ts` regenerated;
+    UI typecheck and lint green.
+  - DESIGN 6.2, 6.3, 7.3 (as built) and 13.7 (cost row) updated.
+- Build: `./mvnw verify` green on 2026-12-01: 706 unit tests, 210 + 1 integration tests (incl. `ArchitectureTest`,
+  `OpenApiSpecIT`, `JsonLoggingIT`).
+
+**Decisions** (link ADRs)
+- [ADR 0038](decisions/0038-research-cited-answer.md), your picks:
+  - A1: Haiku 5.5, effort low, 2048 tokens, 0.05 USD/day;
+  - A2: up to 5 filings + 3 news (7 days) + the daily move;
+  - A3: claim-level validation, confidence derived in code;
+  - A4: compliance check, stored answers, no disclaimer, budget gate for live calls only.
+- 2026-12-01 (yours):
+  - confidence thresholds 0.781 / 0.684 (eval extremes, so most answers are MEDIUM);
+  - `ask(question, ticker?)`;
+  - any compliance violation refuses the whole answer;
+  - the `research-answer` recording run moved to slice 9.
+- 2026-12-01 (mine, in the ADR update, please check):
+  - budget and replay-miss stops are exceptions (429 / 422), not deferrals;
+  - no chat model gives 503;
+  - amounts in the move sentence lose their padding zeros.
+
+**AI concepts introduced / explained**
+- Grounded generation with claim-level citations: the model writes claims with source ids and verbatim quotes, and code
+  checks each one, so a made-up citation, quote or number cannot reach the RM.
+- Validation versus re-asking: structurally invalid output is re-asked once, while a claim that fails validation is
+  dropped, never re-asked (a re-ask would invite the model to make up a better-looking claim).
+- Derived confidence rather than self-reported confidence: models are poorly calibrated, so confidence comes from
+  measured signals (the share of claims kept and the top retrieval similarity). The answerable and unanswerable
+  similarity ranges overlap, which is why most answers land on MEDIUM.
+- Refusing in code before the model (forecast and advice questions) costs nothing and cannot be talked around by the
+  prompt.
+- Replay keys depend on the exact prompt data: any source change (a new daily close) means a new key, so recordings
+  only replay against a pinned snapshot.
+
+**Domain questions added** (also in PLANNING)
+- 2026-12-01: refused answers keep their rejected claims only in the generation log. Store them?
+- 2026-12-01: answer replays need byte-identical sources, but the daily move changes daily. Pin it in the demo?
+- 2026-12-01: news is screened twice (classification and answer). Reuse the stored result?
+
+**Open questions / blockers**
+- None blocking. The demo cannot replay research answers until the slice 9 recordings exist.
+- Test note: the test profile's 2 s Anthropic timeout made one IT flaky on a cold JVM. `ResearchAnswerFacadeIT` now
+  uses 10 s. Other LLM ITs share the 2 s; watch them.
+- Build note: on this machine run `.\mvnw.cmd` from PowerShell with the TLS environment set. Git Bash `./mvnw` cannot
+  download Maven, and a `| tail` pipe hides that failure.
+
+**Next session**
+- M2 slice 8: SSE streaming. Start with ST1 (progress events plus one validated final answer, vs streaming tokens
+  before validation).
+
+**Proposed commit message**
+> feat(research): cited answer to "why is X down?" with claim validation, compliance gate and audit storage
+
+---
+
 ## Session 22 — 2026-11-29 — M2 slice 6: deterministic query rewriting adopted, reranking deferred
 
 **Phase:** M2 / slice 6, on branch `feat/m2-research`

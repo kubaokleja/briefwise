@@ -181,7 +181,7 @@ ArchUnit rules (checked on every build): domain purity, no access to another con
 | `portfolio` | Synthetic clients, portfolios, positions, weights | `getPortfolio`, `listPortfolios`, `getHoldings`, `getDailyMove` (weighted, via `market`) |
 | `market` | Instruments, price history, returns | `getPriceHistory`, `getDailyMove` |
 | `news` | News pipeline and classification | `ingest`, `publishPending`, `processIngested`, `classifyPending`, `consumerLag`, `getNewsFeed`, `getRelevantNews`, `summarizeForPortfolio`, `summarizePortfolios`, `getLatestSummary` |
-| `research` | RAG over filings | `ask` (M2 slice 9), `searchFilings`, `ingestFiling`, `ingestFilings`, `ingestHeld`, `recordQueryEmbeddings`, `evaluateRetrieval` |
+| `research` | RAG over filings | `ask`, `getAnswer` (ADR 0038), `searchFilings`, `ingestFiling`, `ingestFilings`, `ingestHeld`, `recordQueryEmbeddings`, `evaluateRetrieval` |
 | `risk` | Forecasts and alerts | `getForecast`, `getAlerts`, `evaluateAlerts` |
 | `brief` | Brief and client commentary | `generateBrief`, `approve`, `reject`, `edit` |
 | `compliance` | Text and input validation | `checkText`, `disclaimer`, `screenUntrustedContent` |
@@ -228,7 +228,16 @@ public record ScreenedSection(UUID id, FilingSection section, Screening screenin
 public record FilingChunk(UUID id, UUID sectionId, int ordinal, String text, int tokenCount,
                           Embedding embedding) {}   // ADR 0027, 0030; research_chunks adds filing, ticker, form,
                                                     // filed_at, chunker_version, embedding_model
-public record ResearchAnswer(String answer, List<Citation> citations, Confidence confidence) {}
+public record ResearchSource(String id, SourceType type, String sourceRef, String label, String text,
+                             Optional<Double> similarity) {}   // ADR 0038: id M1 (move), N1..N3 (news), F1..F5 (filings)
+public record Claim(String text, List<String> sourceIds, String quote) {}   // kept by AnswerValidator
+public record DroppedClaim(ClaimDraft claim, Reason reason, String detail) {}   // UNKNOWN_SOURCE, QUOTE_NOT_FOUND, ...
+public record ResearchAnswer(UUID id, String question, List<Ticker> tickers, Status status, List<Claim> claims,
+                             List<DroppedClaim> dropped, List<ResearchSource> sources,
+                             Optional<Confidence> confidence, Optional<String> refusalRule, boolean fallback,
+                             Optional<Generation> generation, Instant createdAt) {}
+                             // Status ANSWERED | NO_ANSWER | REFUSED; Confidence derived in code (ADR 0038);
+                             // stored in research_answers (V21)
 
 // risk
 public record RiskForecast(Ticker ticker, LocalDate asOf, int horizonDays,
@@ -333,6 +342,24 @@ RM question
   → answer generated ONLY from the supplied passages
   → validation: every claim has a Citation; no source → "I don't know"
 ```
+
+As built (M2 slice 7, [ADR 0038](decisions/0038-research-cited-answer.md)), `ResearchFacade.ask`:
+
+1. Question gate (`ComplianceFacade.checkQuestion`): a forecast or advice question is `REFUSED` before any LLM call.
+2. Sources:
+   - the top 5 filing passages of the search above;
+   - when exactly one company is known (the RM's ticker, or the one the rewriter found), up to 3 classified news items
+     of the last 7 days (screened again; a suspected item is left out) and the latest daily move (`MARKET_DATA`).
+   - Each source gets a citable id (`M1`, `N1..`, `F1..`). No sources → "I don't know" without a call.
+3. One Haiku 5.5 call (effort `low`, `maxTokens` 2048, feature `research-answer`) with native structured output:
+   `claims[]`, each with source ids and a verbatim quote. One re-ask on invalid structure, then a flagged fallback.
+4. `AnswerValidator` (pure, no model) drops a claim with an unknown id, a quote not found in its sources, or a number
+   not in its sources. Nothing left → `NO_ANSWER`.
+5. `ComplianceFacade.checkText` on the kept claims: a violation refuses the whole answer. No client disclaimer: the
+   text is internal to the RM and marked AI-generated.
+6. Confidence from the share of claims kept and the top filing similarity (thresholds from the retrieval eval).
+7. Every outcome is stored in `research_answers` for audit and reload (`GET /api/research/answers/{id}`). A used-up
+   budget (429), a replay miss (422) or no chat model (503) stores nothing.
 
 Filing ingest (ETL, chunking, embeddings) is an on-demand operation run locally with Ollama embeddings. It is not part of the daily pipeline. The vectors are committed as a snapshot (`data/embeddings/`), from which Neon, the demo and the CI eval are loaded without a model ([ADR 0029](decisions/0029-embeddings-without-ollama.md)).
 
@@ -616,6 +643,7 @@ Prices checked 2026-10-16; re-check before relying on them.
 |---|---|---|
 | News classification (Haiku 5.5: $0.10 / $0.50 per MTok) | ~150 items/day after the gate, ~1.2k input + 200 output tokens, 22 weekdays | < 1 USD |
 | Daily portfolio summary (Haiku 5.5) | ≤ 1 call per portfolio per run past the gate, ~1k input + 200 output tokens, 3 portfolios (ADR 0017) | < 0.1 USD |
+| Research answers (Haiku 5.5, effort low) | ~4k input + 1k output incl. thinking per question, ~0.001 USD each; feature `research-answer` capped at 0.05 USD/day; forecast questions and questions without sources make no call ([ADR 0038](decisions/0038-research-cited-answer.md)) | < 0.1 USD |
 | Briefs (Sonnet 5.5: $2 / $10 per MTok) | ~10k input + 2k output per brief, 5 portfolios, ~10 runs/month on demand | ~2 USD |
 | Evals | Classification eval 258 calls per run on Haiku 5.5, one Message Batch (half price); feature `news-classification-eval`, 0.50 USD/day, worst-case pre-flight estimate ([ADR 0018](decisions/0018-classification-eval.md)) | ~0.02 USD per run (< 0.5) |
 | Embeddings | Ollama locally | 0 |

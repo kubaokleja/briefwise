@@ -154,6 +154,16 @@ briefwise:
       mode: vector           # vector | keyword | hybrid, when a caller names none; the retrieval eval gates this one
       candidates: 50         # per side before reciprocal rank fusion (hybrid); at least the max topK (20)
       rrf-k: 60              # RRF score = sum of 1 / (k + rank); 60 = the common default, no tuning
+    answer:                  # cited answer, one LLM call per question past the gates (ADR 0038)
+      feature: research-answer
+      max-tokens: 2048       # adaptive thinking + up to 6 claims of JSON
+      effort: low            # Anthropic only; Haiku 5.5 takes no temperature
+      max-attempts: 2        # first call + one re-ask after structurally invalid output
+      max-claims: 6
+      news-window: 7d        # news about the asked company published this long before now (at most 3 items)
+      confidence:            # top filing similarity; eval 2026-11-29: answerable min 0.684, unanswerable max 0.781
+        high-similarity: 0.781   # HIGH needs >= 80% claims kept and a passage above every unanswerable top-1
+        low-similarity: 0.684    # LOW below every answerable top-1 (or < 50% kept); MEDIUM in between (overlap)
     rewrite:                 # ADR 0037: deterministic query rewriting (aliases -> tickers, period -> filing dates)
       enabled: true          # adopted 2026-11-29 (ADR 0037); the retrieval eval measures both and gates this one
       aliases:               # whole words, case-insensitive; symbols of 3+ letters also match in upper case
@@ -243,6 +253,7 @@ briefwise:
       news-classification-eval: 0.50   # DESIGN 13: < 0.5 USD per run; 258 items on Haiku 5.5 at batch price ~0.02
       research-embedding: 0.01         # cost 0 locally; the gate is there for a hosted model later (ADR 0028)
       research-query: 0.01             # query embeddings, cost 0 locally (ADR 0028)
+      research-answer: 0.05            # ~0.001 per answer on Haiku 5.5 (ADR 0038); replayed calls are not gated
   cors:
     allowed-origins:
       - http://localhost:5173

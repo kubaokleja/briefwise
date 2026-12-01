@@ -6,6 +6,7 @@ import com.briefwise.compliance.domain.model.ScreeningResult;
 import com.briefwise.compliance.domain.port.ContentScreening;
 import com.briefwise.compliance.domain.port.TextCheck;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +51,16 @@ public class ComplianceFacade {
                 .toList());
     }
 
+    /**
+     * Gate on an RM's research question (ADR 0038): a question asking for a forecast ("will it recover?") or advice
+     * ("should I sell?") must be refused without an LLM call. Deterministic patterns; paraphrases can pass.
+     */
+    public QuestionCheckView checkQuestion(String question) {
+        return textCheck.checkQuestion(question)
+                .map(r -> new QuestionCheckView(false, Optional.of(r.rule().name()), Optional.of(r.offendingText())))
+                .orElseGet(() -> new QuestionCheckView(true, Optional.empty(), Optional.empty()));
+    }
+
     /** The fixed disclaimer, appended in code to every AI text shown to an RM. */
     public String disclaimer() {
         return textCheck.disclaimer();
@@ -72,6 +83,9 @@ public class ComplianceFacade {
 
     /** {@code rule} is a {@code RuleId} name, e.g. {@code NO_RECOMMENDATION}. */
     public record ViolationView(String rule, String offendingText, String explanation) {}
+
+    /** {@code rule} ({@code NO_FORECAST}, {@code NO_RECOMMENDATION}) and the matched phrase, when not allowed. */
+    public record QuestionCheckView(boolean allowed, Optional<String> rule, Optional<String> offendingText) {}
 
     public record ComplianceResultView(boolean passed, List<ViolationView> violations) {}
 }

@@ -110,6 +110,19 @@ class FilingSearchServiceTest {
     }
 
     @Test
+    void find_reports_the_company_the_rewriter_found_even_after_a_fallback() {
+        SearchQuery question = SearchQuery.of("How did JPMorgan do last quarter?", 2);
+        when(embedder.embed(question.text())).thenReturn(VECTOR);
+        when(chunks.nearest(any(), eq(VECTOR), eq(MODEL), eq(VectorScan.ANN), eq(2))).thenReturn(List.of());
+
+        FilingSearchService.Found found = service(true).find(question, SearchMode.VECTOR);
+
+        assertThat(found.hits()).isEmpty();
+        assertThat(found.tickers()).containsExactly(new Ticker("JPM"));   // news and the move still have a company
+        assertThat(service.find(question, SearchMode.VECTOR).tickers()).isEmpty();   // rewriting off
+    }
+
+    @Test
     void a_narrowed_query_without_hits_falls_back_to_the_callers_query() {
         SearchQuery question = SearchQuery.of("How did JPMorgan do last quarter?", 2);
         when(embedder.embed(question.text())).thenReturn(VECTOR);

@@ -306,6 +306,61 @@
         "tags" : [ "portfolio-news-controller" ]
       }
     },
+    "/api/research/answers" : {
+      "post" : {
+        "operationId" : "askQuestion",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResearchAnswerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-answer-controller" ]
+      }
+    },
+    "/api/research/answers/{id}" : {
+      "get" : {
+        "operationId" : "getAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResearchAnswerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-answer-controller" ]
+      }
+    },
     "/api/research/search" : {
       "get" : {
         "operationId" : "search",
@@ -390,6 +445,17 @@
   },
   "components" : {
     "schemas" : {
+      "AskBody" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "ticker" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "CitationResponse" : {
         "type" : "object",
         "properties" : {
@@ -403,6 +469,23 @@
             "type" : "string"
           },
           "type" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ClaimResponse" : {
+        "type" : "object",
+        "properties" : {
+          "quote" : {
+            "type" : "string"
+          },
+          "sourceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "text" : {
             "type" : "string"
           }
         }
@@ -427,6 +510,29 @@
             "type" : "number"
           },
           "ticker" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DroppedClaimResponse" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "quote" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "sourceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "text" : {
             "type" : "string"
           }
         }
@@ -698,6 +804,71 @@
           }
         }
       },
+      "ResearchAnswerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "aiGenerated" : {
+            "type" : "boolean"
+          },
+          "claims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimResponse"
+            }
+          },
+          "confidence" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dropped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DroppedClaimResponse"
+            }
+          },
+          "fallback" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "promptVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "refusalRule" : {
+            "type" : [ "string", "null" ]
+          },
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SourceResponse"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "tickers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "SearchHitResponse" : {
         "type" : "object",
         "properties" : {
@@ -737,6 +908,30 @@
             "type" : "string"
           },
           "ticker" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SourceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "similarity" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "sourceRef" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "type" : {
             "type" : "string"
           }
         }

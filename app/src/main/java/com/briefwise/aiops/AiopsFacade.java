@@ -55,6 +55,16 @@ public class AiopsFacade {
     }
 
     /**
+     * True when this call will be answered from a recording: the {@code replay} provider is on and has an entry for
+     * the request. Such a call costs nothing, so an adapter may skip the budget gate for it (ADR 0038).
+     *
+     * @throws IllegalArgumentException if a key part is blank
+     */
+    public boolean willReplay(ReplayRequest request) {
+        return replays.policy().enabled() && replays.find(request.key()).isPresent();
+    }
+
+    /**
      * Adds the replay advisor and this call's key to a {@code ChatClient} request:
      * {@code chatClient.prompt()...advisors(aiops.replay(request))}. With {@code briefwise.llm.provider=replay} the
      * advisor answers from a recording or, on a miss, throws
