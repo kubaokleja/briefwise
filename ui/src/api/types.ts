@@ -21,6 +21,16 @@ export type NewsSummary = Schemas['SummaryResponse'];
 export type SummaryPoint = Schemas['PointResponse'];
 export type Citation = Schemas['CitationResponse'];
 
+export type AskBody = Schemas['AskBody'];
+export type ResearchAnswer = Schemas['ResearchAnswerResponse'];
+export type ResearchClaim = Schemas['ClaimResponse'];
+export type ResearchSource = Schemas['SourceResponse'];
+export type DroppedClaim = Schemas['DroppedClaimResponse'];
+export type StreamStarted = Schemas['StreamStarted'];
+export type StreamStep = Schemas['StreamStep'];
+export type StreamError = Schemas['StreamError'];
+export type AnswerStep = StreamStep['step'];
+
 export type JobRun = Schemas['JobRunView'];
 export type JobStep = Schemas['JobStepView'];
 

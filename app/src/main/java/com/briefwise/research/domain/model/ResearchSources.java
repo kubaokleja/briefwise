@@ -63,7 +63,7 @@ public final class ResearchSources {
 
     private static ResearchSource numbered(SourceType type, int n, SourceContent c) {
         return new ResearchSource(String.valueOf(ResearchSource.prefix(type)) + n, type, c.sourceRef(), c.label(),
-                c.text(), c.similarity());
+                c.text(), c.similarity(), c.url());
     }
 
     public List<ResearchSource> all() {

@@ -628,24 +628,30 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - [x] DESIGN 10 (answer metrics and floors), 13.7 (cost row), 14 (workflow row) updated
 
 ### Slice 9b — End-to-end RAG eval, live
-- [ ] First live run (ask first, about 0.25 USD); `baseline.json` for answers; README section "RAG: vector vs hybrid
-  vs reranked"
+- [x] First live run (2026-12-12, local, throwaway pgvector loaded like CI; 0.147 USD): `NO_BASELINE`, all gated
+  floors met; `baseline.json` from it
+- [ ] README section "RAG: vector vs keyword vs hybrid" (no reranker was built) + the answer eval results
 - [ ] Judge calibration: you label 30–50 claims from the blind sheet; agreement and kappa reported. If kappa >= 0.6
   the judge floors gate; otherwise revise the judge prompt (new version) and repeat
-- [ ] Optional experiment (V1): a finance or hosted embedding model vs the chosen one on recall@5 (only if free or
-  within budget; ask first)
+- Optional experiment (V1) skipped 2026-12-12 (your call); stays on the backlog
 - [ ] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once
 
 ### Slice 10 — UI: Research
-- [ ] SSE parser over `fetch` + `ReadableStream` (ADR 0007, POST, `X-Correlation-ID`) + Vitest (split chunks,
-  multi-line data, `error` event, abort)
-- [ ] Research screen: question box, ticker filter, step progress, Stop (abort), answer with `AiMarker`, numbered
-  citations; states: loading, empty, error (correlation ID), "I don't know", confidence, 429 budget, suspected
-  injection excluded
-- [ ] Citation side panel: filing / news / market source with the cited quote highlighted in the passage (text only,
-  no HTML; `safeHref` for EDGAR links)
-- [ ] Entry points: "Why is X down?" from a Portfolio position and a News item (prefilled question)
-- [ ] Vitest for citation mapping + highlight (pure); `ui-verify` green
+- [x] Sources carry a nullable `url` (filing: EDGAR document from `research_filings.source_url` via `SearchHit`; news:
+  article URL; move: null), stored in the answer's `sources` JSON (older answers read without it), never in the
+  prompt; `SourceResponse.url`; OpenAPI + generated types; `JdbcChunkSearchIT`, `ResearchAnswerRepositoryAdapterIT`
+- [x] SSE parser over `fetch` + `ReadableStream` (ADR 0007, POST, `X-Correlation-ID`) + Vitest (split chunks,
+  multi-line data, `error` event, abort): `lib/sse.ts`, `apiStream`, `useResearchStream`
+- [x] Research screen: question box, ticker filter, step progress, Stop (abort), answer with `AiMarker`, numbered
+  citations; states: loading, empty, error (correlation ID), "I don't know", refused (rule), confidence, 429 budget,
+  stream ended early, stopped
+- [x] Citation side panel: filing / news / market source with the cited quote highlighted in the passage (text only,
+  no HTML; `safeHref` for EDGAR and article links)
+- [x] Entry points: "Why is X down today?" / "What moved X today?" from a Portfolio position and a News item
+  (prefilled question and ticker, not submitted)
+- [x] Vitest for citation mapping + highlight (pure); `ui-verify` green
+- Moved to M5: the "suspected injection excluded" state needs the answer to record withheld sources first (decided
+  2026-12-12)
 
 ## Backlog (one line each)
 
@@ -676,7 +682,8 @@ every screen has loading, empty and error states. Contingency cut order (nothing
 - [ ] **M5 (F6)** Red-team, guardrails, MODEL_CARD / AI_RISK_ASSESSMENT / SECURITY
   - [ ] MODEL_CARD + README: eval labels drafted by Claude, maintainer as stand-in domain expert, label bias
     ([DESIGN 10](DESIGN.md#10-evaluation-strategy) "Domain expert in the loop")
-  - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth)
+  - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth).
+    For research answers (moved from M2 slice 10): first record how many sources screening withheld and return it
 - [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video
   - [ ] `research-answer` replay recordings for the demo (moved from M2 by ADR 0040): a fixed set of demo questions
     recorded against the demo data with a pinned clock -> `evals/replay/research-answer.jsonl`

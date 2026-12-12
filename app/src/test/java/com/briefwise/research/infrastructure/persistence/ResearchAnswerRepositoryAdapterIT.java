@@ -47,7 +47,7 @@ class ResearchAnswerRepositoryAdapterIT extends AbstractIntegrationTest {
                         "AAPL closed at 189.50 on 2026-11-27, down 4.48 (2.31%).", Optional.empty()),
                 new ResearchSource("F1", SourceType.FILING, UUID.randomUUID().toString(),
                         "AAPL 10-K 2026-10-31, Item 1A \"Risk Factors\"", "Products are made \"mainly\" in Asia.",
-                        Optional.of(0.7134)));
+                        Optional.of(0.7134), Optional.of("https://www.sec.gov/Archives/edgar/data/320193/a.htm")));
         return new ResearchAnswer(UUID.randomUUID(), "Why is Apple down?",
                 List.of(new Ticker("AAPL"), new Ticker("MSFT")), Status.ANSWERED,
                 List.of(new Claim("Apple fell 2.31%.", List.of("M1"), "down 4.48 (2.31%)")),

@@ -61,15 +61,73 @@ async function request<T>(method: 'GET' | 'POST', path: string, signal: AbortSig
   const loggedId = response.headers.get(CORRELATION_HEADER) ?? correlationId;
 
   if (!response.ok) {
-    const problem = await readProblem(response);
-    throw new ApiError(
-      response.status,
-      problem?.title ?? (response.statusText || 'Request failed'),
-      problem?.detail,
-      loggedId,
-    );
+    throw await problemError(response, loggedId);
   }
   return (await response.json()) as T;
+}
+
+/**
+ * POSTs a JSON body and reads the answer as Server-Sent Events (ADR 0007, 0039): `onChunk` gets the decoded text as it
+ * arrives, for an SSE parser. Errors found before the stream starts (400, 429, 503) are plain problem responses and
+ * throw an ApiError, like any other call; aborting via `signal` rejects with the AbortError.
+ *
+ * @returns the correlation ID the server logged, for errors reported inside the stream
+ */
+export async function apiStream(
+  path: string,
+  body: unknown,
+  onChunk: (text: string) => void,
+  signal: AbortSignal,
+): Promise<string> {
+  const correlationId = crypto.randomUUID();
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST',
+      headers: {
+        Accept: 'text/event-stream',
+        'Content-Type': 'application/json',
+        [CORRELATION_HEADER]: correlationId,
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+    throw new ApiError(0, 'Server not reachable', 'Is the app running?', correlationId);
+  }
+  const loggedId = response.headers.get(CORRELATION_HEADER) ?? correlationId;
+  if (!response.ok) {
+    throw await problemError(response, loggedId);
+  }
+  if (!response.body) {
+    throw new ApiError(response.status, 'Empty response', 'The server sent no event stream.', loggedId);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder(); // UTF-8; `stream: true` keeps a character split across chunks intact
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      const rest = decoder.decode();
+      if (rest) {
+        onChunk(rest);
+      }
+      return loggedId;
+    }
+    onChunk(decoder.decode(value, { stream: true }));
+  }
+}
+
+async function problemError(response: Response, correlationId: string): Promise<ApiError> {
+  const problem = await readProblem(response);
+  return new ApiError(
+    response.status,
+    problem?.title ?? (response.statusText || 'Request failed'),
+    problem?.detail,
+    correlationId,
+  );
 }
 
 async function readProblem(response: Response): Promise<ProblemDetail | undefined> {

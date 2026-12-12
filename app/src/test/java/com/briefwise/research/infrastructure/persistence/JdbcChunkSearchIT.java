@@ -87,6 +87,7 @@ class JdbcChunkSearchIT extends AbstractIntegrationTest {
         assertThat(top.filedAt()).isEqualTo(LocalDate.parse("2026-11-03"));
         assertThat(top.itemId()).isEqualTo("1A");
         assertThat(top.sectionTitle()).isEqualTo("Risk Factors");
+        assertThat(top.sourceUrl()).contains("https://www.sec.gov/x");
         assertThat(hits).extracting(SearchHit::rank).containsExactly(1, 2, 3);
         assertThat(hits).extracting(SearchHit::similarity).isSortedAccordingTo((a, b) -> Double.compare(b, a));
         assertThat(top.similarity()).isBetween(0.0, 1.0);

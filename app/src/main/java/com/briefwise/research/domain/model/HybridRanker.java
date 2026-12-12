@@ -43,7 +43,7 @@ public final class HybridRanker {
         for (Fused f : ordered.subList(0, Math.min(topK, ordered.size()))) {
             SearchHit h = f.hit;
             result.add(new SearchHit(h.chunkId(), h.ticker(), h.accessionNo(), h.form(), h.filedAt(), h.itemId(),
-                    h.sectionTitle(), h.ordinal(), h.text(), h.similarity(), result.size() + 1));
+                    h.sectionTitle(), h.ordinal(), h.text(), h.similarity(), result.size() + 1, h.sourceUrl()));
         }
         return List.copyOf(result);
     }

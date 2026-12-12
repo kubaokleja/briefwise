@@ -34,6 +34,68 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 26 — 2026-12-12 — M2 slice 9b (first live run) and slice 10: Research UI
+
+**Phase:** M2 / slice 9b (in progress) and slice 10, on branch `feat/m2-research`
+**Goal:** Run the answer eval live for the first time; while the batches ran, build the Research screen.
+
+**Done**
+- Slice 9b, first live answer eval (approved, V1 skipped):
+  - local throwaway pgvector container loaded like CI (110 filings, 2,295 chunks), profiles `job,eval`;
+  - the first attempt failed with a 401 (old key, nothing billed), the second on a transient DNS failure before
+    submit (nothing billed), the third ran;
+  - result `NO_BASELINE`, gated floors met: "I don't know" 7/7, answered (anchor retrieved) 25/25, compliance
+    refusals 0; judge (not calibrated, reported only): SUPPORTED 84/96 (0.875, below the 0.90 floor it will have),
+    PARTIAL 12, UNSUPPORTED 0; validator kept 96/101 claims (4 ungrounded numbers, 1 quote not found);
+    answered overall 29/38 (the 9 misses are retrieval misses: anchor not in the top 5);
+  - cost 0.147 USD (answers 0.012, judge 0.135), below the 0.25 estimate;
+  - `evals/results/research-answer/baseline.json` from this run; the blind sheet `latest-claims.csv` (96 claims) is
+    ready for labelling.
+- Slice 10, Research UI:
+  - Backend: sources carry a nullable `url` (EDGAR document via `SearchHit.sourceUrl`, news article; null for the
+    move), stored in the `sources` JSON, never in the prompt; `SourceResponse.url`, OpenAPI, generated types.
+  - `lib/sse.ts` (WHATWG event-stream rules), `apiStream` (POST, `X-Correlation-ID`, problem responses before the
+    stream), `useResearchStream` (started / step / answer / error, Stop = abort, "ended early").
+  - `lib/research.ts`: citation numbering, the quote highlight matched like `Grounding.normaliseQuote` with a map
+    back to the original text, entry-point questions.
+  - `ResearchPage` (`/research`, nav entry): question + ticker, progress, answer with AI marker, confidence, removed
+    claims, sources; citation side panel with the highlighted quote and an http(s)-only link; states for "I don't
+    know", refused, 429, in-stream error, stopped.
+  - Entry points on Portfolio positions and News items (prefilled, not submitted).
+  - Tests: `sse.test.ts` (5), `research.test.ts` (6), `ResearchPage.test.tsx` (8), Portfolio/News link assertions;
+    `JdbcChunkSearchIT`, `ResearchAnswerRepositoryAdapterIT` (url).
+- DESIGN 7.3 (source url) and 15 (Research screen) updated.
+
+**Decisions** (link ADRs)
+- Source links: add `url` to the API rather than drop the links (your call; no ADR, an API field).
+- "Suspected injection excluded" state moved to M5: the answer must record withheld sources first (your call).
+- Entry points prefill the question but never submit it: asking costs a model call, so it stays the RM's click.
+- The answer eval runs locally against a throwaway database, not the dev one, so the corpus matches CI (filings only).
+
+**AI concepts introduced / explained**
+- **SSE over fetch:** `EventSource` cannot POST a body or set headers, so the stream is read with `ReadableStream`
+  and parsed by hand; events can arrive split anywhere, even inside a CRLF.
+- **Reading a judge before calibration:** 12 PARTIAL verdicts and no UNSUPPORTED is a hint, not a fact, until your
+  labels show the judge agrees with you (kappa).
+
+**Domain questions added** (also in PLANNING)
+- None.
+
+**Open questions / blockers**
+- Slice 9b is not finished: your labels for 30–50 claims (`evals/results/research-answer/latest-claims.csv`, column
+  `label`: SUPPORTED / PARTIAL / UNSUPPORTED), then the calibration run, the README section and the `rag-retrieval`
+  skill.
+- If calibration shows the judge is right about the PARTIAL claims, SUPPORTED (0.875) misses its 0.90 floor once
+  gated: the answer prompt, not the floor, would need to change (floors change only by ADR).
+
+**Next session**
+- Finish 9b with your labels: calibration, README section, `rag-retrieval` skill. Then M2 wrap-up (merge to master).
+
+**Proposed commit message**
+> feat(research): research screen with streamed progress, cited answer and highlighted sources; first answer eval baseline
+
+---
+
 ## Session 25 — 2026-12-12 — M2 slice 9a: end-to-end answer eval, offline
 
 **Phase:** M2 / slice 9a, on branch `feat/m2-research`

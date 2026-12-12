@@ -5,6 +5,7 @@ import { NavLink } from 'react-router';
 const NAV = [
   { label: 'Dashboard', to: '/', end: true },
   { label: 'News', to: '/news', end: false },
+  { label: 'Research', to: '/research', end: false },
   { label: 'Status', to: '/status', end: false },
 ];
 

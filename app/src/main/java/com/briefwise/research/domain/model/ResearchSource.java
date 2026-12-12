@@ -14,9 +14,11 @@ import java.util.regex.Pattern;
  * @param sourceRef  the stored object: news item id, chunk id, or {@code TICKER:date} for the move
  * @param label      where the source is, for the RM ("AAPL 10-K 2026-10-31, Item 7"), the citation locator
  * @param similarity the retrieval similarity of a filing passage; empty for news and the move
+ * @param url        the filing document on EDGAR or the news article, for the RM only (never in the prompt); empty
+ *                   for the move and for answers stored before it existed
  */
 public record ResearchSource(String id, SourceType type, String sourceRef, String label, String text,
-                             Optional<Double> similarity) {
+                             Optional<Double> similarity, Optional<String> url) {
 
     private static final Pattern ID = Pattern.compile("[MNF][1-9][0-9]?");
 
@@ -27,12 +29,19 @@ public record ResearchSource(String id, SourceType type, String sourceRef, Strin
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(similarity, "similarity");
+        Objects.requireNonNull(url, "url");
         if (!ID.matcher(id).matches() || prefix(type) != id.charAt(0)) {
             throw new IllegalArgumentException("Source id " + id + " does not fit type " + type);
         }
         if (text.isBlank()) {
             throw new IllegalArgumentException("Source " + id + " has no text");
         }
+    }
+
+    /** A source without a link (tests). */
+    public ResearchSource(String id, SourceType type, String sourceRef, String label, String text,
+                          Optional<Double> similarity) {
+        this(id, type, sourceRef, label, text, similarity, Optional.empty());
     }
 
     /** The id letter of a source type. */

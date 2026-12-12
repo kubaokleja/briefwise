@@ -81,13 +81,17 @@ class ResearchAnswerController {
         }
     }
 
-    /** {@code id} as cited ({@code M1}, {@code N1}, {@code F1}); {@code similarity} only for filing passages. */
+    /**
+     * {@code id} as cited ({@code M1}, {@code N1}, {@code F1}); {@code similarity} only for filing passages; {@code url}
+     * the EDGAR document or news article (untrusted: render only http(s)), null for the move.
+     */
     record SourceResponse(String id, String type, String sourceRef, String label, String text,
-                          @Schema(types = {"number", "null"}) Double similarity) {
+                          @Schema(types = {"number", "null"}) Double similarity,
+                          @Schema(types = {"string", "null"}) String url) {
 
         static SourceResponse from(AnswerSourceView v) {
             return new SourceResponse(v.id(), v.type(), v.sourceRef(), v.label(), v.text(),
-                    v.similarity().orElse(null));
+                    v.similarity().orElse(null), v.url().orElse(null));
         }
     }
 
