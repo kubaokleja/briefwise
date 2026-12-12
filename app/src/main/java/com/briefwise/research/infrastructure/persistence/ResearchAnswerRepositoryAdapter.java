@@ -37,7 +37,9 @@ class ResearchAnswerRepositoryAdapter implements ResearchAnswerRepository {
 
     record StoredDropped(StoredClaim claim, String reason, String detail) {}
 
-    record StoredSource(String id, String type, String sourceRef, String label, String text, Double similarity) {}
+    /** {@code url} is null in answers stored before it existed. */
+    record StoredSource(String id, String type, String sourceRef, String label, String text, Double similarity,
+                        String url) {}
 
     private static final TypeReference<List<StoredClaim>> CLAIMS = new TypeReference<>() {};
     private static final TypeReference<List<StoredDropped>> DROPPED = new TypeReference<>() {};
@@ -60,7 +62,7 @@ class ResearchAnswerRepositoryAdapter implements ResearchAnswerRepository {
                 .map(d -> new StoredDropped(stored(d.claim()), d.reason().name(), d.detail())).toList());
         String sources = json.writeValueAsString(a.sources().stream()
                 .map(s -> new StoredSource(s.id(), s.type().name(), s.sourceRef(), s.label(), s.text(),
-                        s.similarity().orElse(null)))
+                        s.similarity().orElse(null), s.url().orElse(null)))
                 .toList());
         try {
             jdbc.update(con -> {
@@ -110,7 +112,7 @@ class ResearchAnswerRepositoryAdapter implements ResearchAnswerRepository {
                 .toList();
         List<ResearchSource> sources = json.readValue(rs.getString("sources"), SOURCES).stream()
                 .map(s -> new ResearchSource(s.id(), SourceType.valueOf(s.type()), s.sourceRef(), s.label(), s.text(),
-                        Optional.ofNullable(s.similarity())))
+                        Optional.ofNullable(s.similarity()), Optional.ofNullable(s.url())))
                 .toList();
         String promptVersion = rs.getString("prompt_version");
         Optional<UUID> generationId = Optional.ofNullable(rs.getObject("generation_id", UUID.class));

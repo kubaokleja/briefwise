@@ -371,6 +371,8 @@ Streaming (M2 slice 8, [ADR 0039](decisions/0039-research-answer-sse-streaming.m
 - **Only validated text is sent:** no model tokens are streamed.
 - **Disconnect or the 90 s timeout:** the answer still finishes and is stored; reload it by the `started` id.
 - **Threading:** the work runs on a virtual thread that carries the request's correlation ID.
+- **Sources carry a `url`** (EDGAR document of a filing passage, news article; null for the move) for the RM's
+  citation link only: it never reaches the prompt, so prompt versions and replay keys are unaffected.
 
 Filing ingest (ETL, chunking, embeddings) is an on-demand operation run locally with Ollama embeddings. It is not part of the daily pipeline. The vectors are committed as a snapshot (`data/embeddings/`), from which Neon, the demo and the CI eval are loaded without a model ([ADR 0029](decisions/0029-embeddings-without-ollama.md)).
 
@@ -717,7 +719,7 @@ profile, auth and testing are in [ADR 0007](decisions/0007-ui-delivery-strategy.
 | **Dashboard** | Portfolio tiles (daily performance, alert count, relevant news count), list of briefs awaiting approval, last pipeline run status |
 | **Portfolio** | Positions with a change heatmap, forecast vs realised volatility (chart), alerts |
 | **News** | Feed with classification (sentiment, relevance, event type); LLM rationale expandable under the headline |
-| **Research** | Streaming Q&A chat; clickable citations with the filing passage highlighted |
+| **Research** | Question + optional ticker; progress steps over SSE (`fetch` + `ReadableStream`, POST, Stop aborts); the cited answer with the AI marker, confidence and removed claims; numbered citations open a side panel with the passage and the quote highlighted (matched like the validator, text only) and an http(s)-only source link. Prefilled from "Why is X down today?" on a Portfolio position or a News item; asking stays the RM's click (M2 slice 10) |
 | **Brief** | Draft editor, list of compliance violations, Approve / Reject buttons, change history |
 | **Admin** | "Run now" buttons per job, token usage vs budget, cost summary |
 | **Evals** (optional) | Latest suite results vs the previous prompt version |

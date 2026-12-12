@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError, apiPost } from '../api/client';
 import type { JobRun, NewsFeedItem, Portfolio } from '../api/types';
 import { useApi } from '../api/useApi';
@@ -7,6 +7,7 @@ import { AiMarker } from '../components/AiMarker';
 import { Empty, ErrorPanel, Loading } from '../components/States';
 import { formatDateTime } from '../lib/format';
 import { safeHref } from '../lib/links';
+import { researchHref, whyQuestion } from '../lib/research';
 import { eventTypeLabel, relevanceLabel, sentimentDisplay, unclassifiedReasonText } from '../lib/news';
 
 const FEED_LIMIT = 50;
@@ -81,6 +82,16 @@ function PortfolioFilter({ value, onChange }: { value: string; onChange: (portfo
   );
 }
 
+/** "Why is X down today?" for a negative item, "What moved X today?" otherwise; prefilled, not asked. */
+function NewsResearchLink({ ticker, sentiment }: { ticker: string; sentiment: NewsFeedItem['sentiment'] }) {
+  const question = whyQuestion(ticker, sentiment === 'NEGATIVE' ? -1 : 0);
+  return (
+    <Link to={researchHref(question, ticker)} className="text-accent hover:underline">
+      {question}
+    </Link>
+  );
+}
+
 export function NewsItemCard({ item }: { item: NewsFeedItem }) {
   const href = safeHref(item.url);
   return (
@@ -101,6 +112,8 @@ export function NewsItemCard({ item }: { item: NewsFeedItem }) {
           <>
             {' · '}
             <span className="font-mono">{item.tickers.join(', ')}</span>
+            {' · '}
+            <NewsResearchLink ticker={item.tickers[0] ?? ''} sentiment={item.sentiment} />
           </>
         )}
       </p>

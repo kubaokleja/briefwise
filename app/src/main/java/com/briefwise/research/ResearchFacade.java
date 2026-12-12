@@ -254,7 +254,7 @@ public class ResearchFacade {
         return new ResearchAnswerView(a.id(), a.question(), a.tickers(), a.status().name(), a.text(),
                 a.aiGenerated(), a.claims().stream().map(c -> new ClaimView(c.text(), c.sourceIds(), c.quote())).toList(),
                 a.sources().stream().map(s -> new AnswerSourceView(s.id(), s.type().name(), s.sourceRef(), s.label(),
-                        s.text(), s.similarity())).toList(),
+                        s.text(), s.similarity(), s.url())).toList(),
                 a.confidence().map(Enum::name), a.refusalRule(), a.fallback(),
                 a.dropped().stream().map(d -> new DroppedClaimView(d.claim().text(), d.claim().sourceIds(),
                         d.claim().quote(), d.reason().name(), d.detail())).toList(),
@@ -329,10 +329,11 @@ public class ResearchFacade {
     /**
      * A source of the answer: {@code id} as cited ({@code M1}, {@code N1..}, {@code F1..}), {@code type}
      * ({@code MARKET_DATA}, {@code NEWS}, {@code FILING}), {@code sourceRef} (news id, chunk id, {@code TICKER:date}),
-     * a {@code label} for the RM, the exact {@code text} the model saw and, for filings, the retrieval similarity.
+     * a {@code label} for the RM, the exact {@code text} the model saw, for filings the retrieval similarity, and a
+     * {@code url} (EDGAR document or news article; empty for the move and older answers).
      */
     public record AnswerSourceView(String id, String type, String sourceRef, String label, String text,
-                                   Optional<Double> similarity) {}
+                                   Optional<Double> similarity, Optional<String> url) {}
 
     /** {@code reason}: {@code UNKNOWN_SOURCE}, {@code QUOTE_NOT_FOUND}, {@code UNGROUNDED_NUMBER}, ... */
     public record DroppedClaimView(String text, List<String> sourceIds, String quote, String reason, String detail) {}

@@ -14,7 +14,7 @@ import java.util.UUID;
  * evidence.
  */
 public record NewsPassage(UUID id, Ticker ticker, String headline, String summary, String source,
-                          Instant publishedAt) {
+                          Instant publishedAt, Optional<String> url) {
 
     public NewsPassage {
         Objects.requireNonNull(id, "id");
@@ -23,6 +23,12 @@ public record NewsPassage(UUID id, Ticker ticker, String headline, String summar
         summary = summary == null ? "" : summary;
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(publishedAt, "publishedAt");
+        Objects.requireNonNull(url, "url");
+    }
+
+    /** A passage without an article link (tests). */
+    public NewsPassage(UUID id, Ticker ticker, String headline, String summary, String source, Instant publishedAt) {
+        this(id, ticker, headline, summary, source, publishedAt, Optional.empty());
     }
 
     /** What the model sees and the validator checks: headline, then the summary if there is one. */
@@ -34,6 +40,6 @@ public record NewsPassage(UUID id, Ticker ticker, String headline, String summar
     public SourceContent toSource() {
         LocalDate day = LocalDate.ofInstant(publishedAt, ZoneOffset.UTC);
         return new SourceContent(id.toString(), source + " " + day + ": " + headline.strip(), text(),
-                Optional.empty());
+                Optional.empty(), url);
     }
 }

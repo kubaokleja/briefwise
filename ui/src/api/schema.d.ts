@@ -414,6 +414,7 @@ export interface components {
             sourceRef: string;
             text: string;
             type: string;
+            url: string | null;
         };
         StreamError: {
             correlationId: string;

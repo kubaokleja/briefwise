@@ -12,6 +12,7 @@ import java.sql.Date;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -49,7 +50,7 @@ class JdbcChunkSearch implements ChunkSearch {
 
     private static final String HIT_COLUMNS = """
             h.id, h.ticker, f.accession_no, h.form, h.filed_at, s.item_id, s.title, h.ordinal, h.text,
-            1 - h.distance AS similarity""";
+            1 - h.distance AS similarity, f.source_url""";
     private static final String JOIN_PROVENANCE = """
             JOIN research_filing_sections s ON s.id = h.section_id
             JOIN research_filings f ON f.id = h.filing_id""";
@@ -141,7 +142,8 @@ class JdbcChunkSearch implements ChunkSearch {
                 new AccessionNo(rs.getString("accession_no")),
                 FilingType.fromForm(rs.getString("form")).orElseThrow(),
                 rs.getDate("filed_at").toLocalDate(), rs.getString("item_id"), rs.getString("title"),
-                rs.getInt("ordinal"), rs.getString("text"), rs.getDouble("similarity"), rank.incrementAndGet());
+                rs.getInt("ordinal"), rs.getString("text"), rs.getDouble("similarity"), rank.incrementAndGet(),
+                Optional.ofNullable(rs.getString("source_url")));
     }
 
     private static String placeholders(int n) {

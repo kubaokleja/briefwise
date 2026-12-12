@@ -169,6 +169,7 @@ class AnswerAssembly {
     private static SourceContent filingSource(SearchHit hit) {
         String label = hit.ticker().symbol() + " " + hit.form().form() + " " + hit.filedAt() + ", " + hit.itemId()
                 + " " + hit.sectionTitle();
-        return new SourceContent(hit.chunkId().toString(), label, hit.text(), Optional.of(hit.similarity()));
+        return new SourceContent(hit.chunkId().toString(), label, hit.text(), Optional.of(hit.similarity()),
+                hit.sourceUrl());
     }
 }

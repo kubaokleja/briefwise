@@ -971,6 +971,9 @@
           },
           "type" : {
             "type" : "string"
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
           }
         }
       },

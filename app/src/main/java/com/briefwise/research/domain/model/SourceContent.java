@@ -11,13 +11,20 @@ import java.util.Optional;
  * A source before it is numbered: what {@link ResearchSources#of} turns into a {@link ResearchSource}. See there for
  * the fields.
  */
-public record SourceContent(String sourceRef, String label, String text, Optional<Double> similarity) {
+public record SourceContent(String sourceRef, String label, String text, Optional<Double> similarity,
+                            Optional<String> url) {
 
     public SourceContent {
         Objects.requireNonNull(sourceRef, "sourceRef");
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(similarity, "similarity");
+        Objects.requireNonNull(url, "url");
+    }
+
+    /** A source without a link (the daily move, tests). */
+    public SourceContent(String sourceRef, String label, String text, Optional<Double> similarity) {
+        this(sourceRef, label, text, similarity, Optional.empty());
     }
 
     /**

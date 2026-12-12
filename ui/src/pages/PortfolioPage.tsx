@@ -6,6 +6,7 @@ import { Percent } from '../components/Num';
 import { Empty, ErrorPanel, Loading } from '../components/States';
 import { formatDate, formatDateTime } from '../lib/format';
 import { safeHref } from '../lib/links';
+import { researchHref, whyQuestion } from '../lib/research';
 
 /** Portfolio v0 (M1): positions with today's move and the daily AI news summary. Volatility and alerts come in M3. */
 export function PortfolioPage() {
@@ -88,6 +89,9 @@ function DailyMoveTable({ move }: { move: PortfolioDailyMove }) {
             <th className="py-2 text-right font-medium">Daily change</th>
             <th className="py-2 text-right font-medium">Contribution</th>
             <th className="py-2 text-right font-medium">Close date</th>
+            <th className="py-2 text-right font-medium">
+              <span className="sr-only">Research</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -104,12 +108,20 @@ function DailyMoveTable({ move }: { move: PortfolioDailyMove }) {
                 <Percent points={p.contribution} change />
               </td>
               <td className="py-2 text-right text-muted">{formatDate(p.date)}</td>
+              <td className="py-2 text-right">
+                <Link
+                  to={researchHref(whyQuestion(p.ticker, p.changePercent), p.ticker)}
+                  className="text-xs text-accent hover:underline"
+                >
+                  {whyQuestion(p.ticker, p.changePercent)}
+                </Link>
+              </td>
             </tr>
           ))}
           {move.unpriced.map((ticker) => (
             <tr key={ticker} className="border-b border-line/60 last:border-0">
               <td className="py-2 font-mono">{ticker}</td>
-              <td className="py-2 text-right text-muted" colSpan={4}>
+              <td className="py-2 text-right text-muted" colSpan={5}>
                 No price
               </td>
             </tr>

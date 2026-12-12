@@ -74,6 +74,11 @@ describe('PortfolioPage', () => {
     expect(await within(section).findByText(/covers/)).toHaveTextContent('15.00%');
     expect(within(section).getByRole('row', { name: /AAPL/ })).toHaveTextContent('+2.50%');
     expect(within(section).getByRole('row', { name: /SPY/ })).toHaveTextContent('No price');
+    // a rising position: the neutral question, prefilled on the Research screen
+    expect(within(section).getByRole('link', { name: 'What moved AAPL today?' })).toHaveAttribute(
+      'href',
+      '/research?q=What+moved+AAPL+today%3F&ticker=AAPL',
+    );
   });
 
   it('shows the AI summary with its marker, numbered sources and the disclaimer', async () => {

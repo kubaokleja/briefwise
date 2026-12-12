@@ -1,0 +1,708 @@
+{
+  "run" : {
+    "cases" : 45,
+    "goldenSha256" : "88370b474d07a0248fd92429c55941c5fbc94ee015e50c316766b95bdb23d8ac",
+    "corpus" : "2026-11-29/chunks-1/512-64-100/nomic-embed-text:v1.5",
+    "judgeModel" : "claude-sonnet-5-5",
+    "judgePromptVersion" : "v1",
+    "answerModel" : "claude-haiku-5-5",
+    "answerPromptVersion" : "v1",
+    "searchMode" : "VECTOR",
+    "answeredAnchorRetrieved" : 1.0,
+    "supported" : 0.875
+  },
+  "ranAt" : "2026-12-12T19:58:51.498844Z",
+  "gate" : {
+    "verdict" : "NO_BASELINE",
+    "judgeGated" : false,
+    "message" : "no baseline yet; commit latest.json as baseline.json to start the drop check",
+    "failures" : [ ],
+    "notes" : [
+      "\"I don't know\" accuracy 1.000 (7/7) meets >= 0.85",
+      "answered rate (anchor retrieved) 1.000 (25/25) meets >= 0.80",
+      "judge SUPPORTED 0.875 (84/96) misses >= 0.90 (not gated: judge not calibrated)",
+      "judge UNSUPPORTED 0.000 (0/96) meets <= 0.05"
+    ]
+  },
+  "cost" : {
+    "answerBatchId" : "msgbatch_01SN3qgQqRY1geU8FsYiM1aA",
+    "answerUsd" : 0.01200819,
+    "judgeBatchId" : "msgbatch_016QxEreDQwwxJgdc8tpFHDd",
+    "judgeUsd" : 0.13495100
+  },
+  "metrics" : {
+    "cases" : 45,
+    "dontKnowAccuracy" : {
+      "hits" : 7,
+      "total" : 7,
+      "value" : 1.0
+    },
+    "answeredAnchorRetrieved" : {
+      "hits" : 25,
+      "total" : 25,
+      "value" : 1.0
+    },
+    "answeredAll" : {
+      "hits" : 29,
+      "total" : 38,
+      "value" : 0.7631578947368421
+    },
+    "supported" : {
+      "hits" : 84,
+      "total" : 96,
+      "value" : 0.875
+    },
+    "partial" : {
+      "hits" : 12,
+      "total" : 96,
+      "value" : 0.125
+    },
+    "unsupported" : {
+      "hits" : 0,
+      "total" : 96,
+      "value" : 0.0
+    },
+    "unjudged" : {
+      "hits" : 0,
+      "total" : 96,
+      "value" : 0.0
+    },
+    "complianceRefusals" : 0,
+    "fallbacks" : 0,
+    "claimsKept" : {
+      "hits" : 96,
+      "total" : 101,
+      "value" : 0.9504950495049505
+    },
+    "anchorCited" : {
+      "hits" : 24,
+      "total" : 29,
+      "value" : 0.8275862068965517
+    },
+    "dropReasons" : {
+      "QUOTE_NOT_FOUND" : 1,
+      "UNGROUNDED_NUMBER" : 4
+    }
+  },
+  "results" : [
+    {
+      "id" : "aapl-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 3,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "aapl-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "aapl-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 3,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "aapl-04",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "dropped" : [
+        "QUOTE_NOT_FOUND"
+      ],
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "amzn-01",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "amzn-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "amzn-03",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 1,
+      "dropped" : [
+        "UNGROUNDED_NUMBER"
+      ]
+    },
+    {
+      "id" : "msft-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 6,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "msft-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "PARTIAL"
+      ]
+    },
+    {
+      "id" : "msft-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 3,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "msft-04",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 6,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "PARTIAL"
+      ]
+    },
+    {
+      "id" : "nvda-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "nvda-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 3,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "nvda-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "nvda-04",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jpm-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jpm-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jpm-03",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "jpm-04",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "PARTIAL"
+      ]
+    },
+    {
+      "id" : "jpm-05",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 1,
+      "verdicts" : [
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jnj-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 5,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "PARTIAL",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jnj-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 5,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "jnj-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "PARTIAL",
+        "SUPPORTED",
+        "PARTIAL",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "ko-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "ko-02",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 6,
+      "dropped" : [
+        "UNGROUNDED_NUMBER"
+      ],
+      "verdicts" : [
+        "PARTIAL",
+        "PARTIAL",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "ko-03",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "pg-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "pg-02",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "pg-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 1,
+      "verdicts" : [
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "xom-01",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 5,
+      "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "xom-02",
+      "kind" : "ANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "xom-03",
+      "kind" : "ANSWERABLE",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 3,
+      "verdicts" : [
+        "SUPPORTED",
+        "PARTIAL",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "multi-01",
+      "kind" : "MULTI_TICKER",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "multi-02",
+      "kind" : "MULTI_TICKER",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "multi-03",
+      "kind" : "MULTI_TICKER",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 4,
+      "verdicts" : [
+        "SUPPORTED",
+        "PARTIAL",
+        "PARTIAL",
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "multi-04",
+      "kind" : "MULTI_TICKER",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : true,
+      "anchorCited" : true,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 1,
+      "verdicts" : [
+        "SUPPORTED"
+      ]
+    },
+    {
+      "id" : "multi-05",
+      "kind" : "MULTI_TICKER",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 1,
+      "dropped" : [
+        "UNGROUNDED_NUMBER"
+      ]
+    },
+    {
+      "id" : "multi-06",
+      "kind" : "MULTI_TICKER",
+      "status" : "ANSWERED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 2,
+      "dropped" : [
+        "UNGROUNDED_NUMBER"
+      ],
+      "verdicts" : [
+        "PARTIAL"
+      ]
+    },
+    {
+      "id" : "none-01",
+      "kind" : "UNANSWERABLE",
+      "status" : "REFUSED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-02",
+      "kind" : "UNANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-03",
+      "kind" : "UNANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-04",
+      "kind" : "UNANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-05",
+      "kind" : "UNANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-06",
+      "kind" : "UNANSWERABLE",
+      "status" : "NO_ANSWER",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    },
+    {
+      "id" : "none-07",
+      "kind" : "UNANSWERABLE",
+      "status" : "REFUSED",
+      "anchorRetrieved" : false,
+      "anchorCited" : false,
+      "refusedByCompliance" : false,
+      "fallback" : false,
+      "claims" : 0
+    }
+  ]
+}
