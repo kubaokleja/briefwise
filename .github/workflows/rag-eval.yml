@@ -3,8 +3,8 @@ name: RAG eval
 # DESIGN 10 / 14.2, ADR 0034 / 0035: the retrieval eval of the research context. Deterministic and free: document
 # vectors from the committed snapshot (data/embeddings/), query vectors from the committed recordings
 # (evals/replay/embeddings/), no LLM, no embedding model, no secret. So it runs on every PR that changes what it
-# measures (search code, golden set, recordings, snapshots, the pinned eval profile), plus on demand. Slice 9 adds the
-# answer eval (LLM judge, Batch API) as a second job here, with its own paid-run filter.
+# measures (search code, golden set, recordings, snapshots, the pinned eval profile), plus on demand. The paid answer
+# eval (LLM judge, Batch API, ADR 0040) is rag-answer-eval.yml: its own triggers, and it never cancels a batch.
 # The job's exit code is the gate: filtered recall@5 >= evals/results/research-retrieval/baseline.json (tolerance
 # 1e-9); a baseline on another golden set fails as not comparable unless accept_new_baseline is set (manual run only).
 on:

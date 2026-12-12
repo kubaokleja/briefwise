@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
  * {@code filing-ingest}: SEC filings of the held companies (ADR 0025, 0026); admin endpoint and runner only.
  * {@code record-query-embeddings}: query vectors of the RAG golden set with the live model (ADR 0029); local only.
  * {@code research-retrieval-eval}: the retrieval eval and its gate (ADR 0035); {@code rag-eval.yml} or "run now".
- * Both share the lock group {@code research-eval}: the eval reads the recordings the other job writes.
+ * {@code research-answer-eval}: the end-to-end answer eval and its gate (ADR 0040), paid (Batch API); never scheduled.
+ * All three share the lock group {@code research-eval}: the evals read the recordings the other job writes.
  */
 public enum JobName {
     NEWS_INGEST("news-ingest", "news-pipeline"),
@@ -19,7 +20,8 @@ public enum JobName {
     NEWS_CLASSIFICATION_EVAL("news-classification-eval", "news-classification-eval"),
     FILING_INGEST("filing-ingest", "filing-ingest"),
     RECORD_QUERY_EMBEDDINGS("record-query-embeddings", "research-eval"),
-    RESEARCH_RETRIEVAL_EVAL("research-retrieval-eval", "research-eval");
+    RESEARCH_RETRIEVAL_EVAL("research-retrieval-eval", "research-eval"),
+    RESEARCH_ANSWER_EVAL("research-answer-eval", "research-eval");
 
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{0,63}");
 

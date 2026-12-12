@@ -1,16 +1,10 @@
 package com.briefwise.news.infrastructure.ai;
 
-import com.anthropic.client.AnthropicClient;
-import com.anthropic.core.http.StreamResponse;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.TextBlockParam;
-import com.anthropic.models.messages.Usage;
 import com.anthropic.models.messages.batches.BatchCreateParams;
-import com.anthropic.models.messages.batches.MessageBatch;
-import com.anthropic.models.messages.batches.MessageBatchIndividualResponse;
 import com.anthropic.models.messages.batches.MessageBatchResult;
 import com.briefwise.aiops.AiopsFacade;
 import com.briefwise.aiops.AiopsFacade.BudgetView;
@@ -26,6 +20,7 @@ import com.briefwise.news.domain.port.BatchClassifier;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import com.briefwise.shared.domain.model.PricingTier;
 import com.briefwise.shared.domain.model.TokenCount;
+import com.briefwise.shared.infrastructure.ai.AnthropicBatchRunner;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,7 +37,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.MapperFeature;
@@ -68,7 +62,7 @@ class AnthropicBatchClassifier implements BatchClassifier {
     /** Conservative characters per token for the pre-flight estimate (English averages about 4). */
     private static final int CHARS_PER_TOKEN = 3;
 
-    private final AnthropicClient client;
+    private final AnthropicBatchRunner batches;
     private final String model;
     private final AiopsFacade aiops;
     private final NewsClassificationPrompt prompt;
@@ -77,10 +71,10 @@ class AnthropicBatchClassifier implements BatchClassifier {
     private final BeanOutputConverter<ClassificationAnswer> converter;
     private final OutputConfig outputConfig;
 
-    AnthropicBatchClassifier(@Qualifier("newsEvalAnthropicClient") AnthropicClient client, ChatModel chatModel,
+    AnthropicBatchClassifier(AnthropicBatchRunner batches, ChatModel chatModel,
                              AiopsFacade aiops, NewsClassificationPrompt prompt,
                              NewsClassificationProperties classification, EvalBatchProperties properties) {
-        this.client = client;
+        this.batches = batches;
         this.model = chatModel.getOptions().getModel();
         this.aiops = aiops;
         this.prompt = prompt;
@@ -109,16 +103,14 @@ class AnthropicBatchClassifier implements BatchClassifier {
             return new BatchOutcome.Refused(overBudget.get());
         }
 
-        BatchCreateParams.Builder params = BatchCreateParams.builder();
-        cases.forEach(c -> params.addRequest(request(c, data.get(c.id()))));
-        MessageBatch batch = client.messages().batches().create(params.build());
-        log.info("Submitted eval batch {} ({} requests, model {}, prompt {})", batch.id(), cases.size(), model,
+        String batchId = batches.submit(cases.stream().map(c -> request(c, data.get(c.id()))).toList());
+        log.info("Submitted eval batch {} ({} requests, model {}, prompt {})", batchId, cases.size(), model,
                 prompt.version());
 
-        if (awaitEnd(batch.id(), properties.maxWait()).isEmpty()) {
-            return cancelled(batch.id(), cases, data);
+        if (!batches.awaitEnd(batchId, properties.maxWait())) {
+            return cancelled(batchId, cases, data);
         }
-        return collect(batch.id(), cases, data);
+        return collect(batchId, cases, data);
     }
 
     /**
@@ -127,15 +119,12 @@ class AnthropicBatchClassifier implements BatchClassifier {
      * incomplete: a partial golden set is not scored.
      */
     private BatchOutcome cancelled(String batchId, List<GoldenCase> cases, Map<UUID, String> data) {
-        try {
-            client.messages().batches().cancel(batchId);
-        } catch (RuntimeException e) {
-            log.error("Could not cancel eval batch {}; cancel it in the Console: {}", batchId, e.toString());
+        if (!batches.cancel(batchId)) {
             return new BatchOutcome.Incomplete(batchId, "not ended after " + properties.maxWait()
                     + " and the cancel failed; cancel it in the Console and fetch the results with this batch id");
         }
         log.warn("Eval batch {} cancelled after {}", batchId, properties.maxWait());
-        if (awaitEnd(batchId, properties.cancelWait()).isEmpty()) {
+        if (!batches.awaitEnd(batchId, properties.cancelWait())) {
             return new BatchOutcome.Incomplete(batchId, "cancelled after " + properties.maxWait()
                     + " but not ended after " + properties.cancelWait()
                     + "; billed results are not recorded, fetch them with this batch id");
@@ -188,45 +177,19 @@ class AnthropicBatchClassifier implements BatchClassifier {
                 .build();
     }
 
-    private Optional<MessageBatch> awaitEnd(String batchId, Duration maxWait) {
-        Instant deadline = Instant.now().plus(maxWait);
-        try {
-            MessageBatch current = client.messages().batches().retrieve(batchId);
-            while (!current.processingStatus().equals(MessageBatch.ProcessingStatus.ENDED)) {
-                if (!Instant.now().isBefore(deadline)) {
-                    log.warn("Eval batch {} still {} after {}", batchId, current.processingStatus().asString(),
-                            maxWait);
-                    return Optional.empty();
-                }
-                Thread.sleep(properties.pollInterval());
-                current = client.messages().batches().retrieve(batchId);
-            }
-            return Optional.of(current);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return Optional.empty();
-        }
-    }
-
     private BatchOutcome.Completed collect(String batchId, List<GoldenCase> cases, Map<UUID, String> data) {
         Map<UUID, GoldenCase> byId = cases.stream().collect(Collectors.toMap(GoldenCase::id, Function.identity()));
         List<EvalPrediction> predictions = new ArrayList<>();
-        BigDecimal cost = BigDecimal.ZERO;
-        try (StreamResponse<MessageBatchIndividualResponse> results =
-                     client.messages().batches().resultsStreaming(batchId)) {
-            for (MessageBatchIndividualResponse response : (Iterable<MessageBatchIndividualResponse>)
-                    results.stream()::iterator) {
-                Optional<GoldenCase> golden = caseOf(response.customId(), byId);
-                if (golden.isEmpty()) {
-                    log.warn("Eval batch {} returned unknown custom id {}", batchId, response.customId());
-                    continue;
-                }
-                EvalPrediction prediction = predictionOf(golden.get(), data.get(golden.get().id()),
-                        response.result());
-                predictions.add(prediction);
-                cost = cost.add(aiops.costOf(model, prediction.tokens(), PricingTier.BATCH));
+        batches.forEachResult(batchId, response -> {
+            Optional<GoldenCase> golden = caseOf(response.customId(), byId);
+            if (golden.isEmpty()) {
+                log.warn("Eval batch {} returned unknown custom id {}", batchId, response.customId());
+                return;
             }
-        }
+            predictions.add(predictionOf(golden.get(), data.get(golden.get().id()), response.result()));
+        });
+        BigDecimal cost = predictions.stream().map(p -> aiops.costOf(model, p.tokens(), PricingTier.BATCH))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         log.info("Eval batch {} ended: {} results, {} USD", batchId, predictions.size(), cost);
         return new BatchOutcome.Completed(batchId, model, prompt.version(), predictions, cost);
     }
@@ -247,9 +210,8 @@ class AnthropicBatchClassifier implements BatchClassifier {
             return EvalPrediction.invalid(golden.id(), new TokenCount(0, 0));
         }
         Message message = result.asSucceeded().message();
-        TokenCount tokens = tokensOf(message.usage());
-        String text = message.content().stream().flatMap(block -> block.text().stream())
-                .map(TextBlock::text).collect(Collectors.joining());
+        TokenCount tokens = AnthropicBatchRunner.tokensOf(message.usage());
+        String text = AnthropicBatchRunner.text(message);
         record(golden, data, Optional.of(message.model().asString()), Optional.of(text), tokens);
         try {
             NewsClassification parsed = converter.convert(text).toClassification(asNewsItem(golden),
@@ -277,12 +239,6 @@ class AnthropicBatchClassifier implements BatchClassifier {
             log.error("Could not record the eval call for case {} ({} tokens); the call stays unlogged", golden.id(),
                     tokens, e);
         }
-    }
-
-    private static TokenCount tokensOf(Usage usage) {
-        return new TokenCount(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()),
-                Math.toIntExact(usage.cacheCreationInputTokens().orElse(0L)),
-                Math.toIntExact(usage.cacheReadInputTokens().orElse(0L)));
     }
 
     /** The prompt renders a {@link NewsItem}; only tickers, source, headline and summary reach the data block. */

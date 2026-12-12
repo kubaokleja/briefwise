@@ -3,6 +3,7 @@ package com.briefwise.jobs.infrastructure.research;
 import com.briefwise.jobs.domain.model.EvalResult;
 import com.briefwise.jobs.domain.port.FilingPipeline;
 import com.briefwise.research.ResearchFacade;
+import com.briefwise.research.ResearchFacade.AnswerEvalView;
 import com.briefwise.research.ResearchFacade.FailedFilingView;
 import com.briefwise.research.ResearchFacade.FilingIngestSummaryView;
 import com.briefwise.research.ResearchFacade.QueryRecordingView;
@@ -11,6 +12,7 @@ import com.briefwise.shared.domain.model.Ticker;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -75,6 +77,28 @@ class FacadeFilingPipeline implements FilingPipeline {
         figures.put("filteredAnnRecallAt5", r.filteredAnnRecallAt5());
         figures.put("filteredMisses", r.filteredMisses());
         return new EvalResult(r.passed(), r.message(), figures);
+    }
+
+    @Override
+    public EvalResult evaluateAnswers() {
+        AnswerEvalView r = research.evaluateAnswers();
+        Map<String, Object> figures = new LinkedHashMap<>();
+        figures.put("verdict", r.verdict());
+        figures.put("answerModel", r.answerModel());
+        figures.put("judgeModel", r.judgeModel());
+        figures.put("judgeGated", r.judgeGated());
+        figures.put("cases", r.cases());
+        figures.put("dontKnowAccuracy", rate(r.dontKnowAccuracy()));
+        figures.put("answeredAnchorRetrieved", rate(r.answeredAnchorRetrieved()));
+        figures.put("supported", rate(r.supported()));
+        figures.put("unsupported", rate(r.unsupported()));
+        figures.put("costUsd", r.costUsd());
+        return new EvalResult(r.passed(), r.message(), figures);
+    }
+
+    /** A measured rate, or {@code "n/a"} when there was nothing to measure. */
+    private static Object rate(OptionalDouble value) {
+        return value.isPresent() ? (Object) value.getAsDouble() : "n/a";
     }
 
     /** {@code TICKER accession: reason}, or {@code TICKER listing: reason} when the listing itself failed. */

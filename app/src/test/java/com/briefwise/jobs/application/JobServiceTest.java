@@ -371,6 +371,26 @@ class JobServiceTest {
         verifyNoInteractions(news);
     }
 
+    @Test
+    void the_answer_eval_step_fails_unless_its_gate_passed_and_a_refused_batch_fails_it() {
+        when(filings.evaluateAnswers())
+                .thenReturn(new EvalResult(true, "no baseline yet", Map.of("verdict", "NO_BASELINE")))
+                .thenReturn(new EvalResult(false, "1 floor missed", Map.of("verdict", "FAILED")))
+                .thenThrow(new IllegalStateException("answer batch was refused: daily budget used up"));
+
+        JobRun passed = service.run(JobName.RESEARCH_ANSWER_EVAL, JobTrigger.RUNNER);
+        JobRun failed = service.run(JobName.RESEARCH_ANSWER_EVAL, JobTrigger.RUNNER);
+        JobRun refused = service.run(JobName.RESEARCH_ANSWER_EVAL, JobTrigger.RUNNER);
+
+        assertThat(passed.status()).isEqualTo(JobStatus.SUCCEEDED);
+        assertThat(step(passed, "evaluate-answers").result()).containsEntry("verdict", "NO_BASELINE");
+        assertThat(failed.status()).isEqualTo(JobStatus.FAILED);
+        assertThat(refused.status()).isEqualTo(JobStatus.FAILED);
+        assertThat(step(refused, "evaluate-answers").message())
+                .hasValueSatisfying(m -> assertThat(m).contains("daily budget used up"));
+        verifyNoInteractions(news);
+    }
+
     /** One lock for every job: {@code taken} simulates another run holding it. */
     private static final class FakeLock implements JobLock {
 

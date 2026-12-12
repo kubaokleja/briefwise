@@ -17,11 +17,15 @@ briefwise:
     provider: replay
     replay:
       on-miss: fail
+    batch:
+      poll-interval: 10ms     # evals over WireMock: fast polling
   aiops:
     pricing:
       test-model: { input: 1.00, output: 2.00 }   # round numbers: 1M input tokens = 1 USD
+      test-judge: { input: 2.00, output: 4.00 }
     daily-budget-usd:
       it-feature: 0.01
+      research-answer-eval: 1.00
   research:
     filings:
       snapshot-dir: src/test/resources/research/snapshot   # synthetic AAPL 10-K + 8-K for ResearchFacadeIT
@@ -31,6 +35,12 @@ briefwise:
     eval:                     # retrieval eval on the test snapshot: 2-case fixture, reports under target/
       golden-path: src/test/resources/research/rag-golden-fixture.json
       results-dir: target/research-retrieval-eval
+      answer:
+        results-dir: target/research-answer-eval
+        batch:
+          judge-model: test-judge
+          max-wait: 2s
+          cancel-wait: 1s
   news:
     finnhub:                  # base-url points at WireMock (set by AbstractIntegrationTest)
       api-key: test-key
@@ -43,6 +53,5 @@ briefwise:
       golden-path: src/test/resources/eval/golden-fixture.csv
       results-dir: target/eval-results
       batch:
-        poll-interval: 10ms
         max-wait: 2s
         cancel-wait: 1s

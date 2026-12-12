@@ -85,6 +85,7 @@ class JobService implements Jobs {
             case FILING_INGEST -> List.of(ingestFilings());
             case RECORD_QUERY_EMBEDDINGS -> List.of(step("record-queries", filings::recordQueryEmbeddings));
             case RESEARCH_RETRIEVAL_EVAL -> List.of(evaluateRetrieval());
+            case RESEARCH_ANSWER_EVAL -> List.of(evaluateAnswers());
         };
         JobRun run = new JobRun(job, trigger, steps, startedAt, clock.instant());
         log.info("Job {} {} in {} ms: {}", job.id(), run.status(),
@@ -209,6 +210,20 @@ class JobService implements Jobs {
                     result.figures(), Optional.of(result.message()));
         } catch (RuntimeException e) {
             return failed("evaluate", e);
+        }
+    }
+
+    /**
+     * The answer eval (ADR 0040): only a passed gate succeeds; a missed floor, a regression, a run that is not
+     * comparable, or a refused or unfinished batch make the job runner exit 1.
+     */
+    private JobStep evaluateAnswers() {
+        try {
+            EvalResult result = filings.evaluateAnswers();
+            return new JobStep("evaluate-answers", result.passed() ? JobStatus.SUCCEEDED : JobStatus.FAILED,
+                    result.figures(), Optional.of(result.message()));
+        } catch (RuntimeException e) {
+            return failed("evaluate-answers", e);
         }
     }
 

@@ -29,4 +29,12 @@ public interface FilingPipeline {
      * @throws IllegalStateException if nothing is ingested, an anchor matches no chunk or a file is invalid
      */
     EvalResult evaluateRetrieval();
+
+    /**
+     * The answer eval (ADR 0040): passed only for {@code NO_BASELINE}, {@code PASSED} or {@code BASELINE_ACCEPTED}.
+     *
+     * @throws IllegalStateException if nothing is ingested, an anchor matches no chunk, or a batch was refused or
+     *                               did not complete
+     */
+    EvalResult evaluateAnswers();
 }
