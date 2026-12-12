@@ -18,7 +18,23 @@ public interface ResearchAnswers {
      * @throws com.briefwise.shared.domain.exception.ReplayMissException in replay mode, for an unrecorded input
      * @throws com.briefwise.shared.domain.exception.FeatureUnavailableException if no chat model is configured
      */
-    ResearchAnswer ask(String question, Optional<Ticker> ticker);
+    default ResearchAnswer ask(String question, Optional<Ticker> ticker) {
+        return ask(question, ticker, AnswerProgress.NONE);
+    }
+
+    /** As {@link #ask(String, Optional)}, reporting each step to {@code progress} (ADR 0039). */
+    ResearchAnswer ask(String question, Optional<Ticker> ticker, AnswerProgress progress);
+
+    /**
+     * The checks that can fail before any work (ADR 0039), so a stream only starts when an answer can be built: the
+     * question, then (unless the question gate refuses it, which needs no model) the query embedding and answer
+     * budgets and the chat model. A budget that runs out after this check still fails {@link #ask}.
+     *
+     * @throws IllegalArgumentException if the question is blank or longer than 1,000 characters
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if a budget is used up
+     * @throws com.briefwise.shared.domain.exception.FeatureUnavailableException if no chat model is configured
+     */
+    void checkCanAsk(String question);
 
     /** @throws com.briefwise.research.domain.model.ResearchAnswerNotFoundException if no answer has this id */
     ResearchAnswer get(UUID id);

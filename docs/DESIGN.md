@@ -181,7 +181,7 @@ ArchUnit rules (checked on every build): domain purity, no access to another con
 | `portfolio` | Synthetic clients, portfolios, positions, weights | `getPortfolio`, `listPortfolios`, `getHoldings`, `getDailyMove` (weighted, via `market`) |
 | `market` | Instruments, price history, returns | `getPriceHistory`, `getDailyMove` |
 | `news` | News pipeline and classification | `ingest`, `publishPending`, `processIngested`, `classifyPending`, `consumerLag`, `getNewsFeed`, `getRelevantNews`, `summarizeForPortfolio`, `summarizePortfolios`, `getLatestSummary` |
-| `research` | RAG over filings | `ask`, `getAnswer` (ADR 0038), `searchFilings`, `ingestFiling`, `ingestFilings`, `ingestHeld`, `recordQueryEmbeddings`, `evaluateRetrieval` |
+| `research` | RAG over filings | `ask`, `getAnswer` (ADR 0038), `ask` with progress + `checkCanAsk` (ADR 0039), `searchFilings`, `ingestFiling`, `ingestFilings`, `ingestHeld`, `recordQueryEmbeddings`, `evaluateRetrieval` |
 | `risk` | Forecasts and alerts | `getForecast`, `getAlerts`, `evaluateAlerts` |
 | `brief` | Brief and client commentary | `generateBrief`, `approve`, `reject`, `edit` |
 | `compliance` | Text and input validation | `checkText`, `disclaimer`, `screenUntrustedContent` |
@@ -360,6 +360,17 @@ As built (M2 slice 7, [ADR 0038](decisions/0038-research-cited-answer.md)), `Res
 6. Confidence from the share of claims kept and the top filing similarity (thresholds from the retrieval eval).
 7. Every outcome is stored in `research_answers` for audit and reload (`GET /api/research/answers/{id}`). A used-up
    budget (429), a replay miss (422) or no chat model (503) stores nothing.
+
+Streaming (M2 slice 8, [ADR 0039](decisions/0039-research-answer-sse-streaming.md)):
+`POST /api/research/answers/stream` (`text/event-stream`) runs the same steps.
+- **Before the stream:** `checkCanAsk` checks the question, then the `research-query` and `research-answer` budgets
+  and the chat model. A failure is a plain 400 / 429 / 503 response.
+- **Events:** `started` {id}, then one `step` per step reached (`RETRIEVING`, `SOURCES_FOUND` with source counts,
+  `ANSWERING`, `VALIDATING`, `COMPLIANCE`, each with `elapsedMs`), then exactly one terminal event: `answer` (the
+  stored answer) or `error` {status}.
+- **Only validated text is sent:** no model tokens are streamed.
+- **Disconnect or the 90 s timeout:** the answer still finishes and is stored; reload it by the `started` id.
+- **Threading:** the work runs on a virtual thread that carries the request's correlation ID.
 
 Filing ingest (ETL, chunking, embeddings) is an on-demand operation run locally with Ollama embeddings. It is not part of the daily pipeline. The vectors are committed as a snapshot (`data/embeddings/`), from which Neon, the demo and the CI eval are loaded without a model ([ADR 0029](decisions/0029-embeddings-without-ollama.md)).
 

@@ -571,16 +571,35 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   (research answer cost row) updated; ADR 0038 "as built" update
 
 ### Slice 8 — SSE streaming
-- [ ] Decide ST1: what streams. Progress events (`step`: rewriting, retrieving, n passages, answering, validating)
+- [x] Decide ST1: what streams. Progress events (`step`: rewriting, retrieving, n passages, answering, validating)
   + one final validated `answer` event, vs streaming answer tokens before validation (faster first token, but
   unvalidated text reaches the RM); event names and payloads (`step`, `answer`, `done`, `error` with correlation
   ID); `SseEmitter` (MVC) vs `Flux`; server timeout; client disconnect (cancel the LLM call or let it finish and
-  store); errors after the stream started (budget is checked before, so 429 stays a plain response) -> ADR
-- [ ] `POST /api/research/answers/stream` (`text/event-stream`), calls `ResearchFacade.ask` with a progress
+  store); errors after the stream started (budget is checked before, so 429 stays a plain response) -> ADR.
+  Decided 2026-12-12 ([ADR 0039](decisions/0039-research-answer-sse-streaming.md)):
+  - steps + one validated `answer`; events `started` {id}, `step`, then `answer` or `error`; no `done`;
+  - pre-check before the stream (400 / 429 / 503 stay plain); later failures are `error` events;
+  - a disconnect lets the answer finish and be stored;
+  - `SseEmitter` on a virtual thread, 90 s timeout.
+- [x] `POST /api/research/answers/stream` (`text/event-stream`), calls `ResearchFacade.ask` with a progress
   listener (port, no web types in `application/`); `X-Correlation-ID` echoed
-- [ ] Tests: `ResearchStreamControllerIT` (event order, final answer equals the stored one, error event, 429 before
+  - Ports: `AnswerProgress`, plus `ResearchAnswers.checkCanAsk`. `ResearchAnswerer.ensureAvailable` and
+    `QueryEmbedder.ensureAvailable` back the pre-check.
+  - Domain: `AnswerStep`. Facade: `ask(AskRequest, AskProgress)` and `checkCanAsk`.
+  - `ResearchStreamController` + `ResearchStreamProperties` (`briefwise.research.stream.timeout`).
+  - The MDC correlation ID is copied to the worker thread.
+- [x] Tests: `ResearchStreamControllerIT` (event order, final answer equals the stored one, error event, 429 before
   the stream); latency per step logged (DESIGN 12 target < 10 s)
-- [ ] `docs/api.http` stream request; OpenAPI note for the event payloads (schemas for the UI parser)
+  - `ResearchStreamControllerIT` (4): answered stream; refused (no steps); 429 / 400 before the stream; error event
+    429 when the budget runs out between the first attempt and the re-ask.
+  - `ResearchAnswerServiceTest` (+5); `AnswerStepTest`.
+  - Every step is logged with ms since the start: cold JVM over WireMock, about 3.5 s in total, 3.3 s of it the
+    model call.
+- [x] `docs/api.http` stream request; OpenAPI note for the event payloads (schemas for the UI parser): `oneOf`
+  `StreamStarted` / `StreamStep` / `ResearchAnswerResponse` / `StreamError` on `text/event-stream`; UI types
+  regenerated
+- [ ] Not covered by a test: the 90 s timeout (MockMvc does not run async timeouts) and a real client disconnect.
+  Check both by hand against `local` once the Research UI exists (slice 10).
 
 ### Slice 9 — End-to-end RAG eval
 - [ ] Decide RE3 answer metrics and gate: citation correctness and "I don't know" accuracy (deterministic, from the

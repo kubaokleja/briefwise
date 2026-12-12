@@ -200,4 +200,9 @@ class LlmResearchAnswerer implements ResearchAnswerer {
             return new Attempt(Optional.empty(), reason, model, response, tokens, latency, replayed);
         }
     }
+
+    @Override
+    public void ensureAvailable() {
+        aiops.ensureBudgetAvailable(properties.feature());
+    }
 }

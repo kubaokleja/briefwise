@@ -51,6 +51,11 @@ class FilingSearchService implements FilingSearch {
         return find(query, mode).hits();
     }
 
+    /** Pre-check of the query embedding budget (ADR 0039); every search mode embeds the query. */
+    void ensureAvailable() {
+        embedder.ensureAvailable();
+    }
+
     /** {@link #search}, plus the tickers: the research answer needs one company for its news and daily move. */
     Found find(SearchQuery query, SearchMode mode) {
         RewrittenQuery rewritten = retriever.policy().rewrite()

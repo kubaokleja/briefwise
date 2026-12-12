@@ -334,6 +334,44 @@
         "tags" : [ "research-answer-controller" ]
       }
     },
+    "/api/research/answers/stream" : {
+      "post" : {
+        "description" : "Events: `started` (StreamStarted), `step` (StreamStep), then exactly one of `answer` (ResearchAnswerResponse) or `error` (StreamError). Errors found before the stream starts are plain ProblemDetail responses: 400, 429, 503.",
+        "operationId" : "streamAnswer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/StreamStarted"
+                  }, {
+                    "$ref" : "#/components/schemas/StreamStep"
+                  }, {
+                    "$ref" : "#/components/schemas/ResearchAnswerResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/StreamError"
+                  } ]
+                }
+              }
+            },
+            "description" : "The event stream; each event's data is one of these"
+          }
+        },
+        "summary" : "Ask a research question; progress and the validated answer as Server-Sent Events",
+        "tags" : [ "research-stream-controller" ]
+      }
+    },
     "/api/research/answers/{id}" : {
       "get" : {
         "operationId" : "getAnswer",
@@ -933,6 +971,66 @@
           },
           "type" : {
             "type" : "string"
+          }
+        }
+      },
+      "StreamError" : {
+        "type" : "object",
+        "properties" : {
+          "correlationId" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "feature" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StreamStarted" : {
+        "type" : "object",
+        "properties" : {
+          "correlationId" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "StreamStep" : {
+        "type" : "object",
+        "properties" : {
+          "correlationId" : {
+            "type" : "string"
+          },
+          "elapsedMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "filings" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "move" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "news" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "step" : {
+            "type" : "string",
+            "enum" : [ "RETRIEVING", "SOURCES_FOUND", "ANSWERING", "VALIDATING", "COMPLIANCE" ]
           }
         }
       },

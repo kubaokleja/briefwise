@@ -64,4 +64,9 @@ class ReplayQueryEmbedder implements QueryEmbedder {
         }
         return recorded.vector();
     }
+
+    /** Replay calls no model, so there is no budget to check. */
+    @Override
+    public void ensureAvailable() {
+    }
 }
