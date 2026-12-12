@@ -1,6 +1,9 @@
 package com.briefwise.research;
 
 import com.briefwise.research.domain.model.AccessionNo;
+import com.briefwise.research.domain.model.AnswerEvalMetrics;
+import com.briefwise.research.domain.model.AnswerEvalReport;
+import com.briefwise.research.domain.model.AnswerEvalResult;
 import com.briefwise.research.domain.model.AnswerStep;
 import com.briefwise.research.domain.model.FailedFiling;
 import com.briefwise.research.domain.model.FilingIngestSummary;
@@ -15,6 +18,7 @@ import com.briefwise.research.domain.model.RetrievalReport;
 import com.briefwise.research.domain.model.RetrievalSummary;
 import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
+import com.briefwise.research.domain.port.AnswerEvals;
 import com.briefwise.research.domain.port.AnswerProgress;
 import com.briefwise.research.domain.port.FilingIngest;
 import com.briefwise.research.domain.port.FilingSearch;
@@ -22,12 +26,14 @@ import com.briefwise.research.domain.port.QueryRecording;
 import com.briefwise.research.domain.port.ResearchAnswers;
 import com.briefwise.research.domain.port.RetrievalEvals;
 import com.briefwise.shared.domain.model.Ticker;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,14 +51,16 @@ public class ResearchFacade {
     private final FilingSearch search;
     private final RetrievalEvals retrievalEvals;
     private final ResearchAnswers answers;
+    private final AnswerEvals answerEvals;
 
     ResearchFacade(FilingIngest ingest, QueryRecording queryRecording, FilingSearch search,
-                   RetrievalEvals retrievalEvals, ResearchAnswers answers) {
+                   RetrievalEvals retrievalEvals, ResearchAnswers answers, AnswerEvals answerEvals) {
         this.ingest = ingest;
         this.queryRecording = queryRecording;
         this.search = search;
         this.retrievalEvals = retrievalEvals;
         this.answers = answers;
+        this.answerEvals = answerEvals;
     }
 
     /**
@@ -110,6 +118,27 @@ public class ResearchFacade {
      */
     public ResearchAnswerView getAnswer(UUID id) {
         return view(answers.get(id));
+    }
+
+    /**
+     * The end-to-end answer eval (ADR 0040): every golden question answered in one Message Batch with the production
+     * prompt (first attempt), validated and compliance-checked as in production, every kept claim judged by a
+     * stronger model in a second batch; reported in {@code evals/results/research-answer/} and gated on the floors and
+     * the baseline. Paid: run only on demand or when the research prompts or the golden set change.
+     *
+     * @throws IllegalStateException if nothing is ingested, an anchor matches no chunk, or a batch was refused (budget,
+     *                               no Anthropic model) or did not complete
+     */
+    public AnswerEvalView evaluateAnswers() {
+        AnswerEvalResult result = answerEvals.evaluate();
+        AnswerEvalReport report = result.report();
+        AnswerEvalMetrics m = report.metrics();
+        String message = result.gate().failures().isEmpty() ? result.gate().message()
+                : result.gate().message() + "; " + String.join("; ", result.gate().failures());
+        return new AnswerEvalView(result.gate().verdict().name(), result.passed(), message,
+                report.run().answerModel(), report.run().judgeModel(), report.judgeGated(), m.cases(),
+                m.dontKnowAccuracy().value(), m.answeredAnchorRetrieved().value(), m.supported().value(),
+                m.unsupported().value(), report.costUsd());
     }
 
     /**
@@ -307,6 +336,17 @@ public class ResearchFacade {
 
     /** {@code reason}: {@code UNKNOWN_SOURCE}, {@code QUOTE_NOT_FOUND}, {@code UNGROUNDED_NUMBER}, ... */
     public record DroppedClaimView(String text, List<String> sourceIds, String quote, String reason, String detail) {}
+
+    /**
+     * An answer eval run (ADR 0040): the gate {@code verdict} ({@code NO_BASELINE}, {@code PASSED}, {@code FAILED},
+     * {@code REGRESSED}, {@code NOT_COMPARABLE}, {@code BASELINE_ACCEPTED}), whether it {@code passed}, the models,
+     * whether the judge floors gated ({@code judgeGated}: a calibrated judge), the headline rates (empty when nothing
+     * was measured) and the cost of both batches.
+     */
+    public record AnswerEvalView(String verdict, boolean passed, String message, String answerModel, String judgeModel,
+                                 boolean judgeGated, int cases, OptionalDouble dontKnowAccuracy,
+                                 OptionalDouble answeredAnchorRetrieved, OptionalDouble supported,
+                                 OptionalDouble unsupported, BigDecimal costUsd) {}
 
     /**
      * A retrieval eval run: the gate {@code verdict} ({@code NO_BASELINE}, {@code PASSED}, {@code REGRESSED},

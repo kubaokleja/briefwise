@@ -7,6 +7,7 @@ import com.briefwise.news.domain.model.Relevance;
 import com.briefwise.news.domain.model.Sentiment;
 import com.briefwise.news.domain.port.GoldenSet;
 import com.briefwise.shared.domain.model.Ticker;
+import com.briefwise.shared.infrastructure.csv.Rfc4180;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -100,47 +101,7 @@ class CsvGoldenSet implements GoldenSet {
         return row.get(header.get(column)).strip();
     }
 
-    /** RFC 4180: quoted fields may contain commas, CR/LF and doubled quotes; records end at CRLF or LF. */
     static List<List<String>> parse(String content) {
-        List<List<String>> rows = new ArrayList<>();
-        List<String> row = new ArrayList<>();
-        StringBuilder field = new StringBuilder();
-        boolean quoted = false;
-        for (int i = 0; i < content.length(); i++) {
-            char c = content.charAt(i);
-            if (quoted) {
-                if (c == '"' && i + 1 < content.length() && content.charAt(i + 1) == '"') {
-                    field.append('"');
-                    i++;
-                } else if (c == '"') {
-                    quoted = false;
-                } else {
-                    field.append(c);
-                }
-            } else if (c == '"') {
-                quoted = true;
-            } else if (c == ',') {
-                row.add(field.toString());
-                field.setLength(0);
-            } else if (c == '\n' || c == '\r') {
-                if (c == '\r' && i + 1 < content.length() && content.charAt(i + 1) == '\n') {
-                    i++;
-                }
-                row.add(field.toString());
-                field.setLength(0);
-                rows.add(row);
-                row = new ArrayList<>();
-            } else {
-                field.append(c);
-            }
-        }
-        if (quoted) {
-            throw new IllegalStateException("Unterminated quoted field in the golden set");
-        }
-        if (!field.isEmpty() || !row.isEmpty()) {
-            row.add(field.toString());
-            rows.add(row);
-        }
-        return rows;
+        return Rfc4180.parse(content);
     }
 }

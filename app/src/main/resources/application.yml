@@ -83,6 +83,8 @@ briefwise:
       enabled: true
     research-retrieval-eval:   # rag-eval.yml (job runner, from app/) or "run now"; disabled would exit 0 = green
       enabled: true
+    research-answer-eval:      # paid (Batch API, ADR 0040): rag-eval.yml on demand or prompt/golden changes; never scheduled
+      enabled: true
     risk-alerts:
       enabled: true
     brief:
@@ -91,6 +93,9 @@ briefwise:
     replay:
       on-miss: fail          # fail (CI, demo): never call the model | fallback: call it and record the answer
       fixtures-dir: ../evals/replay   # committed *.jsonl fixtures, relative to app/; asked before ai_generation_log
+    batch:                   # Message Batches API for evals (ADR 0018, 0040); each eval sets its own max-wait
+      poll-interval: 30s
+      request-timeout: 60s   # per HTTP call (creating a batch of 258 requests is one large POST)
   news:
     ingest:
       lookback-days: 2       # today + 2 UTC days back; overlap with the last run is dropped by URL hash
@@ -136,10 +141,8 @@ briefwise:
       accept-new-baseline: false # ADR 0022: true only to accept a run on a changed golden set (evals.yml input)
       batch:                 # Message Batches API: half price, asynchronous; model/max-tokens/effort as classification
         feature: news-classification-eval
-        poll-interval: 30s
         max-wait: 60m        # then the batch is cancelled and the run fails (INCOMPLETE)
         cancel-wait: 5m      # after the cancel: wait for the end, then record the requests that were billed
-        request-timeout: 60s
     finnhub:                 # free tier: personal use only, about 60 calls/min, 30/s hard cap (checked 2026-10-21)
       base-url: https://finnhub.io/api/v1
       api-key: ${FINNHUB_API_KEY:}
@@ -216,6 +219,22 @@ briefwise:
       results-dir: ../evals/results/research-retrieval   # latest.json / latest.md written, baseline.json committed
       accept-new-baseline: false   # only turns NOT_COMPARABLE into BASELINE_ACCEPTED; never hides a regression
       as-of: 2026-11-29      # ADR 0037: "today" for rewriting golden questions ("last quarter"): the day they were written
+      answer:                # end-to-end answer eval (ADR 0040); floors fixed before the first run: change only by ADR
+        results-dir: ../evals/results/research-answer   # latest.* + latest-*.csv written; baseline.json, calibration/ committed
+        min-dont-know-accuracy: 0.85          # unanswerable cases that abstain (6 of 7)
+        min-answered-anchor-retrieved: 0.80   # answered when an anchor passage was among the sources
+        min-supported: 0.90                   # judge SUPPORTED share of kept claims (gated once calibrated)
+        max-unsupported: 0.05                 # judge UNSUPPORTED share (gated once calibrated)
+        max-compliance-refusals: 0
+        max-drop-points: 5.0                  # vs baseline.json: answered (anchor retrieved), SUPPORTED
+        accept-new-baseline: false
+        batch:
+          feature: research-answer-eval
+          max-wait: 60m
+          cancel-wait: 5m
+          judge-model: claude-sonnet-5-5      # stronger than the Haiku answerer: less self-preference bias
+          judge-max-tokens: 512               # adaptive thinking + one verdict and a one-sentence reason
+          judge-effort: low
     chunking:                # ADR 0027: jtokkit cl100k_base tokens, header included; a change re-chunks and re-embeds
       max-tokens: 512
       overlap-tokens: 64     # whole trailing sentences of the previous chunk
@@ -256,6 +275,7 @@ briefwise:
       research-embedding: 0.01         # cost 0 locally; the gate is there for a hosted model later (ADR 0028)
       research-query: 0.01             # query embeddings, cost 0 locally (ADR 0028)
       research-answer: 0.05            # ~0.001 per answer on Haiku 5.5 (ADR 0038); replayed calls are not gated
+      research-answer-eval: 1.00       # ADR 0040: ~0.25 per run; the judge's worst-case estimate (~0.8) must fit
   cors:
     allowed-origins:
       - http://localhost:5173

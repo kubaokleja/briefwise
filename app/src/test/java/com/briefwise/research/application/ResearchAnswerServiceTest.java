@@ -78,9 +78,9 @@ class ResearchAnswerServiceTest {
     private final UntrustedContentScreen screen = mock();
     private final ResearchAnswerer answerer = mock();
     private final ResearchAnswerRepository repository = mock();
-    private final ResearchAnswerService service = new ResearchAnswerService(compliance, search, news, moves, screen,
-            answerer, repository, new AnswerPolicy(Duration.ofDays(7), new ConfidencePolicy(0.781, 0.684)),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ResearchAnswerService service = new ResearchAnswerService(new AnswerAssembly(compliance, search,
+            news, moves, screen, new AnswerPolicy(Duration.ofDays(7), new ConfidencePolicy(0.781, 0.684))),
+            answerer, repository, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {

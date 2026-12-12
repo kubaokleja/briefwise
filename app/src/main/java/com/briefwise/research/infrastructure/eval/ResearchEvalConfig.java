@@ -1,5 +1,7 @@
 package com.briefwise.research.infrastructure.eval;
 
+import com.briefwise.research.domain.model.AnswerEvalGate;
+import com.briefwise.research.domain.model.AnswerEvalPolicy;
 import com.briefwise.research.domain.model.RetrievalAsOf;
 import com.briefwise.research.domain.model.RetrievalGate;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +14,13 @@ class ResearchEvalConfig {
     @Bean
     RetrievalGate retrievalGate(ResearchEvalProperties properties) {
         return new RetrievalGate(properties.acceptNewBaseline());
+    }
+
+    @Bean
+    AnswerEvalPolicy answerEvalPolicy(AnswerEvalProperties p) {
+        return new AnswerEvalPolicy(new AnswerEvalGate.Floors(p.minDontKnowAccuracy(), p.minAnsweredAnchorRetrieved(),
+                p.minSupported(), p.maxUnsupported(), p.maxComplianceRefusals()), p.maxDropPoints(),
+                p.acceptNewBaseline());
     }
 
     @Bean

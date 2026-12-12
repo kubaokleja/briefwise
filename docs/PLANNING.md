@@ -564,9 +564,8 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   - `ResearchAnswerControllerIT` (5); OpenAPI and UI types regenerated.
 - [x] Tests: `LlmResearchAnswererIT` (WireMock: valid, empty, malformed + re-ask, fabricated citation, timeout, 529,
   budget -> exception, record-then-replay), `ReplayResearchAnswerIT` (replayed without budget; miss -> exception)
-- [ ] Recording run for `research-answer` -> `evals/replay/research-answer.jsonl`: moved to slice 9, decided
-  2026-12-01. The answer eval runs the golden questions live, and the recordings come from that run. Until then the
-  demo cannot replay answers.
+- [ ] Recording run for `research-answer` -> `evals/replay/research-answer.jsonl`: moved to M6 (demo) by ADR 0040,
+  2026-12-12; eval prompts hold filings only, so eval recordings would miss in the demo.
 - [x] DESIGN 6.2 (`research` facade), 6.3 (`ResearchAnswer`, `Claim`, `ResearchSource`), 7.3 (as built), 13.7
   (research answer cost row) updated; ADR 0038 "as built" update
 
@@ -601,17 +600,38 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - [ ] Not covered by a test: the 90 s timeout (MockMvc does not run async timeouts) and a real client disconnect.
   Check both by hand against `local` once the Research UI exists (slice 10).
 
-### Slice 9 — End-to-end RAG eval
-- [ ] Decide RE3 answer metrics and gate: citation correctness and "I don't know" accuracy (deterministic, from the
+### Slice 9a — End-to-end RAG eval, offline (split 2026-12-12, ADR 0040)
+- [x] Decide RE3 answer metrics and gate: citation correctness and "I don't know" accuracy (deterministic, from the
   validator), faithfulness (LLM judge vs claim-level quote check only), judge model; judge calibration on 30–50
-  answers scored by you ([DESIGN 10](DESIGN.md#10-evaluation-strategy)); CI threshold; Batch API -> ADR
-- [ ] Answer eval runner (Java, reuses the production prompt and validator; Batch API like ADR 0018);
-  budget `research-answer-eval`; `research-answer-eval` job; report in `evals/results/research-answer/`
-- [ ] `.github/workflows/rag-eval.yml` (`workflow_dispatch` + path filter on `prompts/research-*/**`,
-  `evals/rag_golden.json`; retrieval eval also on `research` search changes if RE2 says so); PR comment, artifact
-- [ ] First live run; `baseline.json` for retrieval and answers; README section "RAG: vector vs hybrid vs reranked"
-- [ ] `research-answer` replay recordings (moved from slice 7): export the answer eval's live calls to
-  `evals/replay/research-answer.jsonl` (`export_replay.sql`, synthetic news only), so the demo can replay answers
+  answers scored by you ([DESIGN 10](DESIGN.md#10-evaluation-strategy)); CI threshold; Batch API -> ADR.
+  Decided 2026-12-12 ([ADR 0040](decisions/0040-research-answer-eval.md)):
+  - code metrics plus a Sonnet 5.5 judge per kept claim;
+  - floors fixed now, plus a 5 pp baseline drop;
+  - judge floors gated only after kappa >= 0.6;
+  - Batch API;
+  - batch code shared;
+  - demo recordings moved to M6.
+- [x] Extract `shared.infrastructure.ai.AnthropicBatchRunner` (+ shared batch client, `briefwise.llm.batch.*`);
+  `AnthropicBatchClassifier` uses it; `AnthropicBatchClassifierIT` stays green; RFC 4180 CSV moved to
+  `shared.infrastructure.csv.Rfc4180`
+- [x] Judge prompt `prompts/research-judge/` (system, synthetic few-shot, version guard); `JudgeOutput` record
+- [x] Pure domain: per-case answer results, `AnswerEvalMetrics` (the ADR 0040 table), `AnswerEvalGate` (floors +
+  baseline drop + comparability), `JudgeAgreement` (percent agreement, Cohen's kappa); unit tests hand-computed
+- [x] Shared answer pipeline (`AnswerAssembly`): sources and validation/compliance reused by production and the eval (no duplicate)
+- [x] Batch adapters (`EvalBatchTemplate`, no-model fallback refuses): answers (production prompt/schema, replay key recorded) and judge (Sonnet); WireMock ITs
+  (succeeded, errored, malformed, over budget, cancelled: `AnswerEvalBatchIT`)
+- [x] `AnswerEvalService` + job `research-answer-eval`; budget `research-answer-eval` 1.00 USD/day (worst-case
+  judge estimate ~0.8; ADR 0040 updated); Sonnet price; reports `evals/results/research-answer/` (`latest.json`,
+  `latest.md`, blind `latest-claims.csv` + `latest-judge.csv`; calibration read from `calibration/`)
+- [x] Answer eval workflow (`workflow_dispatch` + `prompts/research-*/**`, `evals/rag_golden.json`), PR comment,
+  artifact: a separate `rag-answer-eval.yml`, because `rag-eval.yml` cancels superseded runs and a batch is paid
+- [x] DESIGN 10 (answer metrics and floors), 13.7 (cost row), 14 (workflow row) updated
+
+### Slice 9b — End-to-end RAG eval, live
+- [ ] First live run (ask first, about 0.25 USD); `baseline.json` for answers; README section "RAG: vector vs hybrid
+  vs reranked"
+- [ ] Judge calibration: you label 30–50 claims from the blind sheet; agreement and kappa reported. If kappa >= 0.6
+  the judge floors gate; otherwise revise the judge prompt (new version) and repeat
 - [ ] Optional experiment (V1): a finance or hosted embedding model vs the chosen one on recall@5 (only if free or
   within budget; ask first)
 - [ ] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once
@@ -658,6 +678,8 @@ every screen has loading, empty and error states. Contingency cut order (nothing
     ([DESIGN 10](DESIGN.md#10-evaluation-strategy) "Domain expert in the loop")
   - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth)
 - [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video
+  - [ ] `research-answer` replay recordings for the demo (moved from M2 by ADR 0040): a fixed set of demo questions
+    recorded against the demo data with a pinned clock -> `evals/replay/research-answer.jsonl`
   - [ ] `ai_generation_log` retention ([DESIGN 13.6](DESIGN.md#136-storage-retention)): full text 30 days, then hash + metrics only
   - [ ] Retention for the rest of the data (today nothing is ever deleted): decide what `news_items` (+ tickers,
     classifications), `news_outbox` (published rows), `news_portfolio_summaries`, `ai_daily_usage` and eval results

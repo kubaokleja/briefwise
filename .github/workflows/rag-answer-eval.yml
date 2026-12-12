@@ -1,0 +1,140 @@
+name: RAG answer eval
+
+# DESIGN 10 / 14.2, ADR 0040: the end-to-end answer eval of the research context. Paid (two Message Batches: the
+# answers on Haiku 5.5 with the production prompt, then the faithfulness judge on Sonnet 5.5), so, like evals.yml, it
+# runs only on demand and on PRs that change what it measures: the research prompts or the golden set (cost rule).
+# Search code changes run the free retrieval eval (rag-eval.yml) instead. A separate workflow because a submitted batch
+# is paid for: a newer push waits instead of cancelling it (rag-eval.yml cancels).
+# The job's exit code is the gate: fixed floors ("I don't know" accuracy, answered with an anchor retrieved, compliance
+# refusals; the judge floors once the judge is calibrated) plus at most a 5 pp drop against
+# evals/results/research-answer/baseline.json on the same golden set, judge and corpus.
+on:
+  workflow_dispatch:
+    inputs:
+      accept_new_baseline:
+        description: 'Golden set, judge or corpus changed on purpose: pass a not-comparable run as the new baseline (then commit latest.json as baseline.json)'
+        type: boolean
+        default: false
+  pull_request:
+    paths:                    # evals/results/** is not listed: a new baseline or calibration is not a reason to pay
+      - 'prompts/research-answer/**'
+      - 'prompts/research-judge/**'
+      - 'evals/rag_golden.json'
+
+permissions:
+  contents: read
+  pull-requests: write   # the results comment
+
+concurrency:
+  group: rag-answer-eval-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  answer-eval:
+    name: answer-eval
+    runs-on: ubuntu-latest
+    # Two batches of max-wait 60m + cancel-wait 5m each; build and snapshot load take a few minutes.
+    timeout-minutes: 150
+
+    services:
+      # Throwaway database: Flyway, the snapshot load, the search, the generation log and the eval budget.
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg16
+        env:
+          POSTGRES_DB: briefwise
+          POSTGRES_USER: briefwise
+          POSTGRES_PASSWORD: briefwise
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U briefwise -d briefwise"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+
+    # The research paths (snapshots, golden set, recordings, results) are relative to app/.
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fork PRs get no secrets: say so and skip instead of failing (the eval then has not run for that PR).
+      - name: Check secrets
+        id: secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::ANTHROPIC_API_KEY is not available; the answer eval was skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.secrets.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: app/pom.xml
+
+      - name: Build the app
+        if: steps.secrets.outputs.run == 'true'
+        run: ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+
+      # Filings from data/filings/, vectors from data/embeddings/ (ADR 0026, 0029): no network, no model.
+      - name: Load the filing and vector snapshots
+        if: steps.secrets.outputs.run == 'true'
+        env:
+          SPRING_PROFILES_ACTIVE: job,eval
+        run: java -jar target/briefwise-app-*.jar --briefwise.job=filing-ingest
+
+      # Exit code 0 passed (or new baseline accepted), 1 below a floor / regressed / not comparable / refused (budget)
+      # / batch unfinished / not measurable, 2 unknown job.
+      - name: Answer eval
+        if: steps.secrets.outputs.run == 'true'
+        env:
+          SPRING_PROFILES_ACTIVE: job,eval   # replayed query vectors, pinned corpus date, no Kafka
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # false on pull_request (no inputs there), so a PR run never accepts a new baseline.
+          ACCEPT_NEW_BASELINE: ${{ inputs.accept_new_baseline == true }}
+        run: >-
+          java -jar target/briefwise-app-*.jar --briefwise.job=research-answer-eval
+          --briefwise.research.eval.answer.accept-new-baseline="$ACCEPT_NEW_BASELINE"
+
+      - name: Results summary
+        if: always() && hashFiles('evals/results/research-answer/latest.md') != ''
+        run: cat ../evals/results/research-answer/latest.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per PR and eval, found by its marker and updated on every run.
+      - name: Comment on the PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('evals/results/research-answer/latest.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          MARKER: '<!-- briefwise:rag-answer-eval -->'
+        run: |
+          { echo "$MARKER"; cat ../evals/results/research-answer/latest.md; } > "$RUNNER_TEMP/comment.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith($ENV.MARKER)) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+          fi
+
+      # Synthetic golden questions, model claims, quotes from public SEC filings and verdicts. The two CSVs are the
+      # calibration sheet (label it, commit as calibration/labels.csv) and the judge's verdicts on it
+      # (commit as calibration/judge.csv). Commit latest.json as baseline.json when a run should become the reference.
+      - name: Upload the results
+        if: always() && hashFiles('evals/results/research-answer/latest.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: answer-eval
+          path: |
+            evals/results/research-answer/latest.json
+            evals/results/research-answer/latest.md
+            evals/results/research-answer/latest-claims.csv
+            evals/results/research-answer/latest-judge.csv
+          retention-days: 30

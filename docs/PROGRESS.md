@@ -34,6 +34,85 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 25 — 2026-12-12 — M2 slice 9a: end-to-end answer eval, offline
+
+**Phase:** M2 / slice 9a, on branch `feat/m2-research`
+**Goal:** Settle RE3, then build the answer eval end to end without a live call: two Message Batches (answers,
+judge), metrics, gate, reports, job and workflow, all tested with WireMock.
+
+**Done**
+- RE3 decided before code ([ADR 0040](decisions/0040-research-answer-eval.md)). Slice 9 split into 9a (offline,
+  this session) and 9b (first live run, calibration, baseline). Demo research recordings moved to M6.
+- Shared:
+  - `AnthropicBatchRunner` (submit, await, cancel, stream results, text, tokens) with one SDK client bean and
+    `briefwise.llm.batch.*`; `AnthropicBatchClassifier` now uses it (`AnthropicBatchClassifierIT` green).
+  - `Rfc4180` CSV parse and write, moved from the news golden set reader.
+- Judge prompt `prompts/research-judge/` v1: three verdicts, judge from the cited passages only, the stricter verdict
+  when unsure, synthetic few-shot; version guard `JudgePromptTest`.
+- Domain (pure): `JudgedClaim`, `AnswerCaseResult`, `Rate`, `AnswerEvalMetrics`, `AnswerEvalGate` (floors, 5 pp
+  drop, comparability), `AnswerEvalBaseline`, `JudgeAgreement` (percent agreement, Cohen's kappa),
+  `JudgeCalibration`, `EvalBatch` (completed / refused / incomplete); ports `BatchAnswerer`, `BatchClaimJudge`,
+  `AnswerEvals`, `AnswerEvalReports`.
+- `AnswerAssembly`: the answer pipeline (question gate, sources, validation, compliance) shared by production and the
+  eval; `ResearchAnswerService` now uses it.
+- `AnswerEvalService`: each golden case through the production steps, answers in one batch, kept claims judged in a
+  second batch, metrics, calibration (judge floors gate only for a calibrated judge version), gate, reports.
+- Adapters: `EvalBatchTemplate` (worst-case budget estimate, submit, wait, cancel, record at batch price),
+  `AnthropicBatchAnswerer` (production prompt and settings, production replay key), `AnthropicClaimJudge`
+  (Sonnet 5.5, UUID custom ids mapped back to claim keys), `NoBatchEvalModel` (refuses without Anthropic).
+- Reports `evals/results/research-answer/`: `latest.json`, `latest.md`, blind `latest-claims.csv`,
+  `latest-judge.csv`; `baseline.json` and `calibration/{labels,judge}.csv` read back.
+- Job `research-answer-eval` (lock group `research-eval`); `ResearchFacade.evaluateAnswers()`.
+- Workflow `rag-answer-eval.yml` (on demand + research prompts / golden set; never cancels a batch).
+- Config: judge model `claude-sonnet-5-5`, budget `research-answer-eval` 1.00 USD/day, floors in `application.yml`.
+- Tests: `AnswerEvalBatchIT` (5), `AnswerEvalServiceTest` (6), `FileAnswerEvalReportsTest` (4), `JudgePromptTest` (4),
+  `Rfc4180Test`, `JudgeAgreementTest`, `AnswerEvalMetricsTest`, `AnswerEvalGateTest`, `JobServiceTest` (+1).
+- DESIGN 10, 13.7 and 14 updated.
+
+**Decisions** (link ADRs)
+- [ADR 0040](decisions/0040-research-answer-eval.md):
+  - code metrics plus a Sonnet 5.5 judge per kept claim;
+  - floors fixed before the first run, plus a 5 pp baseline drop;
+  - judge floors gate only once kappa >= 0.6;
+  - Batch API;
+  - batch code shared;
+  - demo recordings moved to M6.
+- Found while building and recorded in ADR 0040:
+  - the budget is 1.00 USD/day, because the judge's worst-case estimate (~0.8) did not fit 0.50;
+  - a case's search is filtered to its ticker only when it names exactly one company;
+  - a question refused by the question gate counts as "I don't know";
+  - a separate workflow file.
+
+**AI concepts introduced / explained**
+- **LLM-as-judge:** a second model grades each claim against its cited passages. It catches meaning errors that the
+  quote check cannot, but it is only as good as its agreement with a human.
+- **Self-preference bias:** a model tends to rate its own output higher, so the judge is a different, stronger model.
+- **Cohen's kappa:** agreement corrected for chance. Two labellers who always say `SUPPORTED` agree 90% of the time
+  but have kappa 0. A kappa of 0.6 or more counts as substantial.
+- **Floors vs baseline drop:** floors are absolute acceptance criteria set before the numbers are seen. The drop
+  catches a regression that is still above the floor.
+- **First-attempt eval:** no re-ask in the eval, so it measures the prompt itself, not the retry.
+
+**Domain questions added** (also in PLANNING)
+- None.
+
+**Open questions / blockers**
+- Nothing has run live yet. The cost estimate (~0.25 USD per run) and the floors are untested until slice 9b.
+- The eval database has filings only, so the daily move and news parts of the prompt are not evaluated (ADR 0040).
+
+**Next session**
+- M2 slice 9b:
+  - the first live run (ask first, about 0.25 USD);
+  - label 30–50 claims from `latest-claims.csv`; kappa;
+  - commit `baseline.json`;
+  - README section;
+  - the `rag-retrieval` skill.
+
+**Proposed commit message**
+> feat(research): end-to-end answer eval with an LLM judge over the Batch API, gated on floors and a baseline
+
+---
+
 ## Session 24 — 2026-12-12 — M2 slice 8: research answer over SSE
 
 **Phase:** M2 / slice 8, on branch `feat/m2-research`
