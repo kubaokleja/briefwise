@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,6 +13,9 @@ import static org.mockito.Mockito.when;
 import com.briefwise.research.domain.model.AccessionNo;
 import com.briefwise.research.domain.model.AnswerPolicy;
 import com.briefwise.research.domain.model.AnswerRequest;
+import com.briefwise.research.domain.model.AnswerStep;
+import com.briefwise.research.domain.model.AnswerStep.SourceCount;
+import com.briefwise.research.domain.model.AnswerStep.Stage;
 import com.briefwise.research.domain.model.AnswererResult;
 import com.briefwise.research.domain.model.Claim;
 import com.briefwise.research.domain.model.ClaimDraft;
@@ -30,6 +34,7 @@ import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.model.SourceContent;
 import com.briefwise.research.domain.port.AnswerCompliance;
+import com.briefwise.research.domain.port.AnswerProgress;
 import com.briefwise.research.domain.port.DailyMoves;
 import com.briefwise.research.domain.port.ResearchAnswerRepository;
 import com.briefwise.research.domain.port.ResearchAnswerer;
@@ -44,6 +49,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -250,11 +256,98 @@ class ResearchAnswerServiceTest {
     }
 
     @Test
+    void progress_reports_the_id_first_then_every_step_in_order() {
+        foundFor(Set.of(AAPL), hit(1, 0.80));
+        drafted(new ClaimDraft("Apple fell 2.31%.", List.of("M1"), "down 4.48 (2.31%)"));
+        Progress progress = new Progress();
+
+        ResearchAnswer answer = service.ask(QUESTION, Optional.empty(), progress);
+
+        assertThat(progress.started).containsExactly(answer.id());
+        assertThat(progress.steps).extracting(AnswerStep::stage).containsExactly(Stage.RETRIEVING,
+                Stage.SOURCES_FOUND, Stage.ANSWERING, Stage.VALIDATING, Stage.COMPLIANCE);
+        assertThat(progress.steps.get(1).sources()).contains(new SourceCount(1, 1, true));
+        assertThat(progress.steps).extracting(AnswerStep::elapsed).isSorted();
+    }
+
+    @Test
+    void steps_that_do_not_happen_are_not_reported() {
+        Progress refused = new Progress();
+        when(compliance.checkQuestion("Will Apple recover next week?")).thenReturn(Optional.of("NO_FORECAST"));
+        service.ask("Will Apple recover next week?", Optional.of(AAPL), refused);
+        assertThat(refused.started).hasSize(1);
+        assertThat(refused.steps).isEmpty();
+
+        Progress noSources = new Progress();
+        foundFor(Set.of());
+        service.ask("Why did the market fall?", Optional.empty(), noSources);
+        assertThat(noSources.steps).extracting(AnswerStep::stage)
+                .containsExactly(Stage.RETRIEVING, Stage.SOURCES_FOUND);
+        assertThat(noSources.steps.get(1).sources()).contains(new SourceCount(0, 0, false));
+
+        Progress allDropped = new Progress();
+        foundFor(Set.of(AAPL), hit(1, 0.80));
+        drafted(new ClaimDraft("Made up.", List.of("F9"), "not there"));
+        service.ask(QUESTION, Optional.empty(), allDropped);
+        assertThat(allDropped.steps).extracting(AnswerStep::stage).containsExactly(Stage.RETRIEVING,
+                Stage.SOURCES_FOUND, Stage.ANSWERING, Stage.VALIDATING);
+    }
+
+    @Test
+    void the_pre_check_validates_the_question_then_both_budgets() {
+        service.checkCanAsk(QUESTION);
+
+        verify(search).ensureAvailable();
+        verify(answerer).ensureAvailable();
+        verify(search, never()).find(any(), any());
+        verify(answerer, never()).answer(any());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void the_pre_check_fails_on_a_used_up_budget_or_a_bad_question() {
+        doThrow(new UsageLimitExceededException("research-answer", BigDecimal.ONE, BigDecimal.ONE))
+                .when(answerer).ensureAvailable();
+        assertThatThrownBy(() -> service.checkCanAsk(QUESTION)).isInstanceOf(UsageLimitExceededException.class);
+
+        assertThatThrownBy(() -> service.checkCanAsk(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void a_question_the_gate_refuses_needs_no_budget() {
+        when(compliance.checkQuestion("Should I sell Apple?")).thenReturn(Optional.of("NO_ADVICE"));
+        doThrow(new UsageLimitExceededException("research-answer", BigDecimal.ONE, BigDecimal.ONE))
+                .when(answerer).ensureAvailable();
+
+        service.checkCanAsk("Should I sell Apple?");
+
+        verify(answerer, never()).ensureAvailable();
+        verify(search, never()).ensureAvailable();
+    }
+
+    @Test
     void an_unknown_answer_id_is_not_found() {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(id)).isInstanceOf(ResearchAnswerNotFoundException.class);
+    }
+
+    /** Records what the service reports. */
+    private static final class Progress implements AnswerProgress {
+
+        final List<UUID> started = new ArrayList<>();
+        final List<AnswerStep> steps = new ArrayList<>();
+
+        @Override
+        public void started(UUID answerId) {
+            started.add(answerId);
+        }
+
+        @Override
+        public void step(AnswerStep step) {
+            steps.add(step);
+        }
     }
 
     private void foundFor(Set<Ticker> tickers, SearchHit... hits) {

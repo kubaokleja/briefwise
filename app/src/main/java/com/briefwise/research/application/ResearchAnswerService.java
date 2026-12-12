@@ -2,6 +2,9 @@ package com.briefwise.research.application;
 
 import com.briefwise.research.domain.model.AnswerPolicy;
 import com.briefwise.research.domain.model.AnswerRequest;
+import com.briefwise.research.domain.model.AnswerStep;
+import com.briefwise.research.domain.model.AnswerStep.SourceCount;
+import com.briefwise.research.domain.model.AnswerStep.Stage;
 import com.briefwise.research.domain.model.AnswerValidator;
 import com.briefwise.research.domain.model.AnswererResult;
 import com.briefwise.research.domain.model.Confidence;
@@ -16,6 +19,7 @@ import com.briefwise.research.domain.model.SearchHit;
 import com.briefwise.research.domain.model.SearchQuery;
 import com.briefwise.research.domain.model.SourceContent;
 import com.briefwise.research.domain.port.AnswerCompliance;
+import com.briefwise.research.domain.port.AnswerProgress;
 import com.briefwise.research.domain.port.DailyMoves;
 import com.briefwise.research.domain.port.ResearchAnswerRepository;
 import com.briefwise.research.domain.port.ResearchAnswerer;
@@ -25,6 +29,7 @@ import com.briefwise.research.domain.port.UntrustedContentScreen;
 import com.briefwise.shared.domain.exception.FeatureUnavailableException;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -51,6 +56,7 @@ import org.springframework.stereotype.Service;
  *   <li>otherwise {@code ANSWERED}, with a confidence derived in code.</li>
  * </ol>
  * Every outcome is stored for audit and reload. A used-up budget, a replay miss or no chat model stores nothing.
+ * Progress goes to an {@link AnswerProgress} listener and the log, with the time since the start (ADR 0039).
  */
 @Service
 class ResearchAnswerService implements ResearchAnswers {
@@ -87,11 +93,22 @@ class ResearchAnswerService implements ResearchAnswers {
     }
 
     @Override
-    public ResearchAnswer ask(String question, Optional<Ticker> ticker) {
-        SearchQuery query = new SearchQuery(question, ticker.map(Set::of).orElse(Set.of()), Set.of(),
-                Optional.empty(), FILING_PASSAGES);
+    public void checkCanAsk(String question) {
+        SearchQuery query = query(question, Optional.empty());
+        if (compliance.checkQuestion(query.text()).isPresent()) {
+            return;   // refused without any model call, so no budget is needed
+        }
+        search.ensureAvailable();
+        answerer.ensureAvailable();
+    }
+
+    @Override
+    public ResearchAnswer ask(String question, Optional<Ticker> ticker, AnswerProgress progress) {
+        SearchQuery query = query(question, ticker);
         UUID id = UUID.randomUUID();
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);   // as stored, so a reload is equal
+        Steps steps = new Steps(id, progress);
+        progress.started(id);
         Optional<String> refusal = compliance.checkQuestion(query.text());
         if (refusal.isPresent()) {
             log.info("Research question {} refused before any LLM call: {}", id, refusal.get());
@@ -99,17 +116,21 @@ class ResearchAnswerService implements ResearchAnswers {
                     List.of(), List.of(), Optional.empty(), refusal, false, Optional.empty(), now));
         }
 
+        steps.report(Stage.RETRIEVING);
         FilingSearchService.Found found = search.find(query, search.defaultMode());
         List<Ticker> tickers = found.tickers().stream().sorted(Comparator.comparing(Ticker::symbol)).toList();
         Optional<Ticker> company = tickers.size() == 1 ? Optional.of(tickers.getFirst()) : Optional.empty();
-        ResearchSources sources = ResearchSources.of(company.flatMap(moves::latest),
-                company.map(this::screenedNews).orElse(List.of()),
-                found.hits().stream().map(ResearchAnswerService::filingSource).toList());
+        Optional<SourceContent> move = company.flatMap(moves::latest);
+        List<SourceContent> recentNews = company.map(this::screenedNews).orElse(List.of());
+        List<SourceContent> filings = found.hits().stream().map(ResearchAnswerService::filingSource).toList();
+        steps.sourcesFound(new SourceCount(filings.size(), recentNews.size(), move.isPresent()));
+        ResearchSources sources = ResearchSources.of(move, recentNews, filings);
         if (sources.isEmpty()) {
             log.info("Research question {}: no sources, so no LLM call", id);
             return stored(noAnswer(id, query.text(), tickers, List.of(), sources, false, Optional.empty(), now));
         }
 
+        steps.report(Stage.ANSWERING);
         AnswererResult result = answerer.answer(new AnswerRequest(id, query.text(), sources));
         return switch (result) {
             case AnswererResult.Deferred(String reason) -> throw new FeatureUnavailableException(FEATURE, reason);
@@ -117,7 +138,8 @@ class ResearchAnswerService implements ResearchAnswers {
                 log.warn("Research answer {} fell back to \"I don't know\": {}", id, reason);
                 yield stored(noAnswer(id, query.text(), tickers, List.of(), sources, true, Optional.empty(), now));
             }
-            case AnswererResult.Drafted drafted -> stored(validated(id, query.text(), tickers, sources, drafted, now));
+            case AnswererResult.Drafted drafted ->
+                    stored(validated(id, query.text(), tickers, sources, drafted, steps, now));
         };
     }
 
@@ -127,9 +149,10 @@ class ResearchAnswerService implements ResearchAnswers {
     }
 
     private ResearchAnswer validated(UUID id, String question, List<Ticker> tickers, ResearchSources sources,
-                                     AnswererResult.Drafted drafted, Instant now) {
+                                     AnswererResult.Drafted drafted, Steps steps, Instant now) {
         Optional<Generation> generation = Optional.of(
                 new Generation(drafted.model(), drafted.promptVersion(), drafted.generationId()));
+        steps.report(Stage.VALIDATING);
         AnswerValidator.Result checked = AnswerValidator.validate(drafted.claims(), sources);
         if (!checked.dropped().isEmpty()) {
             log.info("Research answer {}: {} of {} claims dropped {}", id, checked.dropped().size(), checked.total(),
@@ -138,6 +161,7 @@ class ResearchAnswerService implements ResearchAnswers {
         if (checked.kept().isEmpty()) {
             return noAnswer(id, question, tickers, checked.dropped(), sources, false, generation, now);
         }
+        steps.report(Stage.COMPLIANCE);
         Optional<String> violation = compliance.checkAnswer(checked.kept());
         if (violation.isPresent()) {
             log.warn("Research answer {} refused: the claims break {}", id, violation.get());
@@ -162,6 +186,42 @@ class ResearchAnswerService implements ResearchAnswers {
         log.info("Research answer {}: {}{}", answer.id(), answer.status(),
                 answer.confidence().map(c -> " (" + c + ")").orElse(""));
         return answer;
+    }
+
+    private static SearchQuery query(String question, Optional<Ticker> ticker) {
+        return new SearchQuery(question, ticker.map(Set::of).orElse(Set.of()), Set.of(), Optional.empty(),
+                FILING_PASSAGES);
+    }
+
+    /** Reports steps to the listener and logs each with the time since the start (latency target: DESIGN 12). */
+    private static final class Steps {
+
+        private final UUID id;
+        private final AnswerProgress progress;
+        private final long start = System.nanoTime();
+
+        Steps(UUID id, AnswerProgress progress) {
+            this.id = id;
+            this.progress = progress;
+        }
+
+        void report(Stage stage) {
+            emit(AnswerStep.of(stage, elapsed()));
+        }
+
+        void sourcesFound(SourceCount count) {
+            emit(AnswerStep.sourcesFound(count, elapsed()));
+        }
+
+        private Duration elapsed() {
+            return Duration.ofNanos(System.nanoTime() - start);
+        }
+
+        private void emit(AnswerStep step) {
+            log.info("Research answer {}: {} at {} ms{}", id, step.stage(), step.elapsed().toMillis(),
+                    step.sources().map(c -> " " + c).orElse(""));
+            progress.step(step);
+        }
     }
 
     /** News is untrusted text: a suspected item is left out, never sent to the model. */

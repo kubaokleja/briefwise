@@ -14,4 +14,13 @@ public interface ResearchAnswerer {
      * @throws com.briefwise.shared.domain.exception.ReplayMissException in replay mode, for an unrecorded input
      */
     AnswererResult answer(AnswerRequest request);
+
+    /**
+     * Pre-check before a streamed answer starts (ADR 0039). Checks the budget even when the later call might be
+     * replayed (the input is not known yet); replayed calls do not spend the budget, so this only matters live.
+     *
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if today's budget is used up
+     * @throws com.briefwise.shared.domain.exception.FeatureUnavailableException if no chat model is configured
+     */
+    void ensureAvailable();
 }

@@ -33,4 +33,8 @@ public class HashingQueryEmbedder implements QueryEmbedder {
         }
         return HashingDocumentEmbedder.vector(query);
     }
+
+    @Override
+    public void ensureAvailable() {
+    }
 }

@@ -154,6 +154,8 @@ briefwise:
       mode: vector           # vector | keyword | hybrid, when a caller names none; the retrieval eval gates this one
       candidates: 50         # per side before reciprocal rank fusion (hybrid); at least the max topK (20)
       rrf-k: 60              # RRF score = sum of 1 / (k + rank); 60 = the common default, no tuning
+    stream:                  # SSE variant of the answer (ADR 0039)
+      timeout: 90s           # past it: an error event (504); the answer is still built and stored
     answer:                  # cited answer, one LLM call per question past the gates (ADR 0038)
       feature: research-answer
       max-tokens: 2048       # adaptive thinking + up to 6 claims of JSON

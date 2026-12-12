@@ -1,6 +1,7 @@
 package com.briefwise.research;
 
 import com.briefwise.research.domain.model.AccessionNo;
+import com.briefwise.research.domain.model.AnswerStep;
 import com.briefwise.research.domain.model.FailedFiling;
 import com.briefwise.research.domain.model.FilingIngestSummary;
 import com.briefwise.research.domain.model.FilingType;
@@ -14,6 +15,7 @@ import com.briefwise.research.domain.model.RetrievalReport;
 import com.briefwise.research.domain.model.RetrievalSummary;
 import com.briefwise.research.domain.model.SearchMode;
 import com.briefwise.research.domain.model.SearchQuery;
+import com.briefwise.research.domain.port.AnswerProgress;
 import com.briefwise.research.domain.port.FilingIngest;
 import com.briefwise.research.domain.port.FilingSearch;
 import com.briefwise.research.domain.port.QueryRecording;
@@ -69,6 +71,36 @@ public class ResearchFacade {
      */
     public ResearchAnswerView ask(AskRequest request) {
         return view(answers.ask(request.question(), request.ticker()));
+    }
+
+    /**
+     * As {@link #ask(AskRequest)}, reporting progress to {@code progress} on the calling thread (ADR 0039): the answer
+     * id first, then the steps, never model text. The answer is stored even if the listener's client went away.
+     */
+    public ResearchAnswerView ask(AskRequest request, AskProgress progress) {
+        return view(answers.ask(request.question(), request.ticker(), new AnswerProgress() {
+            @Override
+            public void started(UUID answerId) {
+                progress.started(answerId);
+            }
+
+            @Override
+            public void step(AnswerStep step) {
+                progress.step(view(step));
+            }
+        }));
+    }
+
+    /**
+     * The checks a streamed answer runs before it starts (ADR 0039): the question, then, unless the question is one
+     * the compliance gate refuses without a model, the query embedding and answer budgets and the chat model.
+     *
+     * @throws IllegalArgumentException if the question is blank or longer than 1,000 characters
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if a daily budget is used up
+     * @throws com.briefwise.shared.domain.exception.FeatureUnavailableException if no chat model is configured
+     */
+    public void checkCanAsk(AskRequest request) {
+        answers.checkCanAsk(request.question());
     }
 
     /**
@@ -184,6 +216,11 @@ public class ResearchFacade {
         }
     }
 
+    private static StepView view(AnswerStep step) {
+        return new StepView(step.stage().name(), step.elapsed().toMillis(),
+                step.sources().map(c -> new SourceCountView(c.filings(), c.news(), c.move())));
+    }
+
     private static ResearchAnswerView view(ResearchAnswer a) {
         return new ResearchAnswerView(a.id(), a.question(), a.tickers(), a.status().name(), a.text(),
                 a.aiGenerated(), a.claims().stream().map(c -> new ClaimView(c.text(), c.sourceIds(), c.quote())).toList(),
@@ -234,6 +271,28 @@ public class ResearchFacade {
                                      Optional<String> confidence, Optional<String> refusalRule, boolean fallback,
                                      List<DroppedClaimView> dropped, Optional<String> model,
                                      Optional<String> promptVersion, Instant createdAt) {}
+
+    /**
+     * Progress of one research answer (ADR 0039), called on the thread that builds it. Must not throw: a failed
+     * delivery does not stop the answer.
+     */
+    public interface AskProgress {
+
+        /** First call: the id the answer will be stored under (reload it with {@link #getAnswer}). */
+        void started(UUID answerId);
+
+        void step(StepView step);
+    }
+
+    /**
+     * {@code step}: {@code RETRIEVING}, {@code SOURCES_FOUND} (with {@code sources}), {@code ANSWERING},
+     * {@code VALIDATING}, {@code COMPLIANCE}; a step that does not happen is skipped. {@code elapsedMs}: since the
+     * start of the answer.
+     */
+    public record StepView(String step, long elapsedMs, Optional<SourceCountView> sources) {}
+
+    /** Filing passages, news items and whether the daily move is a source. */
+    public record SourceCountView(int filings, int news, boolean move) {}
 
     /** A kept claim: its text, the ids of the sources it cites and the verbatim quote that supports it. */
     public record ClaimView(String text, List<String> sourceIds, String quote) {}

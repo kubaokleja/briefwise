@@ -180,6 +180,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/answers/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a research question; progress and the validated answer as Server-Sent Events
+         * @description Events: `started` (StreamStarted), `step` (StreamStep), then exactly one of `answer` (ResearchAnswerResponse) or `error` (StreamError). Errors found before the stream starts are plain ProblemDetail responses: 400, 429, 503.
+         */
+        post: operations["streamAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research/answers/{id}": {
         parameters: {
             query?: never;
@@ -394,6 +414,31 @@ export interface components {
             sourceRef: string;
             text: string;
             type: string;
+        };
+        StreamError: {
+            correlationId: string;
+            detail: string;
+            feature: string | null;
+            /** Format: int32 */
+            status: number;
+            title: string;
+        };
+        StreamStarted: {
+            correlationId: string;
+            /** Format: uuid */
+            id: string;
+        };
+        StreamStep: {
+            correlationId: string;
+            /** Format: int64 */
+            elapsedMs: number;
+            /** Format: int32 */
+            filings: number | null;
+            move: boolean | null;
+            /** Format: int32 */
+            news: number | null;
+            /** @enum {string} */
+            step: "RETRIEVING" | "SOURCES_FOUND" | "ANSWERING" | "VALIDATING" | "COMPLIANCE";
         };
         SummaryResponse: {
             aiGenerated: boolean;
@@ -666,6 +711,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResearchAnswerResponse"];
+                };
+            };
+        };
+    };
+    streamAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskBody"];
+            };
+        };
+        responses: {
+            /** @description The event stream; each event's data is one of these */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["StreamStarted"] | components["schemas"]["StreamStep"] | components["schemas"]["ResearchAnswerResponse"] | components["schemas"]["StreamError"];
                 };
             };
         };

@@ -167,6 +167,25 @@ Content-Type: application/json
 ### Daily budget research-answer used up (0.05 USD) - 429, problem detail names the feature. In replay mode (demo):
 ### an unrecorded question - 422. Without a chat model (spring.ai.model.chat=none) - 503
 
+### Streamed answer (ADR 0039) - 200 text/event-stream. Events: started {id}, step {step, elapsedMs} (RETRIEVING,
+### SOURCES_FOUND with filings/news/move counts, ANSWERING, VALIDATING, COMPLIANCE), then exactly one of answer (the
+### same JSON as the POST above) or error {status, title, detail, feature}. No model text before validation. If the
+### client goes away the answer is still stored: GET it by the started id
+POST {{host}}/api/research/answers/stream
+Content-Type: application/json
+Accept: text/event-stream
+X-Correlation-ID: manual-research-stream-001
+
+{"question": "Why is JPMorgan down?", "ticker": "JPM"}
+
+### Streamed, blank question - 400 problem detail before any event (a used-up budget: 429, no chat model: 503).
+### After the start (budget ran out mid-answer, replay miss, 90 s timeout): an error event, status 429 / 422 / 504
+POST {{host}}/api/research/answers/stream
+Content-Type: application/json
+Accept: text/event-stream
+
+{"question": "  "}
+
 ################################################################ ops
 
 ### Health - 200

@@ -34,6 +34,76 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 24 — 2026-12-12 — M2 slice 8: research answer over SSE
+
+**Phase:** M2 / slice 8, on branch `feat/m2-research`
+**Goal:** Settle ST1, then stream the cited research answer as progress steps and one validated final answer.
+
+**Done**
+- ST1 decided before code ([ADR 0039](decisions/0039-research-answer-sse-streaming.md)).
+- Domain: `AnswerStep` (stage, elapsed, source counts only on `SOURCES_FOUND`) and the listener port
+  `AnswerProgress` (with `NONE`).
+- `ResearchAnswerService`:
+  - reports `started(id)`, then `RETRIEVING`, `SOURCES_FOUND`, `ANSWERING`, `VALIDATING`, `COMPLIANCE`, and logs
+    each step with ms since the start. A step that does not happen is skipped.
+  - `checkCanAsk`: the question, then, unless the question gate refuses it, the query embedding budget and the
+    answer budget (with the chat model).
+- New pre-check methods:
+  - `ResearchAnswerer.ensureAvailable` (LLM: budget; no chat model: 503);
+  - `QueryEmbedder.ensureAvailable` (Ollama: budget; replay and the test fake: nothing);
+  - `FilingSearchService.ensureAvailable`.
+- `ResearchFacade.ask(AskRequest, AskProgress)` + `checkCanAsk`; views `StepView`, `SourceCountView`.
+- `ResearchStreamController`: `POST /api/research/answers/stream`.
+  - The pre-check runs, then an `SseEmitter`. The work runs on a virtual thread with the request's correlation ID.
+  - Events are `started`, `step`, then exactly one `answer` or `error`.
+  - A failed send marks the client gone, and the work goes on. A timeout sends `error` 504 (90 s,
+    `briefwise.research.stream.timeout`).
+- Tests:
+  - `ResearchStreamControllerIT` (4, the same context as `ResearchAnswerFacadeIT`);
+  - `ResearchAnswerServiceTest` (+5);
+  - `AnswerStepTest`.
+- `docs/api.http`; OpenAPI `oneOf` event schemas on `text/event-stream`; `ui` types regenerated, typecheck clean.
+- DESIGN 6.2 (`research` facade methods) and 7.3 (streaming, as built) updated.
+
+**Decisions** (link ADRs)
+- [ADR 0039](decisions/0039-research-answer-sse-streaming.md):
+  - progress steps + one validated answer, never unvalidated tokens;
+  - pre-check before the stream; later failures are `error` events;
+  - a disconnect finishes and stores;
+  - `SseEmitter` on a virtual thread, 90 s.
+- The `answer` event is the plain response JSON. It has no `correlationId`, which the header carries, so it equals
+  `GET /answers/{id}`.
+
+**AI concepts introduced / explained**
+- **SSE (Server-Sent Events):** a one-way `text/event-stream` HTTP response of named events. It is simpler than
+  WebSockets when only the server talks.
+- **Streaming after validation vs token streaming:** the trade-off between time to first text and showing
+  unchecked model output. Compliance wins here.
+- **Pre-check vs gate:** the budget is checked once before the stream, so the status code can still be 429. The
+  real gate before each call stays; a race shows up as an in-stream 429.
+- **Virtual threads (Java 21+):** cheap threads for blocking I/O. The MDC is thread-local, so the correlation ID has
+  to be copied to the worker thread.
+
+**Domain questions added** (also in PLANNING)
+- None.
+
+**Open questions / blockers**
+- The 90 s timeout and a real client disconnect have no automated test, because MockMvc does not run async timeouts.
+  Check them by hand in slice 10 (PLANNING slice 8, open item).
+- In replay mode with the `research-answer` budget used up, the pre-check refuses (429) a question whose answer is
+  recorded and would replay for free. The input is not known before retrieval. Live budgets only grow with live
+  calls, so the demo is not affected.
+- Virtual threads have no concurrency cap. The daily budget is the cap until login and rate limits arrive (M4).
+
+**Next session**
+- M2 slice 9: end-to-end RAG eval. Start with RE3 (answer metrics, judge model or claim-level checks only, judge
+  calibration, CI threshold).
+
+**Proposed commit message**
+> feat(research): stream the cited answer over SSE as progress steps and one validated answer
+
+---
+
 ## Session 23 — 2026-11-30 / 2026-12-01 — M2 slice 7: cited research answer (non-streaming)
 
 **Phase:** M2 / slice 7, on branch `feat/m2-research`

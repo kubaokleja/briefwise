@@ -110,4 +110,9 @@ class OllamaQueryEmbedder implements QueryEmbedder {
         Integer prompt = usage == null ? null : usage.getPromptTokens();
         return prompt == null ? 0 : prompt;
     }
+
+    @Override
+    public void ensureAvailable() {
+        aiops.ensureBudgetAvailable(properties.queryFeature());
+    }
 }

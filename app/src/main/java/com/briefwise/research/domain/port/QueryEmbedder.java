@@ -24,4 +24,11 @@ public interface QueryEmbedder {
      * @throws IllegalStateException if the model returns another dimension than configured
      */
     Embedding embed(String query);
+
+    /**
+     * Pre-check before a streamed answer starts (ADR 0039): a live embedder checks its budget; replay does nothing.
+     *
+     * @throws com.briefwise.shared.domain.exception.UsageLimitExceededException if the budget of the feature is used up
+     */
+    void ensureAvailable();
 }
