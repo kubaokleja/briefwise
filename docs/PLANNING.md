@@ -455,7 +455,8 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   -> new ADR switching the model. Partly done 2026-11-29: `request-dimensions` property (Matryoshka cut);
   embeddinggemma-2 filtered recall@5 0.618 vs 0.579, ingest 157 vs 74 min, net +1.5 cases (not clear). Left: qwen3
   (33/110 filings in `briefwise_cmp_qwen`, stopped for low memory), then the decision (ADR / ADR 0028 update,
-  DESIGN 8 embedding row), drop the comparison databases
+  DESIGN 8 embedding row), drop the comparison databases. Moved to the backlog at the M2 wrap-up (2026-12-13):
+  optional, multi-hour, and nomic stays until a clear win
 - [x] CI `.github/workflows/rag-eval.yml` (ADR 0035; was planned for slice 9, the retrieval job comes now): PR path
   filter (research code, `application-eval.yml`, golden set, recordings, snapshots, the workflow) + `workflow_dispatch`
   (`accept_new_baseline`); pgvector service, build, `filing-ingest` then `research-retrieval-eval` from `app/` with
@@ -630,14 +631,17 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 ### Slice 9b — End-to-end RAG eval, live
 - [x] First live run (2026-12-12, local, throwaway pgvector loaded like CI; 0.147 USD): `NO_BASELINE`, all gated
   floors met; `baseline.json` from it
-- [ ] README section "RAG: vector vs keyword vs hybrid" (no reranker was built) + the answer eval results
+- [x] README section "RAG: vector vs keyword vs hybrid" (no reranker was built) + the answer eval results
 - [x] Judge calibration: you label 30–50 claims from the blind sheet; agreement and kappa reported. If kappa >= 0.6
   the judge floors gate; otherwise revise the judge prompt (new version) and repeat (2026-12-13: all 96 labelled,
   agreement 0.948, kappa 0.710, judge v1 gates; `calibration/{labels,judge}.csv` committed)
-- [ ] Answer prompt: close the gap to the SUPPORTED floor (judge 0.875 < 0.90; the next answer eval fails on it).
+- [x] Answer prompt: close the gap to the SUPPORTED floor (judge 0.875 < 0.90; the next answer eval fails on it).
   Claims overreach their quote (judge `PARTIAL`): tighten the prompt (new version), re-run, re-baseline
+  (2026-12-13: v2 REGRESSED on answered 23/25; v3 PASSED, SUPPORTED 0.934, answered 24/25, new `baseline.json`;
+  ADR 0040)
 - Optional experiment (V1) skipped 2026-12-12 (your call); stays on the backlog
-- [ ] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once
+- [x] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once (`.claude/skills/rag-retrieval`,
+  replaces the planned `rag-eval` in DESIGN 17)
 
 ### Slice 10 — UI: Research
 - [x] Sources carry a nullable `url` (filing: EDGAR document from `research_filings.source_url` via `SearchHit`; news:
@@ -665,10 +669,12 @@ UI slices per milestone follow [ADR 0007](decisions/0007-ui-delivery-strategy.md
 every screen has loading, empty and error states. Contingency cut order (nothing planned to be cut) is in the ADR.
 
 - [ ] **M1 (F2)** News pipeline: see the [M1 section](#m1-f2--news-pipeline) above
-- [ ] **M2 (F3)** Research (RAG over SEC filings and news): see the [M2 section](#m2-f3--research-cited-qa-over-sec-filings-and-news) above
+- [x] **M2 (F3)** Research (RAG over SEC filings and news): see the [M2 section](#m2-f3--research-cited-qa-over-sec-filings-and-news) above
   (D1 embedding revisit -> slice 3, prompt v2 + eval comparability -> slice 1, Research UI -> slice 10)
   - [ ] Classification prompt v3 (ADR 0024): `PRODUCT` still predicted 47x for 14 true, relevance `HIGH` 34x for 18;
     `OTHER` -> `MACRO` (10); item listed under a related ticker (`KO` vs `COKE`); definitions + synthetic examples only
+  - [ ] Finish the local embedding model comparison (slice 4 item, ADR 0028): qwen3-embedding:0.6b, then decide;
+    drop `briefwise_cmp_gemma` / `briefwise_cmp_qwen`
 - [ ] **M3 (F4)** Volatility/VaR forecast, risk alerts, backtest, MLflow
   - [ ] Portfolio data rules before risk uses weights: stored vs derived weight (Domain Questions Log 2026-10-16),
     weights-sum invariant, rounding of the daily move, one policy for an unknown held instrument (2026-11-07) -> ADR

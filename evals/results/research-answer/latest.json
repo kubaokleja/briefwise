@@ -6,29 +6,38 @@
     "judgeModel" : "claude-sonnet-5-5",
     "judgePromptVersion" : "v1",
     "answerModel" : "claude-haiku-5-5",
-    "answerPromptVersion" : "v1",
+    "answerPromptVersion" : "v3",
     "searchMode" : "VECTOR",
-    "answeredAnchorRetrieved" : 1.0,
-    "supported" : 0.875
+    "answeredAnchorRetrieved" : 0.96,
+    "supported" : 0.9340659340659341
   },
-  "ranAt" : "2026-12-12T19:58:51.498844Z",
+  "ranAt" : "2026-12-13T18:30:24.549016200Z",
   "gate" : {
-    "verdict" : "NO_BASELINE",
-    "judgeGated" : false,
-    "message" : "no baseline yet; commit latest.json as baseline.json to start the drop check",
+    "verdict" : "PASSED",
+    "judgeGated" : true,
+    "message" : "compared with the baseline, max drop 5.0 pp",
     "failures" : [ ],
     "notes" : [
       "\"I don't know\" accuracy 1.000 (7/7) meets >= 0.85",
-      "answered rate (anchor retrieved) 1.000 (25/25) meets >= 0.80",
-      "judge SUPPORTED 0.875 (84/96) misses >= 0.90 (not gated: judge not calibrated)",
-      "judge UNSUPPORTED 0.000 (0/96) meets <= 0.05"
+      "answered rate (anchor retrieved) 0.960 (24/25) meets >= 0.80",
+      "judge SUPPORTED 0.934 (85/91) meets >= 0.90",
+      "judge UNSUPPORTED 0.011 (1/91) meets <= 0.05",
+      "measured change: answer prompt v3 vs v1",
+      "answered rate (anchor retrieved) 0.960 vs baseline 1.000 (-4.0 pp)",
+      "judge SUPPORTED 0.934 vs baseline 0.875 (+5.9 pp)"
     ]
   },
+  "calibration" : {
+    "judgePromptVersion" : "v1",
+    "pairs" : 96,
+    "percentAgreement" : 0.9479166666666666,
+    "kappa" : 0.7101449275362315
+  },
   "cost" : {
-    "answerBatchId" : "msgbatch_01SN3qgQqRY1geU8FsYiM1aA",
-    "answerUsd" : 0.01200819,
-    "judgeBatchId" : "msgbatch_016QxEreDQwwxJgdc8tpFHDd",
-    "judgeUsd" : 0.13495100
+    "answerBatchId" : "msgbatch_01Q5d4gt7HafAyXtdL1SWoWV",
+    "answerUsd" : 0.01135855,
+    "judgeBatchId" : "msgbatch_012NfmT8JPsWVepM36oJXp53",
+    "judgeUsd" : 0.12698025
   },
   "metrics" : {
     "cases" : 45,
@@ -38,49 +47,49 @@
       "value" : 1.0
     },
     "answeredAnchorRetrieved" : {
-      "hits" : 25,
+      "hits" : 24,
       "total" : 25,
-      "value" : 1.0
+      "value" : 0.96
     },
     "answeredAll" : {
-      "hits" : 29,
+      "hits" : 28,
       "total" : 38,
-      "value" : 0.7631578947368421
+      "value" : 0.7368421052631579
     },
     "supported" : {
-      "hits" : 84,
-      "total" : 96,
-      "value" : 0.875
+      "hits" : 85,
+      "total" : 91,
+      "value" : 0.9340659340659341
     },
     "partial" : {
-      "hits" : 12,
-      "total" : 96,
-      "value" : 0.125
+      "hits" : 5,
+      "total" : 91,
+      "value" : 0.054945054945054944
     },
     "unsupported" : {
-      "hits" : 0,
-      "total" : 96,
-      "value" : 0.0
+      "hits" : 1,
+      "total" : 91,
+      "value" : 0.01098901098901099
     },
     "unjudged" : {
       "hits" : 0,
-      "total" : 96,
+      "total" : 91,
       "value" : 0.0
     },
     "complianceRefusals" : 0,
     "fallbacks" : 0,
     "claimsKept" : {
-      "hits" : 96,
-      "total" : 101,
-      "value" : 0.9504950495049505
+      "hits" : 91,
+      "total" : 97,
+      "value" : 0.9381443298969072
     },
     "anchorCited" : {
-      "hits" : 24,
-      "total" : 29,
-      "value" : 0.8275862068965517
+      "hits" : 23,
+      "total" : 28,
+      "value" : 0.8214285714285714
     },
     "dropReasons" : {
-      "QUOTE_NOT_FOUND" : 1,
+      "QUOTE_NOT_FOUND" : 2,
       "UNGROUNDED_NUMBER" : 4
     }
   },
@@ -93,9 +102,8 @@
       "anchorCited" : false,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 3,
+      "claims" : 2,
       "verdicts" : [
-        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
       ]
@@ -108,8 +116,10 @@
       "anchorCited" : false,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 4,
+      "claims" : 6,
       "verdicts" : [
+        "SUPPORTED",
+        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
@@ -125,8 +135,10 @@
       "refusedByCompliance" : false,
       "fallback" : false,
       "claims" : 3,
+      "dropped" : [
+        "UNGROUNDED_NUMBER"
+      ],
       "verdicts" : [
-        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
       ]
@@ -140,10 +152,8 @@
       "refusedByCompliance" : false,
       "fallback" : false,
       "claims" : 4,
-      "dropped" : [
-        "QUOTE_NOT_FOUND"
-      ],
       "verdicts" : [
+        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
@@ -167,7 +177,10 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 2,
+      "claims" : 3,
+      "dropped" : [
+        "QUOTE_NOT_FOUND"
+      ],
       "verdicts" : [
         "SUPPORTED",
         "SUPPORTED"
@@ -176,14 +189,14 @@
     {
       "id" : "amzn-03",
       "kind" : "ANSWERABLE",
-      "status" : "NO_ANSWER",
+      "status" : "ANSWERED",
       "anchorRetrieved" : false,
       "anchorCited" : false,
       "refusedByCompliance" : false,
       "fallback" : false,
       "claims" : 1,
-      "dropped" : [
-        "UNGROUNDED_NUMBER"
+      "verdicts" : [
+        "PARTIAL"
       ]
     },
     {
@@ -199,7 +212,7 @@
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
-        "SUPPORTED",
+        "PARTIAL",
         "SUPPORTED",
         "SUPPORTED"
       ]
@@ -212,12 +225,11 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 4,
+      "claims" : 3,
       "verdicts" : [
         "SUPPORTED",
         "SUPPORTED",
-        "SUPPORTED",
-        "PARTIAL"
+        "SUPPORTED"
       ]
     },
     {
@@ -232,7 +244,7 @@
       "verdicts" : [
         "SUPPORTED",
         "SUPPORTED",
-        "SUPPORTED"
+        "PARTIAL"
       ]
     },
     {
@@ -250,7 +262,7 @@
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
-        "PARTIAL"
+        "SUPPORTED"
       ]
     },
     {
@@ -261,9 +273,8 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 4,
+      "claims" : 3,
       "verdicts" : [
-        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
@@ -292,8 +303,9 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 2,
+      "claims" : 3,
       "verdicts" : [
+        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
       ]
@@ -360,12 +372,11 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 4,
+      "claims" : 3,
       "verdicts" : [
         "SUPPORTED",
         "SUPPORTED",
-        "SUPPORTED",
-        "PARTIAL"
+        "SUPPORTED"
       ]
     },
     {
@@ -394,8 +405,8 @@
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
-        "PARTIAL",
-        "SUPPORTED"
+        "SUPPORTED",
+        "PARTIAL"
       ]
     },
     {
@@ -406,10 +417,11 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 5,
+      "claims" : 4,
+      "dropped" : [
+        "QUOTE_NOT_FOUND"
+      ],
       "verdicts" : [
-        "SUPPORTED",
-        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
@@ -425,9 +437,9 @@
       "fallback" : false,
       "claims" : 4,
       "verdicts" : [
-        "PARTIAL",
         "SUPPORTED",
-        "PARTIAL",
+        "SUPPORTED",
+        "SUPPORTED",
         "SUPPORTED"
       ]
     },
@@ -457,11 +469,11 @@
       "fallback" : false,
       "claims" : 6,
       "dropped" : [
+        "UNGROUNDED_NUMBER",
         "UNGROUNDED_NUMBER"
       ],
       "verdicts" : [
-        "PARTIAL",
-        "PARTIAL",
+        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED"
@@ -509,8 +521,9 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 1,
+      "claims" : 2,
       "verdicts" : [
+        "SUPPORTED",
         "SUPPORTED"
       ]
     },
@@ -522,9 +535,8 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 5,
+      "claims" : 4,
       "verdicts" : [
-        "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
         "SUPPORTED",
@@ -544,17 +556,12 @@
     {
       "id" : "xom-03",
       "kind" : "ANSWERABLE",
-      "status" : "ANSWERED",
+      "status" : "NO_ANSWER",
       "anchorRetrieved" : true,
-      "anchorCited" : true,
+      "anchorCited" : false,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 3,
-      "verdicts" : [
-        "SUPPORTED",
-        "PARTIAL",
-        "SUPPORTED"
-      ]
+      "claims" : 0
     },
     {
       "id" : "multi-01",
@@ -584,11 +591,12 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 4,
+      "claims" : 5,
       "verdicts" : [
         "SUPPORTED",
-        "PARTIAL",
-        "PARTIAL",
+        "SUPPORTED",
+        "SUPPORTED",
+        "UNSUPPORTED",
         "SUPPORTED"
       ]
     },
@@ -600,9 +608,10 @@
       "anchorCited" : true,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 1,
+      "claims" : 2,
       "verdicts" : [
-        "SUPPORTED"
+        "SUPPORTED",
+        "PARTIAL"
       ]
     },
     {
@@ -621,18 +630,12 @@
     {
       "id" : "multi-06",
       "kind" : "MULTI_TICKER",
-      "status" : "ANSWERED",
+      "status" : "NO_ANSWER",
       "anchorRetrieved" : false,
       "anchorCited" : false,
       "refusedByCompliance" : false,
       "fallback" : false,
-      "claims" : 2,
-      "dropped" : [
-        "UNGROUNDED_NUMBER"
-      ],
-      "verdicts" : [
-        "PARTIAL"
-      ]
+      "claims" : 0
     },
     {
       "id" : "none-01",

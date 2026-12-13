@@ -1,97 +1,92 @@
 key,judgePrompt,verdict,reason
-aapl-01#0,v1,SUPPORTED,"F1 states the fiscal 2026 fourth quarter company gross margin was 47.9 percent, including a favorable impact of approximately 1 percentage point from tariff refunds."
+aapl-01#0,v1,SUPPORTED,"F1 states Apple's fiscal fourth quarter gross margin was 47.9 percent, including a favorable impact of approximately 1 percentage point from tariff refunds."
 aapl-01#1,v1,SUPPORTED,F1 states that diluted EPS of $2.10 for the fiscal 2026 fourth quarter included a favorable impact of $0.05 from tariff refunds.
-aapl-01#2,v1,SUPPORTED,"F2 states the company is experiencing supply constraints and rising costs for key components including advanced semiconductors, memory and storage, and expects these trends to intensify for memory and storage components."
-aapl-02#0,v1,SUPPORTED,"F2 says new tariffs were announced beginning in Q2 2025, including additional tariffs on imports from China mainland, India, Japan, South Korea, Taiwan, Vietnam and the EU; the claim omits the EU and 'among others', which does not change the meaning."
+aapl-02#0,v1,SUPPORTED,"F2 states that beginning in the second quarter of 2025, new tariffs were announced on U.S. imports, including additional tariffs on imports from the listed countries and the EU, among others."
 aapl-02#1,v1,SUPPORTED,"F2 states that tariffs and other measures applied to the Company's products or components can materially and adversely affect its business, results of operations and financial condition, including supply chain, pricing and gross margin."
-aapl-02#2,v1,SUPPORTED,F2 states the ultimate impact remains uncertain and depends on whether additional U.S. tariffs are imposed and to what extent other countries implement retaliatory tariffs or measures.
-aapl-02#3,v1,SUPPORTED,"F2 says the January 14, 2026 initial results of the Section 232 semiconductor investigation did not impose additional tariffs affecting the Company's products; the claim's wording that the investigation itself imposed none is a minor paraphrase."
-aapl-03#0,v1,SUPPORTED,"F4 states that on November 9, 2026 Apple consummated the issuance and sale of multiple series of Floating Rate Notes and Fixed Rate Notes."
-aapl-03#1,v1,SUPPORTED,"F4 lists $2,000,000,000 of 5.350% Notes due 2036, and every other series listed is smaller ($500M, $750M, $1B, $1B, $1B, $1.25B), so it is the largest."
-aapl-03#2,v1,SUPPORTED,"F4 says the Notes are issued under an indenture dated as of November 1, 2024 between Apple and The Bank of New York Mellon Trust Company, N.A., as trustee."
-aapl-04#0,v1,SUPPORTED,"F1 states Apple's fiscal 2026 first quarter revenue was $143.8 billion, up 16 percent year over year."
-aapl-04#1,v1,SUPPORTED,"F4's net sales by category table lists iPhone at $85,269 million versus $69,138 million in the comparative column, which is an increase; the 'a year earlier' period is the natural reading of the comparison column."
-aapl-04#2,v1,SUPPORTED,"F1 quotes Tim Cook saying Services achieved an all-time revenue record, up 14 percent from a year ago, matching the claim and its attribution."
-amzn-02#0,v1,SUPPORTED,"F5 states Amazon closed the sale of £1.25 billion of 5.200% 2029 notes along with £1 billion each of 2032, 2038 and 2045 notes, all pound-denominated."
+aapl-02#2,v1,SUPPORTED,"F2 says the ultimate impact remains uncertain and depends on several factors, including whether additional or incremental U.S. tariffs or other measures are announced or imposed."
+aapl-02#3,v1,SUPPORTED,"F2 states that the January 14, 2026 announcement of initial results of the Section 232 semiconductor investigation did not impose any additional tariffs affecting the Company's products."
+aapl-02#4,v1,SUPPORTED,"The table gives Greater China net sales of $82,378M in 2026 versus $64,377M in 2025 (+28%), and the text attributes the increase primarily to higher iPhone and Mac net sales."
+aapl-02#5,v1,SUPPORTED,"The F4 table lists 2026 net sales of $82,378M for Greater China, $30,908M for Japan and $39,861M for Rest of Asia Pacific, matching the claim."
+aapl-03#0,v1,SUPPORTED,"F4 states Apple consummated on November 9, 2026 the sale of $500,000,000 of 2028 Floating Rate Notes together with several other series of notes."
+aapl-03#1,v1,SUPPORTED,"F4 states the Notes are issued pursuant to an indenture dated as of November 1, 2024 between Apple and The Bank of New York Mellon Trust Company, N.A., as trustee."
+aapl-04#0,v1,SUPPORTED,"F1 states Apple's fiscal 2026 first quarter ended December 27, 2025 revenue was $143.8 billion, up 16 percent year over year."
+aapl-04#1,v1,SUPPORTED,"The statement of operations in F2 shows total net sales of $143,756 million for the three months ended December 27, 2025 and $124,300 million for December 28, 2024, in millions."
+aapl-04#2,v1,SUPPORTED,"F4 lists iPhone net sales of $85,269 million versus $69,138 million in the net sales by category table; the three-month period and prior-year comparison are consistent with the condensed statements and balance sheet date of December 27, 2025."
+aapl-04#3,v1,SUPPORTED,"F1 quotes Tim Cook saying iPhone had its best-ever quarter and that Services achieved an all-time revenue record, up 14 percent from a year ago."
+amzn-02#0,v1,SUPPORTED,"F5 states Amazon closed the sale of £1,250,000,000 aggregate principal amount of 5.200% notes due 2029 on September 14, 2026."
 amzn-02#1,v1,SUPPORTED,F5 states the aggregate public offering price was £4.242 billion and estimated net proceeds were approximately £4.235 billion.
-msft-01#0,v1,SUPPORTED,"F1 lists Microsoft Cloud revenue up 30% to $63.9 billion in Q1 FY2027 versus Q1 FY2026, matching the claim's figures and period."
-msft-01#1,v1,SUPPORTED,"F1 states Azure revenue increased 48% and F2 states Azure revenue increased $10.8 billion or 48% within the Agents and Infra segment, matching the claim."
-msft-01#2,v1,SUPPORTED,"F2 states Microsoft 365 commercial cloud revenue rose 17% driven by higher revenue per user, reflecting continued upsell to premium seat offerings, which matches the claim."
-msft-01#3,v1,SUPPORTED,"F2 states that Industry solutions cloud revenue increased 10% with growth in Dynamics 365 and LinkedIn Talent Solutions, matching the claim."
-msft-01#4,v1,SUPPORTED,"F1 states in the first-quarter fiscal 2027 highlights that commercial remaining performance obligation increased 73% to $677 billion, which matches the claim."
-msft-01#5,v1,SUPPORTED,"F2 states cost of revenue rose $6.2 billion or 35% driven by investments in datacenter infrastructure to support growing customer demand across Azure and Microsoft 365 cloud, matching the claim."
+amzn-03#0,v1,PARTIAL,"The passage supports AWS growing 24% as the fastest growth in 13 quarters, but it does not give the February 2026 date of the announcement."
+msft-01#0,v1,SUPPORTED,F1 states that Microsoft Cloud revenue increased 30% to $63.9 billion in the first quarter of fiscal 2027 compared with the first quarter of fiscal 2026.
+msft-01#1,v1,SUPPORTED,"F2 states Azure revenue increased $10.8 billion or 48% for the three months ended September 30, 2026 compared with the three months ended September 30, 2025."
+msft-01#2,v1,SUPPORTED,"F1 lists, among the first quarter of fiscal year 2027 highlights versus the prior-year quarter, that commercial remaining performance obligation increased 73% to $677 billion."
+msft-01#3,v1,PARTIAL,"The 17% increase and higher revenue per user are stated, but F2 also names increased consumption of usage-based services, primarily in GitHub Copilot, as a driver, so the claim presents revenue per user as the only cause."
+msft-01#4,v1,SUPPORTED,"F2 states that Industry solutions cloud revenue increased 10% with growth in Dynamics 365 and LinkedIn Talent Solutions, matching the claim."
+msft-01#5,v1,SUPPORTED,F2 states in the Agents and Infra section that cost of revenue rose $6.2 billion or 35% driven by datacenter infrastructure investments to support growing demand across Azure and Microsoft 365 cloud.
 msft-02#0,v1,SUPPORTED,"F1, F2 and F5 state word for word that Microsoft is a major investor in OpenAI and will continue to receive revenue-sharing payments."
-msft-02#1,v1,SUPPORTED,"F1, F2 and F5 state that Microsoft holds rights to OpenAI's intellectual property, including models and infrastructure, for integration into its products."
-msft-02#2,v1,SUPPORTED,F1 and F5 state a long-term strategic partnership with OpenAI originally established in 2019 that Microsoft extended in October 2025 and April 2026.
-msft-02#3,v1,PARTIAL,"The table shows a Net Impact from OpenAI of $(3,293) million on net income, but it does not say this ""reduced"" net income; it is the difference between a $(207) million impact in 2026 and a $3,086 million impact in 2025 in the adjustment, so the causal wording is a stretch."
-msft-03#0,v1,SUPPORTED,"F1 states that on September 2, 2026 Microsoft announced a change in reportable segments and that beginning in fiscal year 2027 it will report two segments: Agents and Infra, and Devices and Consumer."
-msft-03#1,v1,SUPPORTED,Both F3 and F4 state that the segment reporting changes align the segments with how the company currently manages its business.
-msft-03#2,v1,SUPPORTED,"F2 says that to provide transparency to investors, Microsoft is updating its product and services reporting definitions to better represent the businesses as it manages them today."
-msft-04#0,v1,SUPPORTED,"F2, a Microsoft risk factor passage, states word for word that issues in the development, deployment, and use of AI may result in reputational or competitive harm or liability."
-msft-04#1,v1,SUPPORTED,F2 states that Microsoft's AI models and training methodologies may be flawed and that datasets may contain biased or inaccurate information.
-msft-04#2,v1,SUPPORTED,"F2 states word for word that content generated by AI systems may be offensive, illegal, inaccurate, or otherwise harmful."
-msft-04#3,v1,SUPPORTED,"F2 states that the company's implementation of AI systems could result in legal liability, regulatory action, litigation, brand, reputational, or competitive harm, which matches the claim."
-msft-04#4,v1,SUPPORTED,F1 states that AI models may behave in ways that are difficult to predict and may result in unintended consequences or harm; the claim's reference to a 10-Q filing is not contradicted by the passage.
-msft-04#5,v1,PARTIAL,"F1 supports manipulation through prompts or other inputs to disclose sensitive information or take unauthorized actions, but nothing in the passage identifies the document as a 10-Q, so that attribution is unsupported."
-nvda-01#0,v1,SUPPORTED,F4 and F5 both state that the company incurred a $4.5 billion charge in Q1 fiscal 2026 tied to H20 excess inventory and purchase obligations.
-nvda-01#1,v1,SUPPORTED,"F4 says that as a result of the April 2025 USG license requirement for H20, the company incurred a $4.5 billion charge for excess inventory and purchase obligations as H20 demand diminished."
-nvda-01#2,v1,SUPPORTED,F2 and F5 both state that as of the end of fiscal year 2026 the company was effectively foreclosed from competing in China's data center computing/compute market.
-nvda-01#3,v1,SUPPORTED,F2 and F5 state that the company's effective foreclosure from the China market helped competitors build larger developer and customer ecosystems to challenge it worldwide.
-nvda-02#0,v1,SUPPORTED,"F2 states record Data Center revenue of $75.2 billion, up 92% from a year ago, in the first quarter of fiscal 2027."
+msft-02#1,v1,SUPPORTED,"The passages state verbatim that Microsoft holds rights to OpenAI's intellectual property, including models and infrastructure, for integration into its products."
+msft-02#2,v1,SUPPORTED,F1 and F5 state the long-term strategic partnership with OpenAI was originally established in 2019 and was extended in October 2025 and April 2026.
+msft-03#0,v1,SUPPORTED,"F1 says Microsoft posted materials on September 2, 2026 announcing a change in reportable segments, with two segments (Agents and Infra; Devices and Consumer) beginning in fiscal year 2027."
+msft-03#1,v1,SUPPORTED,F4 states that the segment reporting changes align the segments with how the company currently manages its business.
+msft-03#2,v1,PARTIAL,"The passage says transparency to investors is a purpose of updating the product and services reporting definitions, not of the segment changes themselves, and the phrasing 'With these segment changes and to provide transparency' does not state that the segment changes were made for that purpose."
+msft-04#0,v1,SUPPORTED,"F2 opens with this exact statement as a risk factor, and the claim attributes it to the company without adding anything."
+msft-04#1,v1,SUPPORTED,F2 states that AI models and their training methodologies may be flawed and that datasets may contain biased or inaccurate information.
+msft-04#2,v1,SUPPORTED,"F2 states in Microsoft's risk factor that content generated by AI systems may be offensive, illegal, inaccurate, or otherwise harmful, which matches the claim."
+msft-04#3,v1,SUPPORTED,"F2 states word for word that the company's implementation of AI systems could result in legal liability, regulatory action, litigation, brand, reputational, or competitive harm, or other adverse impacts."
+msft-04#4,v1,SUPPORTED,"F1 states that during training, evaluation and deployment AI models may behave in ways that are difficult to predict, prevent, detect, attribute, contain, mitigate, evaluate, or audit, and may result in unintended consequences or harm, and the claim attributes this to the company as a risk."
+msft-04#5,v1,SUPPORTED,Both F1 and F2 state word for word that companion or highly-personalized AI systems may result in over-reliance or dependence by users that is harmful.
+nvda-01#0,v1,SUPPORTED,"F4 and F5 both state the $4.5 billion Q1 fiscal 2026 H20 charge for excess inventory and purchase obligations, as demand for H20 products diminished."
+nvda-01#1,v1,SUPPORTED,"F2 and F5 both state, in the company's own words, that as of the end of fiscal year 2026 it was effectively foreclosed from competing in China's data center computing/compute market."
+nvda-01#2,v1,SUPPORTED,"Both F2 and F5 state that the company's effective foreclosure from the China market helped competitors build larger developer and customer ecosystems to challenge it worldwide, matching the claim."
+nvda-02#0,v1,SUPPORTED,"F5 states Data Center revenue of $75.2 billion, up 92% year over year and 21% sequentially, for the quarter ended Apr 26, 2026, which the passage identifies as the first quarter of fiscal 2027."
 nvda-02#1,v1,SUPPORTED,"F5 states Data Center revenue rose 92% year over year and 21% sequentially, driven by the Blackwell 300 ramp and demand for InfiniBand, Spectrum-X Ethernet, and NVLink solutions."
-nvda-02#2,v1,SUPPORTED,F5 says Data Center revenue was up 21% sequentially and that hyperscaler revenue increased sequentially and remained at approximately 50% of Data Center revenue.
+nvda-02#2,v1,SUPPORTED,"F5 states almost word for word that hyperscaler revenue increased sequentially and stayed at about 50% of Data Center revenue, with the other 50% coming from diversified customers including AI Clouds, industrial, enterprise and sovereign."
 nvda-03#0,v1,SUPPORTED,"F1 states that on September 2, 2026 NVIDIA entered into a definitive agreement to acquire Hugging Face, Inc."
-nvda-03#1,v1,SUPPORTED,"F1 states the approximately $11.9 billion purchase price payable to Hugging Face stockholders, subject to certain adjustments, matching the claim."
-nvda-04#0,v1,SUPPORTED,F3 says that as of the end of Q2 FY2027 the company could ship uncontrolled products such as gaming and workstation GPUs to China while being effectively foreclosed from the China data center compute market.
-nvda-04#1,v1,SUPPORTED,F3 states that under the current rules and geopolitical landscape the company is unable to create and deliver a competitive product for wide distribution in China's data center market with approval from both the USG and the Chinese government.
-nvda-04#2,v1,SUPPORTED,"The passages say the USG informed the company in April 2025 that a license is required to export H20 chips to China, and that the company incurred a $4.5 billion H20 charge for excess inventory and purchase obligations."
-nvda-04#3,v1,SUPPORTED,"F1 states the company has not generated any revenue to date under the H200 licensing program, which covers shipments to specific China-based customers."
-jpm-01#0,v1,SUPPORTED,"F1's table shows a 3Q26 provision for credit losses of $2,743 million, in a $ millions table covering the third quarter of 2026."
-jpm-01#1,v1,SUPPORTED,"F2 states third-quarter 2026 credit costs of $2.7 billion, with $2.2 billion of net charge-offs and a $539 million net reserve build, exactly as claimed."
-jpm-02#0,v1,SUPPORTED,"F2 attributes this exact statement to Jamie Dimon, Chairman and CEO, listing the same factors that 'continue to shift under the surface'."
+nvda-03#1,v1,SUPPORTED,"F1 states the transaction includes an approximately $11.9 billion purchase price payable to Hugging Face stockholders, subject to certain adjustments, which matches the claim."
+nvda-03#2,v1,SUPPORTED,"F1 says the transaction is expected to close in the first half of 2027, subject to customary closing conditions including receipt of required regulatory approvals."
+nvda-04#0,v1,SUPPORTED,F3 states that as of the end of Q2 fiscal 2027 the company could ship uncontrolled products such as gaming and workstation GPUs to China but was effectively foreclosed from China's data center compute market.
+nvda-04#1,v1,SUPPORTED,F1 states that to date NVIDIA has not generated any revenue under the H200 licensing program and does not yet know whether any imports will be allowed into China.
+nvda-04#2,v1,SUPPORTED,F3 states that under current rules and geopolitical conditions the company is unable to create and deliver a competitive product for wide distribution in China's data center market with approval from both the USG and the Chinese government.
+nvda-04#3,v1,SUPPORTED,"F5 states the $4.5 billion H20 charge in Q1 fiscal 2026 for excess inventory and purchase obligations, as demand for H20 products diminished."
+jpm-01#0,v1,SUPPORTED,"The table in F1 shows a provision for credit losses of $2,743 million in 3Q26 and $3,403 million in 3Q25, matching the claim."
+jpm-01#1,v1,SUPPORTED,"F2 states credit costs of $2.7 billion with $2.2 billion of net charge-offs and a $539 million net reserve build, matching the claim."
+jpm-02#0,v1,SUPPORTED,"F2 attributes this statement to Jamie Dimon, listing the same factors as continuing to shift under the surface."
 jpm-02#1,v1,SUPPORTED,"F2 quotes Dimon saying these forces may be manageable but the firm remains prepared for a wide range of outcomes, which matches the claim."
-jpm-04#0,v1,SUPPORTED,"F3 states that on June 1, 2026 JPMorgan Chase will redeem all 200,000 outstanding shares of its 3.65% Series KK Preferred Stock."
-jpm-04#1,v1,SUPPORTED,"F3 states the Series KK Preferred Stock is represented by 2,000,000 depositary shares, each representing a one-tenth interest in a share of Series KK Preferred Stock."
-jpm-04#2,v1,SUPPORTED,"F3 states the redemption price per Series KK share is $10,000, equivalent to $1,000 per depositary share, matching the claim exactly."
-jpm-04#3,v1,PARTIAL,"F1 says JPMorgan issued a press release on May 27, 2026 announcing the redemption, but it never identifies the document as an 8-K or says the filing is dated May 27, 2026."
-jpm-05#0,v1,SUPPORTED,F2 states Markets revenue up 15% YoY with Fixed Income Markets down 4% and Equity Markets up 49% in the third-quarter 2026 results.
-jnj-01#0,v1,SUPPORTED,"F1 states the STELARA decline from biosimilar competition had an approximately 6.2% negative impact on worldwide operational sales in fiscal 2025, with 7.6% U.S. and 4.4% international."
-jnj-01#1,v1,SUPPORTED,F4 states that in fiscal Q2 2026 the STELARA sales decline due to biosimilar competition had a negative impact of approximately 4.6% on worldwide operational sales.
-jnj-01#2,v1,SUPPORTED,F3 states that in fiscal Q3 2026 the STELARA sales decline due to biosimilar competition had a negative impact of approximately 4.2% on worldwide operational sales.
-jnj-01#3,v1,PARTIAL,"The passage states STELARA's roughly 760 basis point offset to growth in Immunology, but that comment sits in the results discussion, not in the July 2026 guidance table, and it also names REMICADE as an offset."
-jnj-01#4,v1,SUPPORTED,"F2 states that the Company expects continued global launches of STELARA biosimilars, which will continue to negatively impact STELARA sales, and the claim attributes this to the company as an expectation."
-jnj-02#0,v1,SUPPORTED,F1 states the combined Firefly acquisition and Sail transaction are expected to reduce 2026 Adjusted Operational EPS and Adjusted EPS by approximately $0.64.
-jnj-02#1,v1,SUPPORTED,F1 states the roughly $0.64 reduction to 2026 Adjusted Operational EPS and Adjusted EPS consists of about $0.46 from the Firefly acquisition and about $0.18 from the Sail transaction.
-jnj-02#2,v1,SUPPORTED,"F1 gives updated 2026 adjusted operational EPS guidance of $10.86-$11.01 with a $10.94 midpoint, and a $0.64 decrease from the July 15 guidance due to the transactions."
-jnj-02#3,v1,SUPPORTED,"F3 states J&J expects the transaction to dilute adjusted operational EPS and adjusted EPS by approximately $0.46 in 2026, matching the claim and its attribution to the company."
-jnj-02#4,v1,SUPPORTED,F2 states that the combination of the Firefly and Sail transactions is expected to reduce 2027 Adjusted Operational EPS and Adjusted EPS by approximately $1.36.
-jnj-03#0,v1,PARTIAL,"The $5.5 billion commitment and first payment of no more than $3 billion in 2027 are stated, but the passage covers a proposed resolution of ovarian talc litigation conditioned on 95% plaintiff participation, not all remaining talc litigation, and does not say it was announced in this passage."
-jnj-03#1,v1,SUPPORTED,"The press release headline states the resolution eliminates expense associated with litigating the remaining 76,000 ovarian talc claims, which matches the claim and is attributed to the company."
-jnj-03#2,v1,PARTIAL,"F4 says the resolution requires and is conditioned on, among other criteria, lead plaintiff firm participation representing at least 95% of remaining claims, but the claim omits that this applies to all ovarian talc litigation in state and federal court and that other criteria exist."
-jnj-03#3,v1,SUPPORTED,"F2 states the Company has been and could in the future be required to pay significant amounts from settlements or judgments in these matters, potentially in excess of accruals."
-ko-01#0,v1,SUPPORTED,"F1 states that on July 16, 2026 Coca-Cola announced that fairlife identified unauthorized third-party access to a portion of its systems in connection with a ransomware event."
-ko-01#1,v1,SUPPORTED,F1 states that US production at fairlife is temporarily suspended due to the incident and that Canada production operations are not currently impacted.
-ko-01#2,v1,SUPPORTED,F4 says a majority of production operations have resumed at fairlife's U.S. operations after the ransomware event; the 'later quarterly report' framing is consistent with the passage referencing the July 2026 8-K as previously disclosed.
-ko-01#3,v1,SUPPORTED,"F4 states that the Company believes the fairlife ransomware incident has not had, and is not reasonably likely to have, a material impact on its financial condition or results of operations, and the claim presents it as a belief."
-ko-02#0,v1,PARTIAL,"The table shows 5% consolidated unit case volume growth for the three months ended July 3, 2026, but the passages never call that period the second quarter of 2026."
-ko-02#1,v1,PARTIAL,"The 4% EMEA increase and the 9% decline in juice, value-added dairy and plant-based beverages are both stated, but the claim omits that the decline was driven by the Nigeria finished product operations sale and was offset by growth in other categories."
-ko-02#2,v1,SUPPORTED,"F2 states that Latin America unit case volume increased 3% in the three months ended July 3, 2026, and that Mexico's unit case volume was even."
-ko-02#3,v1,SUPPORTED,"F5 states that, in aggregate, innovation contributed to the company's 5% volume growth during the quarter, which matches the claim."
-ko-02#4,v1,SUPPORTED,F1 states word for word that concentrate sales were 1 point behind unit case volume due to the timing of concentrate shipments.
+jpm-04#0,v1,SUPPORTED,"F3 states that on June 1, 2026 JPMorgan Chase will redeem all 200,000 outstanding shares of its 3.65% Fixed-Rate Reset Non-Cumulative Preferred Stock, Series KK."
+jpm-04#1,v1,SUPPORTED,"F3 states the Series KK shares are represented by 2,000,000 depositary shares, each a one-tenth interest in a share of Series KK Preferred Stock."
+jpm-04#2,v1,SUPPORTED,"F3 states the redemption price per share is $10,000, equivalent to $1,000 per depositary share."
+jpm-05#0,v1,SUPPORTED,"F2 states for third-quarter 2026 that Markets revenue was up 15% YoY, with Fixed Income Markets down 4% and Equity Markets up 49%, matching the claim."
+jnj-01#0,v1,SUPPORTED,F1 states the STELARA sales decline due to biosimilar competition had a negative impact of approximately 6.2% on worldwide operational sales in fiscal 2025.
+jnj-01#1,v1,SUPPORTED,"F3 states that in the fiscal third quarter of 2026 the STELARA sales decline, due to biosimilar competition, had a negative impact of approximately 4.2% on worldwide operational sales."
+jnj-01#2,v1,SUPPORTED,F4 states that in the fiscal second quarter of 2026 the STELARA sales decline due to biosimilar competition had a negative impact of approximately 4.6% on worldwide operational sales.
+jnj-01#3,v1,SUPPORTED,F4 states the STELARA negative impact was approximately 6.6% on U.S. operational sales and approximately 2.1% on international operational sales in fiscal Q2 2026.
+jnj-01#4,v1,PARTIAL,"The passage states growth was partially offset by STELARA (approx. 760 bps impact), but it never identifies the document as a July 2026 8-K (July 2026 only labels a guidance column), and the claim omits that the offset also involved REMICADE, IMBRUVICA and ZYTIGA."
+jnj-02#0,v1,SUPPORTED,F1 states the combined Firefly and Sail transactions are expected to reduce both Adjusted Operational EPS and Adjusted EPS by approximately $0.64 in 2026.
+jnj-02#1,v1,SUPPORTED,"F1 says the combined transactions are expected to reduce Adjusted Operational EPS and Adjusted EPS by about $0.64 in 2026, made up of about $0.46 from Firefly and about $0.18 from Sail."
+jnj-02#2,v1,SUPPORTED,"F3 states J&J expects the transaction to dilute both adjusted operational EPS and adjusted EPS by approximately $0.46 in 2026, and the passage ties the transaction to Firefly Bio."
+jnj-03#0,v1,SUPPORTED,"F1 states J&J reached an agreement for a comprehensive resolution of the remaining talc litigation, conditioned on, among other things, express participation of at least 95% of the remaining claims."
+jnj-03#1,v1,SUPPORTED,"F4 states the per-claim payment resolution with a $5.5 billion company commitment, a first payment of no more than $3 billion in 2027, and no additional payments due before 2028."
+jnj-03#2,v1,SUPPORTED,"F2 states in the risk factors that the Company has been and could in the future be required to pay significant amounts from settlements or judgments, potentially in excess of accruals."
+jnj-03#3,v1,SUPPORTED,"F4 states Johnson & Johnson made the commercial decision to discontinue talc-based JOHNSON'S Baby Powder globally in 2023, matching the claim."
+ko-01#0,v1,SUPPORTED,"F1 states that on July 16, 2026 Coca-Cola announced fairlife identified unauthorized third-party access to a portion of its systems, including production-related systems, in connection with a ransomware event."
+ko-01#1,v1,SUPPORTED,F1 states that US production at fairlife is temporarily suspended because of the incident and that Canada production operations are not currently impacted.
+ko-01#2,v1,SUPPORTED,F4 states that a majority of production operations have resumed at fairlife's operations following the ransomware event.
+ko-01#3,v1,SUPPORTED,"F4 states that, based on currently available information and its investigation to date, the Company believes the fairlife ransomware incident has not had and is not reasonably likely to have a material impact on its financial condition or results of operations; the claim attributes this as a belief."
+ko-02#0,v1,SUPPORTED,F1's headline states that global unit case volume grew 5% in Coca-Cola's second quarter 2026 results.
+ko-02#1,v1,SUPPORTED,"F2 states EMEA unit case volume rose 4% for the three months ended July 3, 2026, partially offset by a 9% decline in juice, value-added dairy and plant-based beverages driven by the Nigeria finished product operations sale."
+ko-02#2,v1,SUPPORTED,F1 states exactly that concentrate sales were 1 point behind unit case volume due to the timing of concentrate shipments.
+ko-02#3,v1,SUPPORTED,"F5 states that in aggregate, innovation contributed to the company's 5% volume growth during the quarter, which matches the claim."
 pg-01#0,v1,SUPPORTED,"F2 states that first quarter fiscal 2027 organic sales, which exclude foreign exchange and acquisitions and divestitures, increased four percent versus the prior year."
-pg-01#1,v1,SUPPORTED,"F4's organic sales growth table lists Total Company organic sales growth of 4.0% for the three months ended September 30, 2026."
+pg-01#1,v1,SUPPORTED,"F4 shows Total Company for the three months ended September 30, 2026 with net sales growth of 4.0%, foreign exchange impact of —%, acquisition & divestiture impact of —%, and organic sales growth of 4.0%."
 pg-03#0,v1,SUPPORTED,F1 states the Board declared a quarterly dividend of $1.0885 per share on the Common Stock and on the Series A and Series B ESOP Convertible Class A Preferred Stock.
-xom-01#0,v1,SUPPORTED,"F1 states Q2 2026 earnings of $14.5 billion, or $3.48 per share, and adjusted earnings of $14.7 billion."
-xom-01#1,v1,SUPPORTED,F5 states that ExxonMobil's second quarter 2026 earnings were $14.5 billion versus $7.1 billion a year earlier.
-xom-01#2,v1,SUPPORTED,"F5 states that the increase in earnings was driven by higher prices and margins, advantaged investments across Upstream and Energy Products, and structural cost savings, matching the claim."
-xom-01#3,v1,SUPPORTED,"F5 states the earnings increase was partly offset by higher depreciation expenses, lower volumes from scheduled maintenance and Middle East disruptions, and identified items, primarily impairments and financial reserves."
-xom-01#4,v1,SUPPORTED,"F1 states cumulative structural cost savings of $16.3B, more than all other IOCs combined, and the claim attributes this as a company statement."
-xom-03#0,v1,SUPPORTED,"F1 states 'Highest Upstream production in more than two decades, excluding the Middle East disruptions', which matches the claim's qualifier."
-xom-03#1,v1,PARTIAL,"F5 says the Middle East disruptions analysis excludes Middle East country volumes across all periods, but it does not say this is a production comparison; that detail is added by the claim."
-xom-03#2,v1,SUPPORTED,F2's Energy Products second quarter driver analysis states Middle East Volume decreased earnings by $310 million due to Middle East supply disruptions.
-multi-03#0,v1,SUPPORTED,"F3 states that AWS revenue in 2025 increased 20% YoY, from $108 billion to $129 billion, which matches the claim exactly."
-multi-03#1,v1,PARTIAL,"F2 gives AWS growing 24%, its fastest growth in 13 quarters, but the passage names no period and no February 2026 date for the announcement."
-multi-03#2,v1,PARTIAL,"The 43% Azure increase is stated, but it sits among the fourth-quarter business highlights, not the full fiscal year 2026 results, so the claim's period is imprecise."
-multi-03#3,v1,SUPPORTED,"F4 lists Q1 FY2027 highlights stating Microsoft Cloud revenue increased 30% to $63.9 billion and Azure revenue increased 48%, versus Q1 FY2026."
-multi-04#0,v1,SUPPORTED,"F1 quotes Andy Jassy, President and CEO of Amazon, saying the company expects to invest about $200 billion in capital expenditures across Amazon in 2026, and the claim presents it as his expectation."
-multi-06#0,v1,PARTIAL,"The footnote on excluding Middle East country volumes is in F5, but the passage only says a webcast is on July 31, 2026, not that the earnings release is dated July 31, 2026."
+pg-03#1,v1,SUPPORTED,"F1 states the quarterly dividend is payable on or after November 16, 2026 to Common Stock shareholders of record at the close of business on October 23, 2026."
+xom-01#0,v1,SUPPORTED,"F1 states Q2 2026 earnings of $14.5 billion ($3.48 per share) and adjusted earnings of $14.7 billion ($3.52 per share), matching the claim exactly."
+xom-01#1,v1,SUPPORTED,"F5 states Q2 2026 earnings of $14.5 billion versus $7.1 billion a year earlier, and attributes the increase to higher prices and margins, advantaged investments across Upstream and Energy Products, and structural cost savings."
+xom-01#2,v1,SUPPORTED,"F5 states the earnings increase was partly offset by higher depreciation expenses, lower volumes from scheduled maintenance and Middle East disruptions, and identified items, primarily impairments and financial reserves, matching the claim and attributing it to the company."
+xom-01#3,v1,SUPPORTED,"F5 states that ExxonMobil's second quarter 2026 earnings were $14.5 billion, compared to $7.1 billion a year earlier."
+multi-03#0,v1,SUPPORTED,"F3 states AWS revenue increased 20% YoY from $108 billion to $129 billion in 2025, matching the claim exactly."
+multi-03#1,v1,SUPPORTED,"F2 quotes Andy Jassy, Amazon's CEO, saying AWS is growing 24%, its fastest growth in 13 quarters, which matches the claim."
+multi-03#2,v1,SUPPORTED,F4 lists 'Azure revenue increased 48%' among highlights from the first quarter of fiscal year 2027 compared with the first quarter of fiscal year 2026.
+multi-03#3,v1,UNSUPPORTED,"The 43% Azure increase appears under the fourth-quarter business highlights (Intelligent Cloud), not among the fiscal year 2026 results, so the claim applies it to the wrong period."
+multi-03#4,v1,SUPPORTED,"F4 lists Microsoft Cloud revenue up 30% to $63.9 billion as a highlight of Q1 FY2027 versus Q1 FY2026, matching the claim."
+multi-04#0,v1,SUPPORTED,"F1 quotes Andy Jassy, President and CEO, saying Amazon expects to invest about $200 billion in capital expenditures across Amazon in 2026."
+multi-04#1,v1,PARTIAL,"The passage says 'This increase primarily reflects investments in artificial intelligence' but it does not say what the increase refers to; it only compares to prior free cash flow, so tying it to free cash flow is an inference."
