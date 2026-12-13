@@ -34,6 +34,45 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 27 — 2026-12-13 — M2 slice 9b: judge calibration
+
+**Phase:** M2 / slice 9b (in progress), on branch `feat/m2-research`
+**Goal:** Calibrate the answer eval's LLM judge against your labels.
+
+**Done**
+- You labelled all 96 kept claims of the first live run, blind (judge verdicts not shown), with a throwaway
+  one-claim-at-a-time HTML page generated from `latest-claims.csv` (scratchpad, not in the repo).
+- `evals/results/research-answer/calibration/labels.csv` (your labels) and `calibration/judge.csv` (copy of
+  `latest-judge.csv`, judge prompt v1) added; the next run reads them.
+- Agreement computed offline (no model call), same formula as `JudgeAgreement`: 91/96 = 0.948, chance 0.820,
+  **kappa 0.710** >= 0.6, so the judge floors gate from the next run.
+- Confusion: you SUPPORTED / judge SUPPORTED 84, you SUPPORTED / judge PARTIAL 5, PARTIAL / PARTIAL 7.
+
+**Decisions** (link ADRs)
+- Keep the judge as it is although it is stricter than you (your call); result recorded in
+  [ADR 0040](decisions/0040-research-answer-eval.md).
+
+**AI concepts introduced / explained**
+- **Why kappa, not percent agreement:** with 89% SUPPORTED, two raters agree 82% of the time by chance; 94.8%
+  agreement is only kappa 0.71 once that is removed.
+- **Direction of disagreement matters:** a judge that errs strict (false PARTIAL) blocks good changes now and then;
+  one that errs lenient lets unfaithful answers through. For faithfulness, strict is the safer error.
+
+**Domain questions added** (also in PLANNING)
+- None.
+
+**Open questions / blockers**
+- The next answer eval will fail on SUPPORTED (judge 0.875 < 0.90 floor): the answer prompt must keep claims closer
+  to their quotes (new task in 9b).
+
+**Next session**
+- README section, `rag-retrieval` skill, the answer prompt task; then M2 wrap-up (merge to master).
+
+**Proposed commit message**
+> test(research): calibrate the answer eval judge on 96 human labels (kappa 0.71); judge floors now gate
+
+---
+
 ## Session 26 — 2026-12-12 — M2 slice 9b (first live run) and slice 10: Research UI
 
 **Phase:** M2 / slice 9b (in progress) and slice 10, on branch `feat/m2-research`

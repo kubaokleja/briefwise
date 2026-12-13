@@ -631,8 +631,11 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - [x] First live run (2026-12-12, local, throwaway pgvector loaded like CI; 0.147 USD): `NO_BASELINE`, all gated
   floors met; `baseline.json` from it
 - [ ] README section "RAG: vector vs keyword vs hybrid" (no reranker was built) + the answer eval results
-- [ ] Judge calibration: you label 30–50 claims from the blind sheet; agreement and kappa reported. If kappa >= 0.6
-  the judge floors gate; otherwise revise the judge prompt (new version) and repeat
+- [x] Judge calibration: you label 30–50 claims from the blind sheet; agreement and kappa reported. If kappa >= 0.6
+  the judge floors gate; otherwise revise the judge prompt (new version) and repeat (2026-12-13: all 96 labelled,
+  agreement 0.948, kappa 0.710, judge v1 gates; `calibration/{labels,judge}.csv` committed)
+- [ ] Answer prompt: close the gap to the SUPPORTED floor (judge 0.875 < 0.90; the next answer eval fails on it).
+  Claims overreach their quote (judge `PARTIAL`): tighten the prompt (new version), re-run, re-baseline
 - Optional experiment (V1) skipped 2026-12-12 (your call); stays on the backlog
 - [ ] Skill for the retrieval / RAG pattern (e.g. `rag-retrieval`), now implemented once
 
