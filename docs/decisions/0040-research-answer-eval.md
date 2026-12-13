@@ -122,6 +122,20 @@ in the demo.
     `multi-03#1`): the judge is stricter than you, never more lenient. You kept the judge as it is (your call): a
     strict faithfulness judge is the safe side, so its SUPPORTED 0.875 (your labels: 0.927) is treated as a real
     gap below the 0.90 floor, to close in the answer prompt, not in the floor or the judge.
+  - **Answer prompt follow-up (2026-12-13, your choice of option "answer prompt v2" over "judge v2 + answer v2"):**
+    about half the PARTIAL claims named a filing type or date that only the source attribute carries (the judge sees
+    passage text only); the rest widened a scope, relabelled a period, dropped a qualifier or read a table row as a
+    cause. Runs on the same throwaway corpus, judge v1 gated:
+
+    | Answer prompt | SUPPORTED | UNSUPPORTED | Answered, anchor retrieved | Verdict | Cost USD |
+    |---|---|---|---|---|---|
+    | v1 (old baseline) | 0.875 (84/96) | 0 | 25/25 | NO_BASELINE | 0.147 |
+    | v2: claims say only what the passage text says (no form type or date from the attribute, the passage's own period, scope and qualifiers, no unstated causes) | 0.903 (84/93) | 0.011 | 23/25 | REGRESSED | 0.138 |
+    | v3: v2 + answer a question that names the period in other words ("last spring") | **0.934 (85/91)** | 0.011 | 24/25 | PASSED | 0.138 |
+
+    v2 lost `nvda-02` ("last spring") and `xom-03` ("second quarter"): the period rule made the model abstain when the
+    question's period wording differed from the passage. v3 is adopted and is the new `baseline.json`; `xom-03`
+    still abstains (anchor retrieved).
 - **Calls: option 1, Batch API.**
   - **Flow:** answers are one batch with the production prompt, schema, model, `maxTokens` and effort, and no
     re-ask: the eval measures the first attempt. The kept claims of all answers then go to the judge as a second

@@ -103,7 +103,7 @@ class LlmResearchAnswererIT extends AbstractIntegrationTest {
         assertThat(logRows()).singleElement().satisfies(row -> {
             assertThat(row).containsEntry("feature", "research-answer")
                     .containsEntry("model", "claude-haiku-5-5")
-                    .containsEntry("prompt_version", "v1")
+                    .containsEntry("prompt_version", prompt.version())
                     .containsEntry("is_fallback", false)
                     .containsEntry("subject_id", request().answerId());
             assertThat((BigDecimal) row.get("cost_usd")).isPositive();

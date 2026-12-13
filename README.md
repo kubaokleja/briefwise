@@ -14,6 +14,53 @@ with evaluation suites gating every merge, running for under 5 CHF a month.
 
 Design and decisions: [docs/DESIGN.md](docs/DESIGN.md), [docs/decisions/](docs/decisions/).
 
+## RAG: vector vs keyword vs hybrid
+
+"Why is X down?" is answered from SEC filings of the asked company: 110 filings (8-K, 10-Q, 10-K) of 9
+companies, cut into 2,295 chunks and embedded with `nomic-embed-text` v1.5 in pgvector. Every choice below was
+measured on a golden set of 45 questions (38 answerable with a verbatim anchor span, 7 unanswerable), written as
+paraphrases so they rarely reuse the filing's words. Retrieval evals cost nothing: vectors and query embeddings are
+committed snapshots.
+
+**Retrieval** (filtered to the asked ticker, top 5 passages, 2026-11-29;
+[ADR 0036](docs/decisions/0036-hybrid-retrieval.md), [ADR 0037](docs/decisions/0037-deterministic-query-rewriting.md)):
+
+| Method | recall@5 | MRR@10 | recall@5 with query rewriting |
+|---|---|---|---|
+| **Vector** (cosine, HNSW) | **0.579** | **0.395** | **0.632** (used) |
+| Keyword (Postgres full text) | 0.184 | 0.124 | 0.316 |
+| Hybrid (reciprocal rank fusion, k = 60) | 0.303 | 0.219 | 0.487 |
+
+- Keyword search loses: Postgres full text has no IDF, so boilerplate that repeats common words ranks first, and
+  paraphrased questions rarely share the filing's words. Fusing it in pulls good vector hits down.
+- Query rewriting is deterministic, with no LLM: company names become tickers, and "last quarter" or "in November"
+  become a filing-date window. Its gain is an upper bound, because the phrase list was written with these questions
+  in view.
+- No reranker was built: a reranker only reorders what the search returns, and only 2 of the missed questions have
+  their anchor in ranks 6 to 10, so it could recover little.
+
+**Answers** (Claude Haiku 5.5 writes claims with a verbatim quote each; Claude Sonnet 5.5 judges whether the cited
+passage supports every claim; Batch API, about 0.14 USD per run;
+[ADR 0038](docs/decisions/0038-research-cited-answer.md), [ADR 0040](docs/decisions/0040-research-answer-eval.md)):
+
+| Metric (2026-12-13, answer prompt v3) | Result | Floor |
+|---|---|---|
+| "I don't know" on unanswerable questions | 7/7 | >= 0.85 |
+| Answered when the anchor passage was retrieved | 24/25 (0.96) | >= 0.80 |
+| Claims judged SUPPORTED by their cited passage | 85/91 (0.934) | >= 0.90 |
+| Claims judged UNSUPPORTED | 1/91 (0.011) | <= 0.05 |
+| Compliance refusals | 0 | 0 |
+
+- The judge was calibrated against 96 human labels first: agreement 0.95, Cohen's kappa 0.71. It disagreed only by
+  being stricter than the human, never more lenient.
+- Prompt v1 reached 0.875 SUPPORTED: its claims added filing types and dates the passage text does not state, widened
+  scopes and turned table rows into causes. v2 fixed that but stopped answering when a question named a period in
+  other words ("last spring"); v3 keeps both.
+- Answered overall is 28/38: the remaining misses are retrieval misses (the anchor is not in the top 5).
+
+Details: [retrieval results](evals/results/research-retrieval/README.md),
+[answer results](evals/results/research-answer/latest.md).
+
 ## Local development
 
 ```sh

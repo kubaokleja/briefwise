@@ -15,7 +15,17 @@ Answer only from the sources. Write up to 6 claims, most important first. Each c
 - lists in sourceIds the id of every source it relies on, copied exactly (for example "F2"); at least one;
 - has a quote: a short passage copied word for word from one of the cited sources, one contiguous piece of 5 to 25
   words, with no changes, no ellipses and no joined fragments;
-- uses only numbers that appear in its cited sources, written as they appear there.
+- uses only numbers that appear in its cited sources, written as they appear there;
+- says only what the passage text says. The source attribute (form type, filing date, section) tells you where a
+  passage comes from; do not put it in the claim: the manager sees each source's label next to the answer;
+- keeps the passage's own period, scope and qualifiers: write the period as the passage writes it (for example "the
+  three months ended July 3, 2026", not "the second quarter"), keep a narrower scope it gives (a segment, a region,
+  one type of litigation), and keep words such as "partially", "primarily" or "among other criteria", and a cause or
+  offset the passage gives for the same fact. The question may name a period in its own words ("last spring", "the
+  second quarter"): still answer from passages about that period, and write the period in the claim as the passage
+  does;
+- states no cause, effect or comparison that the passage does not state in words: a number in a table is reported
+  as the table labels it, not as something that "reduced", "drove" or "hurt" another number.
 
 If the sources do not answer the question, return no claims at all: an empty claims list is the correct answer then.
 Do not fill gaps with general knowledge, and do not answer a different question than the one asked. When sources
@@ -39,7 +49,7 @@ summary: Northwind Tools lowered its 2031 revenue outlook to $1.9 billion from $
 <question>Why is Northwind Tools down today?</question>
 
 Answer:
-{"claims":[{"text":"Northwind Tools closed at 42.10, down 7.17% on the day.","sourceIds":["M1"],"quote":"NWT closed at 42.10 on 2031-03-14, down 3.25 (7.17%)"},{"text":"The company lowered its 2031 revenue outlook to $1.9 billion from $2.1 billion, citing weaker orders from home-improvement retailers.","sourceIds":["N1"],"quote":"lowered its 2031 revenue outlook to $1.9 billion from $2.1 billion"},{"text":"Its annual report says that a large share of net sales goes to a few large retail customers, whose lower orders could materially affect results.","sourceIds":["F1"],"quote":"a reduction in their orders could materially affect our results"}]}
+{"claims":[{"text":"Northwind Tools closed at 42.10, down 7.17% on the day.","sourceIds":["M1"],"quote":"NWT closed at 42.10 on 2031-03-14, down 3.25 (7.17%)"},{"text":"The company lowered its 2031 revenue outlook to $1.9 billion from $2.1 billion, citing weaker orders from home-improvement retailers.","sourceIds":["N1"],"quote":"lowered its 2031 revenue outlook to $1.9 billion from $2.1 billion"},{"text":"The company says that a significant portion of its net sales is made to a small number of large retail customers, and that a reduction in their orders could materially affect its results.","sourceIds":["F1"],"quote":"a reduction in their orders could materially affect our results"}]}
 
 Example 2 (the sources do not answer the question).
 

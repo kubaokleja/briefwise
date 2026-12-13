@@ -34,42 +34,55 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
-## Session 27 — 2026-12-13 — M2 slice 9b: judge calibration
+## Session 27 — 2026-12-13 — M2 slice 9b finished: judge calibration, answer prompt v3, README, skill; M2 merged
 
-**Phase:** M2 / slice 9b (in progress), on branch `feat/m2-research`
-**Goal:** Calibrate the answer eval's LLM judge against your labels.
+**Phase:** M2 / slice 9b (finished), M2 wrap-up, on branch `feat/m2-research`, merged into `master`
+**Goal:** Calibrate the answer eval's judge, pass the faithfulness floor, finish 9b and merge M2.
 
 **Done**
-- You labelled all 96 kept claims of the first live run, blind (judge verdicts not shown), with a throwaway
-  one-claim-at-a-time HTML page generated from `latest-claims.csv` (scratchpad, not in the repo).
-- `evals/results/research-answer/calibration/labels.csv` (your labels) and `calibration/judge.csv` (copy of
-  `latest-judge.csv`, judge prompt v1) added; the next run reads them.
-- Agreement computed offline (no model call), same formula as `JudgeAgreement`: 91/96 = 0.948, chance 0.820,
-  **kappa 0.710** >= 0.6, so the judge floors gate from the next run.
-- Confusion: you SUPPORTED / judge SUPPORTED 84, you SUPPORTED / judge PARTIAL 5, PARTIAL / PARTIAL 7.
+- Judge calibration (committed in `4d35318`): you labelled all 96 kept claims blind, with a throwaway
+  one-claim-at-a-time HTML page (scratchpad, not in the repo). Agreement 0.948, chance 0.820, **kappa 0.710**: the
+  judge (prompt v1) gates. All 5 disagreements: judge `PARTIAL`, you `SUPPORTED`.
+- Answer prompt v2, then v3 (paid runs approved, 0.138 USD each, throwaway pgvector loaded like CI):
+  - v2: claims say only what the passage text says: no form type or date from the source attribute, the passage's
+    own period, scope and qualifiers, no unstated causes; few-shot claim "its annual report says" rewritten.
+    SUPPORTED 0.903 but `REGRESSED`: answered (anchor retrieved) 23/25, -8 pp (allowed 5).
+  - v3: v2 + still answer when the question names the period in other words. **`PASSED`**: SUPPORTED 0.934
+    (85/91), UNSUPPORTED 0.011, answered (anchor retrieved) 24/25, "I don't know" 7/7. New `baseline.json`.
+- README section "RAG: vector vs keyword vs hybrid" with the retrieval and answer results.
+- `rag-retrieval` skill (`.claude/skills/rag-retrieval/`), listed in CLAUDE.md; DESIGN 17 row replaces `rag-eval`.
+- PLANNING: 9b ticked; the unfinished embedding-model comparison (slice 4) moved to the M2 backlog line.
+- `./mvnw verify` and `ui-verify` green; M2 merged into `master` (fast-forward, not pushed).
 
 **Decisions** (link ADRs)
-- Keep the judge as it is although it is stricter than you (your call); result recorded in
-  [ADR 0040](decisions/0040-research-answer-eval.md).
+- Keep the judge although it is stricter than you; fix the answer prompt, not the judge or the floor (your calls);
+  answer prompt v3 adopted. Recorded in [ADR 0040](decisions/0040-research-answer-eval.md).
+- Embedding-model comparison deferred to the backlog so it does not block M2.
+- RR1 (reranker) revisited as ADR 0037 asked: still none. Answered when retrieved is 24/25, so the misses are
+  retrieval misses, and only 2 have their anchor in ranks 6 to 10.
 
 **AI concepts introduced / explained**
 - **Why kappa, not percent agreement:** with 89% SUPPORTED, two raters agree 82% of the time by chance; 94.8%
   agreement is only kappa 0.71 once that is removed.
-- **Direction of disagreement matters:** a judge that errs strict (false PARTIAL) blocks good changes now and then;
-  one that errs lenient lets unfaithful answers through. For faithfulness, strict is the safer error.
+- **Direction of disagreement matters:** a judge that errs strict blocks good changes now and then; one that errs
+  lenient lets unfaithful answers through. For faithfulness, strict is the safer error.
+- **Judge blind spots:** the answer model saw each passage's source attribute (form, date), the judge only its text,
+  so claims built on the attribute looked unsupported. Either give both the same view or keep claims to the text.
+- **Prompt side effects:** a faithfulness rule ("write the period as the passage does") made the model abstain on
+  questions phrased differently. A regression gate on a second metric caught it; read the cases, not only the mean.
 
 **Domain questions added** (also in PLANNING)
 - None.
 
 **Open questions / blockers**
-- The next answer eval will fail on SUPPORTED (judge 0.875 < 0.90 floor): the answer prompt must keep claims closer
-  to their quotes (new task in 9b).
+- `xom-03` still abstains with its anchor retrieved; 10 of 38 answerable questions miss on retrieval.
+- Not tested yet by hand: the 90 s SSE timeout and a real client disconnect (slice 8 item).
 
 **Next session**
-- README section, `rag-retrieval` skill, the answer prompt task; then M2 wrap-up (merge to master).
+- M3 planning: split M3 into slices before its first session.
 
 **Proposed commit message**
-> test(research): calibrate the answer eval judge on 96 human labels (kappa 0.71); judge floors now gate
+> feat(research): answer prompt v3 passes the calibrated judge (SUPPORTED 0.93); README RAG results, rag-retrieval skill
 
 ---
 

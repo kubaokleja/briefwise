@@ -821,7 +821,7 @@ briefwise/
 | `llm-adapter` | F2, after the first adapter is written by hand | Structured output, generation log, budget, resilience, replay, WireMock test |
 | `kafka-consumer` | F2, after the first consumer | Idempotency, DLT, Testcontainers test, outbox conventions |
 | `new-eval-case` | F2 | Add a labelled case without leaking into few-shot examples |
-| `rag-eval` | F3 | Run recall@k / faithfulness and update the results table (adding RAG golden cases is covered by `new-eval-case`) |
+| `rag-retrieval` | F3 (M2 slice 9b) | Change retrieval or the cited answer: decision points, shared retriever, snapshots and recordings, retrieval and answer eval gates, claim grounding (replaces the planned `rag-eval`; adding RAG golden cases is covered by `new-eval-case`) |
 
 A skill is written only after the pattern has been implemented once by hand. A skill written before that encodes guesses.
 

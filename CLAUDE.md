@@ -121,4 +121,4 @@ Run the `session-wrap-up` skill:
 ## Skills
 
 `.claude/skills/`: `new-bounded-context`, `flyway-migration`, `adr`, `session-wrap-up`, `kafka-consumer`, `llm-adapter`,
-`new-eval-case`.
+`new-eval-case`, `rag-retrieval`.
