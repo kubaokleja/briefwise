@@ -116,6 +116,12 @@ in the demo.
   - **Agreement:** a test computes it: percent agreement, plus Cohen's kappa (agreement corrected for chance).
   - **Threshold:** kappa >= 0.6 ("substantial") before the judge floors gate CI. Until then the judge floors
     are reported but not gated.
+  - **Result (2026-12-13, judge prompt v1, first live run):** you labelled all 96 kept claims. Agreement 91/96
+    (0.948), chance agreement 0.820, **kappa 0.710**: calibrated, so the judge floors gate from the next run. All 5
+    disagreements are judge `PARTIAL` against your `SUPPORTED` (`msft-04#5`, `jnj-01#3`, `jnj-03#0`, `ko-02#1`,
+    `multi-03#1`): the judge is stricter than you, never more lenient. You kept the judge as it is (your call): a
+    strict faithfulness judge is the safe side, so its SUPPORTED 0.875 (your labels: 0.927) is treated as a real
+    gap below the 0.90 floor, to close in the answer prompt, not in the floor or the judge.
 - **Calls: option 1, Batch API.**
   - **Flow:** answers are one batch with the production prompt, schema, model, `maxTokens` and effort, and no
     re-ask: the eval measures the first attempt. The kept claims of all answers then go to the judge as a second
