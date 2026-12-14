@@ -125,8 +125,8 @@ with `./mvnw verify` green. Decision points are settled at the start of the slic
   `NEON_JDBC_URL`, `NEON_DB_USER`, `NEON_DB_PASSWORD`, `ANTHROPIC_API_KEY`, `FINNHUB_API_KEY` (2026-11-07). First local
   `cloud,job` `news-ingest` against Neon (backfill, `max-duration` 40m): 9 tickers, 825 inserted, 801 `CLASSIFIED`,
   24 `INVALID_OUTPUT` (2.9%), 3 summaries, 0.080 USD, 33 min (drain ~30 min, ~1.9 s per item, one consumer), exit 0
-- [ ] Variable `PIPELINE_ENABLED=true` only after the first `workflow_dispatch` of `morning-pipeline` on `master`
-  passed (you)
+- Variable `PIPELINE_ENABLED=true`: moved to the M6 backlog at M2 close-out (2026-12-13). The condition is met (the
+  `workflow_dispatch` runs of 2026-11-07 passed); turning the weekday schedule on is your call, not yet
 - [x] Load the price snapshot into Neon once (2026-11-07): one-off `cloud,job` run with
   `--briefwise.market.price-snapshot.import-on-startup=true` (45,180 rows, 2021-10-18..2026-10-16; Neon 18 MB)
 - [x] Daily move shows its date: Portfolio and Dashboard print "as of <last close>" (2026-10-16 until M3 refreshes prices daily)
@@ -138,8 +138,9 @@ with `./mvnw verify` green. Decision points are settled at the start of the slic
   ingest unbounded); `JobLock` (`PostgresJobLock`, advisory lock, `news-ingest` + `news-classify` share
   `news-pipeline`). DESIGN 7.1 wording fixed. Tests: `NewsSweepIT` (provider-error chain, multi-day budget deferral,
   deadline), `PostgresJobLockIT`, `JobServiceTest` (+8), `NewsSweepServiceTest` (+1), `PortfolioSummaryServiceTest` (+1)
-- [ ] After the first Neon runs, check `gaveUp` / `failed` / `stoppedOnDeferral` / `stoppedOnDeadline` in the runner
-  output (ADR 0016 / 0021 thresholds)
+- [x] After the first Neon runs, check `gaveUp` / `failed` / `stoppedOnDeferral` / `stoppedOnDeadline` in the runner
+  output (ADR 0016 / 0021 thresholds) (checked 2026-12-13: both `workflow_dispatch` runs of 2026-11-07 `SUCCEEDED`,
+  all four 0 / false; nothing new to classify after the local backfill)
 - [x] `NewsFacade.classifyPending`, `consumerLag`; stopgap `NewsStartupIngest` removed (labelling README uses the admin endpoint)
 
 ### Slice 7 — Daily portfolio summary
@@ -450,13 +451,15 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   filings); pooling of the 23 misses -> 12 extra anchors, anchors of one company are alternatives (ADR 0034 / 0035
   updates); two independent pinned loads identical to the local DB; `baseline.json` filtered recall@5 0.579, hit@5
   0.605, MRR@10 0.395, nDCG@10 0.438, ANN recall@5 1.000 (>= 0.95, no revisit); re-run `PASSED`
-- [ ] Local embedding model comparison (ADR 0028): re-embed into a throwaway DB with `embeddinggemma-2` and
+- [x] Local embedding model comparison (ADR 0028): re-embed into a throwaway DB with `embeddinggemma-2` and
   `qwen3-embedding:0.6b` (their prefixes per model card), recall@5 vs the nomic baseline, ingest time; a clear win
   -> new ADR switching the model. Partly done 2026-11-29: `request-dimensions` property (Matryoshka cut);
   embeddinggemma-2 filtered recall@5 0.618 vs 0.579, ingest 157 vs 74 min, net +1.5 cases (not clear). Left: qwen3
   (33/110 filings in `briefwise_cmp_qwen`, stopped for low memory), then the decision (ADR / ADR 0028 update,
   DESIGN 8 embedding row), drop the comparison databases. Moved to the backlog at the M2 wrap-up (2026-12-13):
-  optional, multi-hour, and nomic stays until a clear win
+  optional, multi-hour, and nomic stays until a clear win. Finished 2026-12-14: qwen3 recall@5 0.592, MRR@10 0.420,
+  ingest several hours; no clear win -> keep nomic ([ADR 0041](decisions/0041-embedding-model-comparison-keep-nomic.md)),
+  comparison databases dropped
 - [x] CI `.github/workflows/rag-eval.yml` (ADR 0035; was planned for slice 9, the retrieval job comes now): PR path
   filter (research code, `application-eval.yml`, golden set, recordings, snapshots, the workflow) + `workflow_dispatch`
   (`accept_new_baseline`); pgvector service, build, `filing-ingest` then `research-retrieval-eval` from `app/` with
@@ -565,7 +568,7 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
   - `ResearchAnswerControllerIT` (5); OpenAPI and UI types regenerated.
 - [x] Tests: `LlmResearchAnswererIT` (WireMock: valid, empty, malformed + re-ask, fabricated citation, timeout, 529,
   budget -> exception, record-then-replay), `ReplayResearchAnswerIT` (replayed without budget; miss -> exception)
-- [ ] Recording run for `research-answer` -> `evals/replay/research-answer.jsonl`: moved to M6 (demo) by ADR 0040,
+- Recording run for `research-answer` -> `evals/replay/research-answer.jsonl`: moved to M6 (demo) by ADR 0040,
   2026-12-12; eval prompts hold filings only, so eval recordings would miss in the demo.
 - [x] DESIGN 6.2 (`research` facade), 6.3 (`ResearchAnswer`, `Claim`, `ResearchSource`), 7.3 (as built), 13.7
   (research answer cost row) updated; ADR 0038 "as built" update
@@ -660,6 +663,123 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 - Moved to M5: the "suspected injection excluded" state needs the answer to record withheld sources first (decided
   2026-12-12)
 
+## M3 (F4) — Risk: volatility and VaR forecasts, backtest, alerts
+
+Goal: every morning each instrument has a volatility and VaR forecast from a model that beat a simple baseline in a
+walk-forward backtest, every portfolio has a VaR, and the RM sees an alert when risk jumps
+([DESIGN 5](DESIGN.md#5-features-and-milestones), [7.2](DESIGN.md#72-morning-pipeline-and-risk-batch-m3),
+[10](DESIGN.md#10-evaluation-strategy)). Concepts: returns and realised volatility, feature engineering, leakage,
+walk-forward validation, EWMA vs GARCH vs gradient boosting, QLIKE, VaR and its backtest (Kupiec, Christoffersen),
+model registry (MLflow). Branch `feat/m3-risk` from `master`; merged through a PR (master is PR-only).
+One slice per session, in this order. Java slices end with `./mvnw verify` green, quant slices with `quant-verify`
+(`ruff` + `pytest`), UI slices with `ui-verify`; targeted tests per step, full verify at the end of the slice.
+Decision IDs are new to M3 and settled at the start of the slice that lists them (ADR via `adr`). No LLM call in M3:
+the cost is GitHub Actions minutes and Neon storage only. Python talks to Java only through tables Java owns
+(`risk_forecasts`, CLAUDE.md); Python never changes the schema.
+
+Known constraint: prices go back to 2021-10-18 (5 years), classified news only to 2026-10 (about 2 months). A
+sentiment feature cannot be trained or backtested over 5 years; slice 4 decides how to treat it (see F3).
+
+### Slice 1 — Portfolio data rules and daily prices (carry-overs)
+- [ ] Decide the portfolio rules due at the start of M3 (Domain Questions Log 2026-10-16, 2026-11-07) -> ADR:
+  - W1 stored vs derived weight (quantity x latest price);
+  - W2 weights-sum invariant (domain with tolerance, DB, none / cash remainder);
+  - W3 daily-move rounding (per position vs total only; number grounding in M4);
+  - W4 one policy for an unknown held instrument (fail-soft + warning vs fail-loud), before `risk` is a third consumer
+- [ ] Implement W1-W4 in `portfolio` / `market` + unit tests and the facade ITs they touch
+- [ ] Decide P2 price refresh in the pipeline (Domain Questions Log 2026-10-18) -> ADR: adjusted close rewrites history;
+  upsert of a trailing window vs full reset; where it runs (quant writes the CSV, a Java job imports; Java owns
+  `daily_prices`); what is committed (the snapshot stays pinned for CI / demo / evals, the pipeline refreshes Neon only)
+- [ ] `prices.py`: incremental mode (`--since`, trailing window) + tests; the Windows CA bundle workaround for Avast
+  documented in `quant/README.md` (local only)
+- [ ] Java job `price-import` (`MarketFacade`): import with the P2 policy, idempotent; `JobName`, `JobService` step,
+  `MarketFacadeIT` / `PriceSnapshotImportIT` cases (new days, changed adjusted close)
+- [ ] `morning-pipeline.yml` step 1: refresh prices (uv) -> `price-import` against Neon; still gated by `PIPELINE_ENABLED`
+
+### Slice 2 — Quant foundations: target, features, walk-forward harness, EWMA baseline
+- [ ] Decide (DESIGN 18 "forecast horizon") -> ADR:
+  - H1 horizon 1 day vs 5 days (or both);
+  - T1 realised-volatility target from close-only data (squared daily return, 5-day realised sum) and the vol unit
+    (daily vs annualised, log vs simple returns);
+  - V1 walk-forward scheme: expanding vs rolling window, refit frequency, first test date, embargo
+- [ ] Dependencies named and approved first (e.g. `numpy` explicitly, `scipy`); pinned in `pyproject.toml` / `uv.lock`
+- [ ] `quant/`: `returns.py` (log returns from `data/prices/`), `target.py`, `features.py` (lagged realised vol over
+  several windows, absolute returns, market factor from SPY; every feature uses data up to t only),
+  `walkforward.py` (splits, refit loop, predictions frame), `metrics.py` (MSE, QLIKE)
+- [ ] EWMA baseline (RiskMetrics lambda 0.94, the classic choice; lambda as a parameter)
+- [ ] Leakage tests: shuffling future rows never changes a past feature; a split never trains on its test dates
+- [ ] `quant-verify` green; results table for EWMA (MSE, QLIKE per instrument and pooled) in
+  `evals/results/quant/` (written by a command, committed like the other evals)
+
+### Slice 3 — GARCH(1,1) and VaR with backtests
+- [ ] Decide -> ADR:
+  - G1 GARCH spec: GARCH(1,1) vs GJR (asymmetry), normal vs Student-t errors, mean model;
+  - R1 VaR method: parametric from the vol forecast (normal / t) vs filtered historical simulation; level 95%
+    (99% reported); per instrument;
+  - B1 VaR backtest gate: Kupiec POF (right number of breaches), Christoffersen (breaches not clustered), p > 0.05
+- [ ] Dependency `arch` (GARCH estimation) named and approved first
+- [ ] `models/garch.py` in the walk-forward loop (refit per V1; convergence failures counted, EWMA fallback flagged)
+- [ ] `var.py` + `backtest.py` (breach series, Kupiec, Christoffersen) with hand-computed unit tests
+- [ ] Comparison EWMA vs GARCH: QLIKE / MSE and VaR backtests per instrument; DESIGN 10 gate "no worse than baseline"
+
+### Slice 4 — LightGBM, sentiment and MLflow
+- [ ] Decide -> ADR:
+  - M1 gradient boosting setup: target (log realised vol), features, hyperparameters fixed vs tuned inside each
+    training window only;
+  - F3 sentiment feature: news history is ~2 months, so (a) leave it out of the backtested model and report a
+    short-window experiment, (b) a separate model on the recent window, (c) wait for history; plus leakage rule:
+    only items published before the close of t;
+  - S1 model selection rule: which model goes to production per instrument or overall (QLIKE vs EWMA, VaR backtest
+    passed), tie-break by simplicity;
+  - DESIGN 18 "MLflow storage for the daily pipeline": local file store during research; production model loading
+    (refit in the job vs load an artifact)
+- [ ] Dependencies `lightgbm`, `scikit-learn`, `mlflow` named and approved first
+- [ ] `models/lgbm.py` in the same walk-forward loop; MLflow runs (params, metrics, data hash, code version)
+- [ ] Three-way comparison EWMA / GARCH / LightGBM -> README section "Volatility: EWMA vs GARCH vs LightGBM"; the
+  chosen model and the reason in the ADR (a simpler model that ties wins)
+
+### Slice 5 — `risk_forecasts` and the quant batch
+- [ ] `flyway-migration`: `risk_forecasts` (instrument, as_of, horizon_days, predicted_vol, var_95, var_99,
+  model_name, model_version, data_through, created_at; unique per instrument / as_of / horizon / model) and a
+  `quant_runs` row per batch (model version, started / finished, rows, status) so Java can tell a stale batch
+- [ ] Decide D2 how Python writes (psycopg + plain SQL, upsert, one transaction per batch; DB user rights) -> ADR;
+  dependency `psycopg` approved first
+- [ ] `quant/batch.py`: load prices from the DB (not the CSV) up to the last close, fit/predict with the S1 model,
+  write forecasts + the run row; dry-run mode for local
+- [ ] `risk` context (exists as an empty facade): `RiskForecast` per DESIGN 6.3, port + JDBC adapter,
+  `RiskFacade.getForecast(ticker)` / `getForecasts(asOf)`, `RiskFacadeIT` (Testcontainers) on rows written as the
+  batch writes them
+- [ ] A contract test: the batch's insert matches the Flyway schema (pytest against a Testcontainers / CI Postgres, or
+  a Java IT running the Python SQL)
+- [ ] `morning-pipeline.yml`: quant batch after the price refresh, before news (DESIGN 7.2)
+- [ ] CI `quant-eval.yml`: the walk-forward comparison on `quant/**` changes (free, no LLM); gate per DESIGN 10
+
+### Slice 6 — Portfolio VaR and risk alerts
+- [ ] Decide -> ADR:
+  - P3 portfolio VaR: weighted sum (upper bound, no diversification) vs EWMA covariance (RiskMetrics) vs historical
+    simulation of the portfolio; uses the W1 weights;
+  - A1 alert rules: forecast vol > 1.5x its 60-day average (DESIGN 7.2), a VaR breach yesterday, portfolio VaR above
+    a per-risk-profile limit; thresholds in YAML; one alert per rule / subject / day (idempotent);
+  - E1 `RiskAlertRaised`: in-process event only, no Kafka topic until a consumer needs it (ADR 0011 rule)
+- [ ] `risk_alerts` table; `AlertRules` pure domain + unit tests; `RiskFacade.evaluateAlerts(asOf)` / `getAlerts`
+- [ ] Job `risk-alerts` (`JobName`, `JobService`, stale-batch check via `quant_runs`); `morning-pipeline.yml` step 3
+- [ ] Alerts are text for the RM: fixed templates with the numbers, no LLM, no advice wording; through
+  `compliance.checkText` (CLAUDE.md rule 8)
+
+### Slice 7 — Risk API
+- [ ] Endpoints: forecast vs realised volatility history per instrument, VaR per portfolio, alerts (open / by date);
+  OpenAPI + generated UI types; `docs/api.http` (happy path, 404, 400); controller ITs
+- [ ] Every number carries its model name / version and `data_through` (DESIGN principle: every number has a source)
+
+### Slice 8 — UI: Risk on Portfolio and Dashboard
+- [ ] Dependency `recharts` named and approved first
+- [ ] Portfolio: forecast vs realised volatility chart, VaR with model name / version and date, alerts list, position
+  heatmap; Dashboard: alert count per portfolio; loading / empty / error states; mapper unit tests
+- [ ] `ui-verify` green
+- [ ] Skill for the quant model pattern (e.g. `quant-model`: walk-forward, leakage tests, gate, MLflow, batch contract),
+  now implemented once
+- [ ] M3 wrap-up: README, DESIGN 6.3 / 7.2 / 8 rows as built, PR to `master`
+
 ## Backlog (one line each)
 
 Each milestone is split into numbered slices (like [M1](#m1-f2--news-pipeline)) before its first session; see the
@@ -668,17 +788,15 @@ Planning section in `CLAUDE.md`.
 UI slices per milestone follow [ADR 0007](decisions/0007-ui-delivery-strategy.md). Every AI text carries the AI marker;
 every screen has loading, empty and error states. Contingency cut order (nothing planned to be cut) is in the ADR.
 
-- [ ] **M1 (F2)** News pipeline: see the [M1 section](#m1-f2--news-pipeline) above
+- [x] **M1 (F2)** News pipeline: see the [M1 section](#m1-f2--news-pipeline) above
 - [x] **M2 (F3)** Research (RAG over SEC filings and news): see the [M2 section](#m2-f3--research-cited-qa-over-sec-filings-and-news) above
   (D1 embedding revisit -> slice 3, prompt v2 + eval comparability -> slice 1, Research UI -> slice 10)
   - [ ] Classification prompt v3 (ADR 0024): `PRODUCT` still predicted 47x for 14 true, relevance `HIGH` 34x for 18;
     `OTHER` -> `MACRO` (10); item listed under a related ticker (`KO` vs `COKE`); definitions + synthetic examples only
-  - [ ] Finish the local embedding model comparison (slice 4 item, ADR 0028): qwen3-embedding:0.6b, then decide;
-    drop `briefwise_cmp_gemma` / `briefwise_cmp_qwen`
-- [ ] **M3 (F4)** Volatility/VaR forecast, risk alerts, backtest, MLflow
-  - [ ] Portfolio data rules before risk uses weights: stored vs derived weight (Domain Questions Log 2026-10-16),
-    weights-sum invariant, rounding of the daily move, one policy for an unknown held instrument (2026-11-07) -> ADR
-  - [ ] UI: forecast vs realised volatility chart (Recharts), VaR with model name/version, alerts list, alert count on Dashboard, position heatmap; mapper unit tests
+  - [x] Finish the local embedding model comparison (slice 4 item, ADR 0028): qwen3-embedding:0.6b, then decide;
+    drop `briefwise_cmp_gemma` / `briefwise_cmp_qwen` (2026-12-14: keep nomic, ADR 0041; databases dropped)
+- [ ] **M3 (F4)** Volatility/VaR forecast, risk alerts, backtest, MLflow: see the [M3 section](#m3-f4--risk-volatility-and-var-forecasts-backtest-alerts) above
+  (portfolio data rules -> slice 1, UI -> slice 8)
 - [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval
   - [ ] Same-event grouping in the brief / summary (ADR 0032 option 3): embeddings where the summary is built,
     measured on the labelled duplicate pairs with `evals/labelling/d1_embedding_similarity.py`
@@ -694,6 +812,8 @@ every screen has loading, empty and error states. Contingency cut order (nothing
   - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth).
     For research answers (moved from M2 slice 10): first record how many sources screening withheld and return it
 - [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video
+  - [ ] Turn on the weekday `morning-pipeline` (repo variable `PIPELINE_ENABLED=true`; moved from M1): your decision,
+    a few cents a day of Haiku classification against Neon, capped by the daily budgets
   - [ ] `research-answer` replay recordings for the demo (moved from M2 by ADR 0040): a fixed set of demo questions
     recorded against the demo data with a pinned clock -> `evals/replay/research-answer.jsonl`
   - [ ] `ai_generation_log` retention ([DESIGN 13.6](DESIGN.md#136-storage-retention)): full text 30 days, then hash + metrics only
