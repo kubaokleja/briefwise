@@ -28,3 +28,20 @@ No network, no LLM, cost 0. Choices live in `quant/src/briefwise_quant/model_con
 3. A 95% VaR of 2% means: on about 19 days in 20 the position should not lose more than 2% in a day.
 4. Both models were breached on about 5% of days, as promised; GARCH misjudged 4 instruments and EWMA 2.
 5. For the rarer 99% level GARCH was weaker than EWMA, so an RM should treat extreme-loss figures with caution.
+
+## Slice 4: LightGBM and the choice of model
+
+1. We tested whether a machine learning model (LightGBM) predicts next-day swings better than the two simpler ones.
+2. It did not: it ties the simple EWMA rule and is clearly behind GARCH.
+3. So the daily figures an RM sees come from GARCH, a model that can be explained in one sentence: recent shocks
+   raise the expected swing, which then drifts back to the instrument's usual level.
+4. The models read prices only, so they cannot warn about tomorrow's earnings report or a court ruling.
+5. Treat the VaR as a normal-day yardstick, not as the worst case.
+
+## MLflow (optional)
+
+    cd quant
+    uv run --group research python -m briefwise_quant.evaluate --track
+    uv run --group research mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+`--check` makes the command exit 1 when the model in the config is not the one the selection rule picks.

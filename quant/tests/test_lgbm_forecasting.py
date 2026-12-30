@@ -5,8 +5,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from briefwise_quant import config
 from briefwise_quant.forecasting import forecast
 from briefwise_quant.models import registry
+from briefwise_quant.models.ewma import EwmaModel
 from briefwise_quant.models.lgbm import LightGbmModel
 
 SMALL = LightGbmModel(rounds=30, min_data_in_leaf=20, calibration_days=260)
@@ -24,6 +26,16 @@ def test_lightgbm_forecasts_a_positive_variance_of_a_plausible_size(returns, tar
     assert (variance.mean() / realised).between(0.3, 3).all()
     assert sum(fitted.importance().values()) == pytest.approx(1.0)
     assert fitted.residuals(returns).count().min() == 260
+
+
+@pytest.mark.parametrize("target", ["qlike-ratio", "log-vol"])
+def test_days_without_a_price_change_are_fine(returns, target):
+    flat = returns.copy()
+    flat.iloc[::40] = 0.0  # real closes do repeat; both losses take a logarithm
+
+    model = LightGbmModel(target=target, rounds=10, min_data_in_leaf=20, calibration_days=260)
+
+    assert (model.fit(flat).variance(flat).iloc[100:] > 0).all().all()
 
 
 def test_lightgbm_is_deterministic(returns):
@@ -44,7 +56,7 @@ def prices_from(returns: pd.DataFrame) -> pd.DataFrame:
 def test_forecast_gives_one_row_per_instrument_with_units_as_documented(returns):
     prices = prices_from(returns)
 
-    result = forecast(prices)
+    result = forecast(prices, model=EwmaModel())
 
     assert [f.ticker for f in result] == ["SPY", "AAA", "BBB"]
     first = result[0]
@@ -71,6 +83,12 @@ def test_forecast_ignores_prices_after_as_of_and_reports_stale_and_short_instrum
     later = prices.copy()
     later.iloc[-1] *= 2
     assert forecast(later, as_of=as_of) == forecast(prices, as_of=as_of)
+
+
+def test_forecast_runs_the_production_model_from_the_config(returns):
+    result = forecast(prices_from(returns))
+
+    assert {f.model_name for f in result} == {config.load()["selection"]["production"]}
 
 
 def test_forecast_without_prices_fails():
