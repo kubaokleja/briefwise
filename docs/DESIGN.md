@@ -195,7 +195,7 @@ ArchUnit rules (checked on every build): domain purity, no access to another con
 // portfolio
 public record ClientId(UUID value) {}
 public record Portfolio(UUID id, ClientId clientId, RiskProfile profile, List<Position> positions) {}
-public record Position(Ticker ticker, BigDecimal quantity, BigDecimal weight) {}
+public record Position(Ticker ticker, BigDecimal quantity) {}   // weight is derived from prices (ADR 0042)
 public enum RiskProfile { CONSERVATIVE, BALANCED, GROWTH }
 
 // shared
@@ -257,7 +257,7 @@ public enum RuleId { NO_RECOMMENDATION, NO_FORECAST, CITATION_REQUIRED, DISCLAIM
 
 > **Domain Questions Log:** could `MorningBrief`, with its sections, citations and status history, become a God object? Candidate split: `BriefDraft` vs `ApprovedCommentary`.
 
-> **Domain Questions Log (portfolio, decide at start of M3):** `Position.weight` is stored, and no invariant says the weights of a `Portfolio` sum to 1; the daily move rounds per position before summing; an unknown held instrument is "unpriced" in the daily move but an error in news. See [PLANNING](PLANNING.md#domain-questions-log) (2026-10-16, 2026-11-07).
+> **Portfolio data rules** ([ADR 0042](decisions/0042-portfolio-data-rules.md)): a weight is quantity x close over the priced total (previous close in the daily move); contributions are rounded per position; an unknown held instrument is left out with a warning.
 
 ### 6.4 Domain events and Kafka topics
 
@@ -321,7 +321,8 @@ Trigger: admin "run now" endpoint | in-app scheduler | job runner (GitHub Action
 
 ```
 GitHub Actions cron (weekdays, UTC) or workflow_dispatch
-  → step 1, quant/: fetch prices, compute features (incl. sentiment from news_classifications)
+  → step 1, quant/ downloads the price history; app job price-import upserts it (ADR 0043)
+  → quant/: compute features, fit and forecast (from daily_prices)
   → models: EWMA (baseline), GARCH(1,1), LightGBM
   → write forecasts to risk_forecasts + model version
   → step 2, app in job mode: news ingest + classification (7.1)

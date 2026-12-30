@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
  * Jobs that can be run on demand, by the in-app scheduler or by the job runner (DESIGN 13.2). The id is the key in
  * {@code briefwise.jobs.<id>} and the value of {@code --briefwise.job}. {@code news-ingest}: ingest, publish, (runner:
  * wait until consumed), sweep, portfolio summaries. {@code news-classify}: the sweep alone.
+ * {@code price-import}: replace stored price history with the downloaded one (ADR 0043).
  * {@code news-classification-eval}: the classification eval against the golden set (ADR 0018); never scheduled.
  * {@code filing-ingest}: SEC filings of the held companies (ADR 0025, 0026); admin endpoint and runner only.
  * {@code record-query-embeddings}: query vectors of the RAG golden set with the live model (ADR 0029); local only.
@@ -15,6 +16,7 @@ import java.util.regex.Pattern;
  * All three share the lock group {@code research-eval}: the evals read the recordings the other job writes.
  */
 public enum JobName {
+    PRICE_IMPORT("price-import", "price-import"),
     NEWS_INGEST("news-ingest", "news-pipeline"),
     NEWS_CLASSIFY("news-classify", "news-pipeline"),
     NEWS_CLASSIFICATION_EVAL("news-classification-eval", "news-classification-eval"),

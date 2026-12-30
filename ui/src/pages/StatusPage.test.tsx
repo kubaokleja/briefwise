@@ -10,8 +10,8 @@ const PORTFOLIO: Portfolio = {
   name: 'Core Balanced',
   riskProfile: 'BALANCED',
   positions: [
-    { ticker: 'SPY', quantity: 100, weight: 0.35 },
-    { ticker: 'AGG', quantity: 200, weight: 0.25 },
+    { ticker: 'SPY', quantity: 100, marketValue: 35000, weight: 0.35, priceDate: '2026-10-27' },
+    { ticker: 'AGG', quantity: 200, marketValue: 25000, weight: 0.25, priceDate: '2026-10-27' },
   ],
 };
 

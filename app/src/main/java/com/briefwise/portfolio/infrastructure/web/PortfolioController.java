@@ -47,9 +47,16 @@ class PortfolioController {
         return PortfolioDailyMoveResponse.from(facade.getDailyMove(portfolioId));
     }
 
-    record PositionResponse(String ticker, BigDecimal quantity, BigDecimal weight) {
+    /** {@code marketValue}, {@code weight} and {@code priceDate} are null for a position without a price. */
+    record PositionResponse(
+            String ticker, BigDecimal quantity,
+            @Schema(types = {"number", "null"}) BigDecimal marketValue,
+            @Schema(types = {"number", "null"}) BigDecimal weight,
+            @Schema(types = {"string", "null"}, format = "date") LocalDate priceDate) {
+
         static PositionResponse from(PositionView view) {
-            return new PositionResponse(view.ticker().symbol(), view.quantity(), view.weight());
+            return new PositionResponse(view.ticker().symbol(), view.quantity(), view.marketValue().orElse(null),
+                    view.weight().orElse(null), view.priceDate().orElse(null));
         }
     }
 
@@ -71,17 +78,18 @@ class PortfolioController {
 
     /**
      * Percent values in percent (1.25 means +1.25%). {@code changePercent} and {@code asOf} are null when no position
-     * has a price; {@code pricedWeight} is the share of the portfolio the change covers.
+     * has a price; {@code unpriced} positions add nothing to it. {@code weight} of a position move is taken at the
+     * previous close.
      */
     record PortfolioDailyMoveResponse(
             UUID portfolioId,
             @Schema(types = {"string", "null"}, format = "date") LocalDate asOf,
             @Schema(types = {"number", "null"}) BigDecimal changePercent,
-            BigDecimal pricedWeight, List<PositionMoveResponse> positions, List<String> unpriced) {
+            List<PositionMoveResponse> positions, List<String> unpriced) {
 
         static PortfolioDailyMoveResponse from(DailyMoveView v) {
             return new PortfolioDailyMoveResponse(v.portfolioId(), v.asOf().orElse(null),
-                    v.changePercent().orElse(null), v.pricedWeight(),
+                    v.changePercent().orElse(null),
                     v.positions().stream().map(PositionMoveResponse::from).toList(),
                     v.unpriced().stream().map(Ticker::symbol).toList());
         }

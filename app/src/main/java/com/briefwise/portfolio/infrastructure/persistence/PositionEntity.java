@@ -27,9 +27,6 @@ class PositionEntity {
     @Column(name = "quantity", nullable = false)
     private BigDecimal quantity;
 
-    @Column(name = "weight", nullable = false)
-    private BigDecimal weight;
-
     protected PositionEntity() {
     }
 
@@ -47,9 +44,5 @@ class PositionEntity {
 
     public BigDecimal getQuantity() {
         return quantity;
-    }
-
-    public BigDecimal getWeight() {
-        return weight;
     }
 }

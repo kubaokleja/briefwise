@@ -23,7 +23,6 @@ const MOVE: PortfolioDailyMove = {
   portfolioId: ID,
   asOf: '2026-10-27',
   changePercent: 0.375,
-  pricedWeight: 0.15,
   positions: [
     { ticker: 'AAPL', weight: 0.15, date: '2026-10-27', close: 102.5, changePercent: 2.5, contribution: 0.375 },
   ],
@@ -71,7 +70,7 @@ describe('PortfolioPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Core Balanced' })).toBeInTheDocument();
     const section = screen.getByRole('region', { name: 'Positions and daily move' });
-    expect(await within(section).findByText(/covers/)).toHaveTextContent('15.00%');
+    expect(await within(section).findByText(/without a price/)).toHaveTextContent('1 position');
     expect(within(section).getByRole('row', { name: /AAPL/ })).toHaveTextContent('+2.50%');
     expect(within(section).getByRole('row', { name: /SPY/ })).toHaveTextContent('No price');
     // a rising position: the neutral question, prefilled on the Research screen

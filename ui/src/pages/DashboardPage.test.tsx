@@ -6,7 +6,7 @@ import { DashboardPage } from './DashboardPage';
 
 const ID = 'p1';
 const PORTFOLIO = { id: ID, clientId: 'c1', name: 'Core Balanced', riskProfile: 'BALANCED', positions: [] };
-const MOVE = { portfolioId: ID, asOf: '2026-10-27', changePercent: -0.42, pricedWeight: 1, positions: [], unpriced: [] };
+const MOVE = { portfolioId: ID, asOf: '2026-10-27', changePercent: -0.42, positions: [], unpriced: [] };
 
 function renderPage() {
   return render(

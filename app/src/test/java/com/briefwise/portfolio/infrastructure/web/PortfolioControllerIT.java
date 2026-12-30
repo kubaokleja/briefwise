@@ -44,7 +44,7 @@ class PortfolioControllerIT extends AbstractIntegrationTest {
                 .andExpect(header().string("X-Correlation-ID", "it-123"))
                 .andExpect(jsonPath("$.name").value("Core Balanced"))
                 .andExpect(jsonPath("$.riskProfile").value("BALANCED"))
-                .andExpect(jsonPath("$.positions[0].ticker").value("SPY"));
+                .andExpect(jsonPath("$.positions.length()").value(6));
     }
 
     @Test
@@ -75,15 +75,14 @@ class PortfolioControllerIT extends AbstractIntegrationTest {
         insertClose("MSFT", "2026-10-26", "200");
         insertClose("MSFT", "2026-10-27", "198");
 
-        // 0.15 x 2.5 + 0.15 x -1 = 0.225
+        // previous values 800 x 100 and 350 x 200: weights 0.533333 and 0.466667; 1.3333 - 0.4667
         mvc.perform(get("/api/portfolios/" + CORE_BALANCED + "/daily-move"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.changePercent").value(0.225))
-                .andExpect(jsonPath("$.pricedWeight").value(0.3))
+                .andExpect(jsonPath("$.changePercent").value(0.8666))
                 .andExpect(jsonPath("$.asOf").value("2026-10-27"))
                 .andExpect(jsonPath("$.positions.length()").value(2))
                 .andExpect(jsonPath("$.positions[0].ticker").value("AAPL"))
-                .andExpect(jsonPath("$.positions[0].contribution").value(0.375))
+                .andExpect(jsonPath("$.positions[0].contribution").value(1.3333))
                 .andExpect(jsonPath("$.unpriced.length()").value(4));
     }
 

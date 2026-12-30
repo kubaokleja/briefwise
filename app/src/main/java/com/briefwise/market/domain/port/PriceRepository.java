@@ -20,4 +20,9 @@ public interface PriceRepository {
      * @return how many closes were inserted
      */
     int insertMissing(UUID instrumentId, List<DailyPrice> prices);
+
+    /** Stores new dates and overwrites stored ones that differ, in one transaction. */
+    Upsert upsert(UUID instrumentId, List<DailyPrice> prices);
+
+    record Upsert(int inserted, int updated) {}
 }

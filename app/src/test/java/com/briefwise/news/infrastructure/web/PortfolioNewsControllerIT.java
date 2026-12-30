@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.briefwise.AbstractIntegrationTest;
+import com.briefwise.TestPrices;
 import com.briefwise.news.NewsFacade;
 import com.briefwise.news.RecordingNewsSummarizer;
 import com.briefwise.news.domain.model.Relevance;
@@ -13,6 +14,7 @@ import com.briefwise.news.domain.model.SummarizerResult;
 import com.briefwise.news.domain.model.SummaryDraft;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +44,13 @@ class PortfolioNewsControllerIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM news_outbox");
         jdbc.update("DELETE FROM news_items");
         summarizer.reset();
+        TestPrices.delete(jdbc);
+        TestPrices.insertCoreBalanced(jdbc);
+    }
+
+    @AfterEach
+    void deletePrices() {
+        TestPrices.delete(jdbc);
     }
 
     @Test

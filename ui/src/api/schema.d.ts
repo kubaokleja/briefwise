@@ -320,7 +320,6 @@ export interface components {
             /** Format: uuid */
             portfolioId: string;
             positions: components["schemas"]["PositionMoveResponse"][];
-            pricedWeight: number;
             unpriced: string[];
         };
         PortfolioResponse: {
@@ -342,9 +341,12 @@ export interface components {
             weight: number;
         };
         PositionResponse: {
+            marketValue: number | null;
+            /** Format: date */
+            priceDate: string | null;
             quantity: number;
             ticker: string;
-            weight: number;
+            weight: number | null;
         };
         PricePointResponse: {
             close: number;

@@ -709,9 +709,6 @@
               "$ref" : "#/components/schemas/PositionMoveResponse"
             }
           },
-          "pricedWeight" : {
-            "type" : "number"
-          },
           "unpriced" : {
             "type" : "array",
             "items" : {
@@ -772,6 +769,13 @@
       "PositionResponse" : {
         "type" : "object",
         "properties" : {
+          "marketValue" : {
+            "type" : [ "number", "null" ]
+          },
+          "priceDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
           "quantity" : {
             "type" : "number"
           },
@@ -779,7 +783,7 @@
             "type" : "string"
           },
           "weight" : {
-            "type" : "number"
+            "type" : [ "number", "null" ]
           }
         }
       },

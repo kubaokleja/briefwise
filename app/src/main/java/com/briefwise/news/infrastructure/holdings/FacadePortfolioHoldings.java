@@ -28,10 +28,13 @@ class FacadePortfolioHoldings implements PortfolioHoldings {
         return portfolios.listPortfolios().stream().map(PortfolioView::id).sorted(Comparator.naturalOrder()).toList();
     }
 
-    /** A ticker held twice in one portfolio counts with its summed weight. */
+    /**
+     * A ticker held twice in one portfolio counts with its summed weight. A position without a price counts with
+     * weight 0: it stays held (news about it is still relevant), it only sorts last (ADR 0042).
+     */
     @Override
     public Map<Ticker, BigDecimal> weights(UUID portfolioId) {
         return portfolios.getHoldings(portfolioId).stream()
-                .collect(Collectors.toUnmodifiableMap(PositionView::ticker, PositionView::weight, BigDecimal::add));
+                .collect(Collectors.toUnmodifiableMap(PositionView::ticker, p -> p.weight().orElse(BigDecimal.ZERO), BigDecimal::add));
     }
 }
