@@ -22,8 +22,8 @@ jobs:
     name: morning-pipeline
     if: github.event_name == 'workflow_dispatch' || vars.PIPELINE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    # The job runner stops itself after briefwise.job-runner.max-duration (15m); this is the outer guard.
-    timeout-minutes: 25
+    # Each job runner stops itself after briefwise.job-runner.max-duration (15m); this is the outer guard.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app
@@ -61,10 +61,35 @@ jobs:
       - name: Build the app
         run: ./mvnw --batch-mode --no-transfer-progress -DskipTests package
 
-      # Step 1 (M3): quant batch -> risk_forecasts.
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: '0.13.1'
+          enable-cache: true
+          cache-dependency-glob: quant/uv.lock
+
+      # Step 1a (M3, ADR 0043): download the whole price history again (adjusted closes rewrite the past). --end is
+      # exclusive, so today's unfinished bar is never taken. Outside the checkout: the committed snapshot stays pinned.
+      - name: Download prices
+        working-directory: quant
+        run: |
+          uv sync --locked
+          uv run python -m briefwise_quant.prices --start 2021-10-18 --end "$(date -u +%F)" --out "$RUNNER_TEMP/prices"
+
+      - name: Import prices
+        env:
+          SPRING_PROFILES_ACTIVE: cloud,job
+          NEON_JDBC_URL: ${{ secrets.NEON_JDBC_URL }}
+          NEON_DB_USER: ${{ secrets.NEON_DB_USER }}
+          NEON_DB_PASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+        run: >-
+          java -jar target/briefwise-app-*.jar --briefwise.job=price-import
+          "--briefwise.market.price-snapshot.directory=$RUNNER_TEMP/prices"
 
       # Step 2: news ingest + classification. Exit code 0 done, 1 failed or timed out, 2 unknown job.
       - name: News ingest and classification
+        if: ${{ !cancelled() }}   # a failed price step must not cost the day's news; the run still ends red
         env:
           SPRING_PROFILES_ACTIVE: cloud,job
           NEON_JDBC_URL: ${{ secrets.NEON_JDBC_URL }}

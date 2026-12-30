@@ -4,6 +4,8 @@ import com.briefwise.market.domain.model.DailyMove;
 import com.briefwise.market.domain.model.DailyPrice;
 import com.briefwise.market.domain.model.ImportSummary;
 import com.briefwise.market.domain.model.Instrument;
+import com.briefwise.market.domain.model.RefreshSummary;
+import com.briefwise.market.domain.port.PriceRefresh;
 import com.briefwise.market.domain.port.MarketQueries;
 import com.briefwise.market.domain.port.PriceSnapshotImport;
 import com.briefwise.shared.domain.model.Ticker;
@@ -23,9 +25,12 @@ public class MarketFacade {
     private final MarketQueries queries;
     private final PriceSnapshotImport snapshotImport;
 
-    MarketFacade(MarketQueries queries, PriceSnapshotImport snapshotImport) {
+    private final PriceRefresh priceRefresh;
+
+    MarketFacade(MarketQueries queries, PriceSnapshotImport snapshotImport, PriceRefresh priceRefresh) {
         this.queries = queries;
         this.snapshotImport = snapshotImport;
+        this.priceRefresh = priceRefresh;
     }
 
     /** @throws com.briefwise.shared.domain.exception.ResourceNotFoundException if the ticker is unknown */
@@ -64,6 +69,19 @@ public class MarketFacade {
                 summary.unknownTickers());
     }
 
+    /**
+     * Replaces stored history with the snapshot directory's (ADR 0043): new dates are added and changed adjusted
+     * closes overwritten. A ticker whose new history lacks a stored date is rejected and left as it was.
+     *
+     * @throws IllegalStateException if the snapshot directory is missing or a file is malformed
+     */
+    public RefreshSummaryView refreshPrices() {
+        RefreshSummary s = priceRefresh.refresh();
+        return new RefreshSummaryView(s.tickersRead(), s.rowsRead(), s.rowsInserted(), s.rowsUpdated(),
+                s.unknownTickers(),
+                s.rejected().stream().map(r -> new RejectedTickerView(r.ticker(), r.reason())).toList());
+    }
+
     private static PricePointView toView(DailyPrice price) {
         return new PricePointView(price.date(), price.close(), price.volume());
     }
@@ -80,6 +98,11 @@ public class MarketFacade {
                                  Optional<String> cik) {}
 
     public record ImportSummaryView(int tickersRead, int rowsRead, int rowsInserted, List<Ticker> unknownTickers) {}
+
+    public record RefreshSummaryView(int tickersRead, int rowsRead, int rowsInserted, int rowsUpdated,
+                                     List<Ticker> unknownTickers, List<RejectedTickerView> rejected) {}
+
+    public record RejectedTickerView(Ticker ticker, String reason) {}
 
     public record PricePointView(LocalDate date, BigDecimal close, long volume) {}
 

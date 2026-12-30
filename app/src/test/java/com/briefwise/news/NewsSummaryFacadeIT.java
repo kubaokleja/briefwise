@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.briefwise.AbstractIntegrationTest;
+import com.briefwise.TestPrices;
 import com.briefwise.compliance.ComplianceFacade;
 import com.briefwise.news.NewsFacade.PortfolioSummaryView;
 import com.briefwise.news.NewsFacade.RelevantNewsView;
@@ -17,6 +18,7 @@ import com.briefwise.shared.domain.model.SourceType;
 import com.briefwise.shared.domain.model.Ticker;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,13 @@ class NewsSummaryFacadeIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM news_outbox");
         jdbc.update("DELETE FROM news_items");
         summarizer.reset();
+        TestPrices.delete(jdbc);
+        TestPrices.insertCoreBalanced(jdbc);
+    }
+
+    @AfterEach
+    void deletePrices() {
+        TestPrices.delete(jdbc);
     }
 
     private static SummarizerResult draft(String text, UUID newsId) {

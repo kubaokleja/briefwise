@@ -77,7 +77,7 @@ function DailyMoveTable({ move }: { move: PortfolioDailyMove }) {
         {move.asOf && <span className="text-xs text-muted">as of {formatDate(move.asOf)}</span>}
         {move.unpriced.length > 0 && move.changePercent !== null && (
           <span className="text-xs text-warning">
-            covers <Percent points={move.pricedWeight * 100} /> of the portfolio weight
+            {move.unpriced.length} position{move.unpriced.length === 1 ? '' : 's'} without a price not included
           </span>
         )}
       </p>
@@ -85,7 +85,7 @@ function DailyMoveTable({ move }: { move: PortfolioDailyMove }) {
         <thead className="text-left text-xs text-muted">
           <tr className="border-b border-line">
             <th className="py-2 font-medium">Ticker</th>
-            <th className="py-2 text-right font-medium">Weight</th>
+            <th className="py-2 text-right font-medium">Weight at previous close</th>
             <th className="py-2 text-right font-medium">Daily change</th>
             <th className="py-2 text-right font-medium">Contribution</th>
             <th className="py-2 text-right font-medium">Close date</th>

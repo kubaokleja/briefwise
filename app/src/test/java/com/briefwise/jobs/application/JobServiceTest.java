@@ -21,6 +21,7 @@ import com.briefwise.jobs.domain.model.PublishResult;
 import com.briefwise.jobs.domain.model.RunPolicy;
 import com.briefwise.jobs.domain.port.FilingPipeline;
 import com.briefwise.jobs.domain.port.JobLock;
+import com.briefwise.jobs.domain.port.MarketPipeline;
 import com.briefwise.jobs.domain.port.NewsPipeline;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import java.math.BigDecimal;
@@ -42,8 +43,9 @@ class JobServiceTest {
     private final MutableClock clock = new MutableClock(Instant.parse("2026-10-28T04:30:00Z"));
     private final NewsPipeline news = mock(NewsPipeline.class);
     private final FilingPipeline filings = mock(FilingPipeline.class);
+    private final MarketPipeline market = mock(MarketPipeline.class);
     private final FakeLock lock = new FakeLock();
-    private final JobService service = new JobService(news, filings, lock, new RunPolicy(MAX, Duration.ZERO), clock);
+    private final JobService service = new JobService(news, filings, market, lock, new RunPolicy(MAX, Duration.ZERO), clock);
 
     @BeforeEach
     void happyPipeline() {
@@ -85,6 +87,23 @@ class JobServiceTest {
         assertThat(run.status()).isEqualTo(JobStatus.SUCCEEDED);
         verify(news, never()).consumerLag();
         verify(news, never()).summarizePortfolios(any());
+    }
+
+    @Test
+    void price_import_succeeds_when_every_ticker_was_taken() {
+        when(market.importPrices()).thenReturn(Map.of("tickersRead", 36, "rejectedCount", 0));
+
+        assertThat(service.run(JobName.PRICE_IMPORT, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.SUCCEEDED);
+    }
+
+    @Test
+    void price_import_fails_on_a_rejected_ticker_or_when_nothing_was_read() {
+        when(market.importPrices()).thenReturn(Map.of("tickersRead", 36, "rejectedCount", 1));
+        assertThat(step(service.run(JobName.PRICE_IMPORT, JobTrigger.RUNNER), "import-prices").status())
+                .isEqualTo(JobStatus.FAILED);
+
+        when(market.importPrices()).thenReturn(Map.of("tickersRead", 0, "rejectedCount", 0));
+        assertThat(service.run(JobName.PRICE_IMPORT, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.FAILED);
     }
 
     @Test

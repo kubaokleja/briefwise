@@ -91,7 +91,8 @@ function DailyMoveMetric({ path }: { path: string }) {
               {move.data.asOf && <>as of {formatDate(move.data.asOf)}</>}
               {move.data.unpriced.length > 0 && (
                 <>
-                  {' · '}covers <Percent points={move.data.pricedWeight * 100} />
+                  {' · '}
+                  {move.data.unpriced.length} unpriced
                 </>
               )}
             </span>

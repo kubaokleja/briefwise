@@ -31,7 +31,7 @@ class PortfolioEntity {
     private String baseCurrency;
 
     @OneToMany(mappedBy = "portfolio")
-    @OrderBy("weight DESC, ticker ASC")
+    @OrderBy("ticker ASC")
     private List<PositionEntity> positions = new ArrayList<>();
 
     protected PortfolioEntity() {

@@ -1,8 +1,8 @@
 package com.briefwise.portfolio;
 
-import com.briefwise.portfolio.domain.model.Portfolio;
 import com.briefwise.portfolio.domain.model.PortfolioDailyMove;
-import com.briefwise.portfolio.domain.model.Position;
+import com.briefwise.portfolio.domain.model.ValuedPortfolio;
+import com.briefwise.portfolio.domain.model.ValuedPortfolio.ValuedPosition;
 import com.briefwise.portfolio.domain.port.PortfolioQueries;
 import com.briefwise.shared.domain.model.Ticker;
 import java.math.BigDecimal;
@@ -47,13 +47,12 @@ public class PortfolioFacade {
      */
     public DailyMoveView getDailyMove(UUID portfolioId) {
         PortfolioDailyMove m = queries.getDailyMove(portfolioId);
-        return new DailyMoveView(m.portfolioId(), m.asOf(), m.changePercent(), m.pricedWeight(),
-                m.positions().stream().map(p -> new PositionMoveView(p.ticker(), p.weight(), p.date(), p.close(),
+        return new DailyMoveView(m.portfolioId(), m.asOf(), m.changePercent(), m.positions().stream().map(p -> new PositionMoveView(p.ticker(), p.weight(), p.date(), p.close(),
                         p.changePercent(), p.contribution())).toList(),
                 m.unpriced());
     }
 
-    private static PortfolioView toView(Portfolio portfolio) {
+    private static PortfolioView toView(ValuedPortfolio portfolio) {
         return new PortfolioView(
                 portfolio.id(),
                 portfolio.clientId().value(),
@@ -62,13 +61,20 @@ public class PortfolioFacade {
                 portfolio.positions().stream().map(PortfolioFacade::toView).toList());
     }
 
-    private static PositionView toView(Position position) {
-        return new PositionView(position.ticker(), position.quantity(), position.weight());
+    private static PositionView toView(ValuedPosition position) {
+        return new PositionView(position.ticker(), position.quantity(), position.marketValue(), position.weight(),
+                position.priceDate());
     }
 
     public enum RiskProfileView { CONSERVATIVE, BALANCED, GROWTH }
 
-    public record PositionView(Ticker ticker, BigDecimal quantity, BigDecimal weight) {}
+    /**
+     * {@code marketValue} is quantity x latest close (in the instrument's currency), {@code weight} its share of the
+     * priced positions (ADR 0042), {@code priceDate} that close's date. All three are empty for a position without a
+     * price.
+     */
+    public record PositionView(Ticker ticker, BigDecimal quantity, Optional<BigDecimal> marketValue,
+                               Optional<BigDecimal> weight, Optional<LocalDate> priceDate) {}
 
     public record PortfolioView(UUID id, UUID clientId, String name, RiskProfileView riskProfile,
                                 List<PositionView> positions) {}
@@ -78,9 +84,9 @@ public class PortfolioFacade {
                                    BigDecimal changePercent, BigDecimal contribution) {}
 
     /**
-     * {@code changePercent} is empty when no position has a price; {@code pricedWeight} is the share of the portfolio
-     * it covers; {@code asOf} the latest close date among the positions.
+     * {@code changePercent} is empty when no position has a price; {@code unpriced} positions add nothing to it;
+     * {@code asOf} is the latest close date among the positions.
      */
     public record DailyMoveView(UUID portfolioId, Optional<LocalDate> asOf, Optional<BigDecimal> changePercent,
-                                BigDecimal pricedWeight, List<PositionMoveView> positions, List<Ticker> unpriced) {}
+                                List<PositionMoveView> positions, List<Ticker> unpriced) {}
 }

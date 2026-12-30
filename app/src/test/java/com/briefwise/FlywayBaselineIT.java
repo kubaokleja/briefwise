@@ -2,7 +2,6 @@ package com.briefwise;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +25,7 @@ class FlywayBaselineIT extends AbstractIntegrationTest {
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         Integer applied = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
-        assertThat(applied).isEqualTo(21);
+        assertThat(applied).isEqualTo(22);
     }
 
     @Test
@@ -36,11 +35,11 @@ class FlywayBaselineIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void three_synthetic_portfolios_are_seeded_and_weights_sum_to_one() {
+    void three_synthetic_portfolios_are_seeded_with_quantities_only() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM clients", Integer.class)).isEqualTo(3);
-        List<BigDecimal> sums = jdbc.queryForList(
-                "SELECT sum(weight) FROM positions GROUP BY portfolio_id", BigDecimal.class);
-        assertThat(sums).hasSize(3).allSatisfy(sum -> assertThat(sum).isEqualByComparingTo("1"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM positions", Integer.class)).isEqualTo(17);
+        assertThat(jdbc.queryForList("SELECT column_name FROM information_schema.columns "
+                + "WHERE table_name = 'positions'", String.class)).doesNotContain("weight");
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.briefwise.jobs.domain.model.RunPolicy;
 import com.briefwise.jobs.domain.port.FilingPipeline;
 import com.briefwise.jobs.domain.port.JobLock;
 import com.briefwise.jobs.domain.port.Jobs;
+import com.briefwise.jobs.domain.port.MarketPipeline;
 import com.briefwise.jobs.domain.port.NewsPipeline;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import java.time.Clock;
@@ -38,6 +39,7 @@ import org.springframework.stereotype.Service;
  * {@code news-ingest}: ingest → publish until no outbox row is pending → (runner only) wait until the consumer lag
  * is 0 → sweep → summarize (portfolio summaries, ADR 0017; not on an admin run, which does not wait for the
  * consumers). {@code news-classify}: sweep.
+ * {@code price-import}: import-prices; fails when a ticker was rejected or nothing was read (ADR 0043).
  * {@code news-classification-eval}: evaluate (ADR 0018); the step fails unless the eval passed its gate, so the job
  * runner exits 1 and the {@code evals.yml} check goes red.
  * {@code record-query-embeddings}: one step; fails unless the live query model is configured (ADR 0029).
@@ -49,13 +51,16 @@ class JobService implements Jobs {
 
     private final NewsPipeline news;
     private final FilingPipeline filings;
+    private final MarketPipeline market;
     private final JobLock locks;
     private final RunPolicy policy;
     private final Clock clock;
 
-    JobService(NewsPipeline news, FilingPipeline filings, JobLock locks, RunPolicy policy, Clock clock) {
+    JobService(NewsPipeline news, FilingPipeline filings, MarketPipeline market, JobLock locks, RunPolicy policy,
+               Clock clock) {
         this.news = news;
         this.filings = filings;
+        this.market = market;
         this.locks = locks;
         this.policy = policy;
         this.clock = clock;
@@ -79,6 +84,7 @@ class JobService implements Jobs {
         Instant deadline = startedAt.plus(policy.maxDuration());
         log.info("Job {} started ({})", job.id(), trigger);
         List<JobStep> steps = switch (job) {
+            case PRICE_IMPORT -> List.of(importPrices());
             case NEWS_INGEST -> newsIngest(trigger, deadline);
             case NEWS_CLASSIFY -> List.of(sweep(deadline));
             case NEWS_CLASSIFICATION_EVAL -> List.of(evaluate());
@@ -166,6 +172,23 @@ class JobService implements Jobs {
         if (failed > 0 && 2 * failed >= attempted) {
             return new JobStep("ingest-filings", JobStatus.FAILED, step.result(),
                     Optional.of(failed + " of " + attempted + " filings and listings failed; see failedFilings"));
+        }
+        return step;
+    }
+
+    /**
+     * The price refresh (ADR 0043). Nothing read (wrong or empty directory) and any rejected ticker are failures: the
+     * runner exits 1, so a price feed that silently stopped is visible.
+     */
+    private JobStep importPrices() {
+        JobStep step = step("import-prices", market::importPrices);
+        if (step.status() != JobStatus.SUCCEEDED) {
+            return step;
+        }
+        int rejected = count(step, "rejectedCount");
+        if (rejected > 0 || count(step, "tickersRead") == 0) {
+            String why = rejected > 0 ? rejected + " tickers rejected; see rejected" : "no price files were read";
+            return new JobStep("import-prices", JobStatus.FAILED, step.result(), Optional.of(why));
         }
         return step;
     }

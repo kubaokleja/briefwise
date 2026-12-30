@@ -71,7 +71,8 @@ function PortfolioTable({ portfolios }: { portfolios: Portfolio[] }) {
       <tbody>
         {portfolios.map((portfolio) => {
           const largest = portfolio.positions.reduce<Portfolio['positions'][number] | undefined>(
-            (max, position) => (max === undefined || position.weight > max.weight ? position : max),
+            (max, position) =>
+              position.weight !== null && (max === undefined || position.weight > (max.weight ?? 0)) ? position : max,
             undefined,
           );
           return (
@@ -80,7 +81,7 @@ function PortfolioTable({ portfolios }: { portfolios: Portfolio[] }) {
               <td className="py-2 text-muted">{titleCase(portfolio.riskProfile)}</td>
               <td className="py-2 text-right font-mono tabular-nums">{portfolio.positions.length}</td>
               <td className="py-2 text-right">
-                {largest ? (
+                {largest && largest.weight !== null ? (
                   <>
                     <span className="font-mono">{largest.ticker}</span> <Percent points={largest.weight * 100} />
                   </>

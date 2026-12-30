@@ -13,15 +13,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A portfolio's latest daily move (M1 slice 10). Each position contributes its weight times its own daily change;
- * the portfolio change is the sum of the contributions. Positions without a price are listed in {@code unpriced} and
- * add nothing; {@code pricedWeight} says how much of the portfolio the number covers. Weights are the stored
- * portfolio weights, not re-derived from market values. {@code asOf} is the latest close date among the positions
- * (instruments may close on different days, e.g. holidays); each position keeps its own date.
+ * A portfolio's latest daily move (M1 slice 10, ADR 0042). Each position contributes its weight times its own daily
+ * change; the portfolio change is the sum of the rounded contributions, so the column shown adds up to the total.
+ * Weights are taken at the <em>previous</em> close (quantity x previous close over the priced total), because that is
+ * what the holdings were worth when the move started: the weighted sum then equals the portfolio's actual return.
+ * Positions without a price are listed in {@code unpriced} and add nothing. {@code asOf} is the latest close date
+ * among the positions (instruments may close on different days, e.g. holidays); each position keeps its own date.
  */
 public record PortfolioDailyMove(UUID portfolioId, List<PositionMove> positions, List<Ticker> unpriced,
-                                 BigDecimal pricedWeight, Optional<BigDecimal> changePercent,
-                                 Optional<LocalDate> asOf) {
+                                 Optional<BigDecimal> changePercent, Optional<LocalDate> asOf) {
 
     /** Scale of percent values, as in {@code market}. */
     public static final int SCALE = 4;
@@ -44,29 +44,37 @@ public record PortfolioDailyMove(UUID portfolioId, List<PositionMove> positions,
         Objects.requireNonNull(portfolioId, "portfolioId");
         positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
         unpriced = List.copyOf(Objects.requireNonNull(unpriced, "unpriced"));
-        Objects.requireNonNull(pricedWeight, "pricedWeight");
         Objects.requireNonNull(changePercent, "changePercent");
         Objects.requireNonNull(asOf, "asOf");
     }
 
-    /** Positions keep the portfolio's order; {@code moves} may lack tickers that have no price. */
+    /** Positions are ordered by previous-close weight, largest first; {@code moves} may lack unpriced tickers. */
     public static PortfolioDailyMove of(Portfolio portfolio, Map<Ticker, InstrumentMove> moves) {
-        List<PositionMove> priced = new ArrayList<>();
         List<Ticker> unpriced = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
         for (Position p : portfolio.positions()) {
             InstrumentMove m = moves.get(p.ticker());
             if (m == null) {
                 unpriced.add(p.ticker());
             } else {
-                priced.add(new PositionMove(p.ticker(), p.weight(), m.date(), m.close(), m.changePercent(),
-                        p.weight().multiply(m.changePercent()).setScale(SCALE, RoundingMode.HALF_UP)));
+                total = total.add(p.quantity().multiply(m.previousClose()));
             }
         }
-        BigDecimal pricedWeight = priced.stream().map(PositionMove::weight).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<PositionMove> priced = new ArrayList<>();
+        for (Position p : portfolio.positions()) {
+            InstrumentMove m = moves.get(p.ticker());
+            if (m != null) {
+                BigDecimal weight = Weights.of(p.quantity().multiply(m.previousClose()), total);
+                priced.add(new PositionMove(p.ticker(), weight, m.date(), m.close(), m.changePercent(),
+                        weight.multiply(m.changePercent()).setScale(SCALE, RoundingMode.HALF_UP)));
+            }
+        }
+        priced.sort(Comparator.comparing(PositionMove::weight).reversed()
+                .thenComparing(move -> move.ticker().symbol()));
         Optional<BigDecimal> change = priced.isEmpty()
                 ? Optional.empty()
                 : Optional.of(priced.stream().map(PositionMove::contribution).reduce(BigDecimal.ZERO, BigDecimal::add));
         Optional<LocalDate> asOf = priced.stream().map(PositionMove::date).max(Comparator.naturalOrder());
-        return new PortfolioDailyMove(portfolio.id(), priced, unpriced, pricedWeight, change, asOf);
+        return new PortfolioDailyMove(portfolio.id(), priced, unpriced, change, asOf);
     }
 }

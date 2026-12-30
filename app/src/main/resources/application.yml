@@ -70,6 +70,8 @@ briefwise:
     max-duration: 15m        # then exit 1; leftovers stay RECEIVED / pending for the next run
     lag-poll-interval: 2s
   jobs:                      # enabled: scheduler and job runner only; "run now" always works
+    price-import:              # morning-pipeline.yml step 1 (ADR 0043): price-snapshot.directory = the fresh download
+      enabled: true
     news-ingest:
       enabled: true
       cron: "0 */15 7-22 * * MON-FRI"

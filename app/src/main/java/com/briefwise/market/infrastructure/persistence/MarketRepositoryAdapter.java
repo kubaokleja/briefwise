@@ -67,4 +67,23 @@ class MarketRepositoryAdapter implements InstrumentRepository, PriceRepository {
         });
         return Arrays.stream(counts).flatMapToInt(Arrays::stream).sum();
     }
+
+    /** Insert the new dates, then rewrite only the rows that changed, so an unchanged history costs no writes. */
+    @Override
+    @Transactional
+    public Upsert upsert(UUID instrumentId, List<DailyPrice> newPrices) {
+        int inserted = insertMissing(instrumentId, newPrices);
+        int[][] counts = jdbc.batchUpdate("""
+                UPDATE daily_prices SET close = ?, volume = ?, updated_at = now()
+                WHERE instrument_id = ? AND trade_date = ? AND (close <> ? OR volume <> ?)
+                """, newPrices, 1000, (statement, price) -> {
+            statement.setBigDecimal(1, price.close());
+            statement.setLong(2, price.volume());
+            statement.setObject(3, instrumentId);
+            statement.setObject(4, price.date());
+            statement.setBigDecimal(5, price.close());
+            statement.setLong(6, price.volume());
+        });
+        return new Upsert(inserted, Arrays.stream(counts).flatMapToInt(Arrays::stream).sum());
+    }
 }

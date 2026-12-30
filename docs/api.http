@@ -76,6 +76,10 @@ POST {{host}}/api/admin/jobs/filing-ingest/run
 ### evals/replay/embeddings/{model}.jsonl is rewritten. Status FAILED with provider replay
 POST {{host}}/api/admin/jobs/record-query-embeddings/run
 
+### Price refresh - 200 (ADR 0043). Upserts the files of briefwise.market.price-snapshot.directory (by default the
+### committed snapshot: no changes on a fresh local database). FAILED if a ticker's history lacks a stored date
+POST {{host}}/api/admin/jobs/price-import/run
+
 ### Unknown job - 404
 POST {{host}}/api/admin/jobs/risk-alerts/run
 
