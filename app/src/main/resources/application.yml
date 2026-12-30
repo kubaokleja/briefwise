@@ -69,6 +69,14 @@ briefwise:
   job-runner:                # --briefwise.job=<id> runs one job and exits (ADR 0016)
     max-duration: 15m        # then exit 1; leftovers stay RECEIVED / pending for the next run
     lag-poll-interval: 2s
+  risk:
+    alerts:                    # ADR 0048
+      vol-spike-ratio: 1.5     # forecast volatility against the last vol-window-days of returns (DESIGN 7.2)
+      vol-window-days: 60
+      var-limits:              # 1-day 95% portfolio VaR per client risk profile, as a fraction
+        conservative: 0.015
+        balanced: 0.020
+        growth: 0.035
   jobs:                      # enabled: scheduler and job runner only; "run now" always works
     price-import:              # morning-pipeline.yml step 1 (ADR 0043): price-snapshot.directory = the fresh download
       enabled: true

@@ -3,6 +3,9 @@ package com.briefwise.risk;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.briefwise.AbstractIntegrationTest;
+import com.briefwise.market.MarketFacade;
+import com.briefwise.risk.RiskFacade.AlertView;
+import com.briefwise.risk.RiskFacade.EvaluationView;
 import com.briefwise.risk.RiskFacade.ForecastView;
 import com.briefwise.shared.domain.model.Ticker;
 import java.io.IOException;
@@ -13,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -33,6 +37,69 @@ class RiskFacadeIT extends AbstractIntegrationTest {
 
     @Autowired
     NamedParameterJdbcTemplate jdbc;
+
+    @Autowired
+    MarketFacade market;
+
+    private static final LocalDate LAST_CLOSE = LocalDate.parse("2026-10-16");   // end of the committed snapshot
+    private static final UUID TECH_GROWTH = UUID.fromString("b0000000-0000-4000-8000-000000000003");
+
+    private void successfulRun(LocalDate asOf) throws IOException {
+        Map<String, Object> run = new HashMap<>();
+        run.put("as_of", asOf);
+        run.put("model_name", "garch");
+        run.put("status", "SUCCEEDED");
+        run.put("rows_written", 1);
+        run.put("error", null);
+        run.put("started_at", Timestamp.from(Instant.parse("2099-01-01T00:00:00Z")));
+        run.put("finished_at", Timestamp.from(Instant.parse("2099-01-01T00:00:01Z")));
+        jdbc.update(batchSql("insert_run"), run);
+    }
+
+    @Test
+    void a_missing_or_stale_batch_evaluates_nothing() throws IOException {
+        market.importPriceSnapshot();
+        assertThat(facade.evaluateAlerts().stale()).isTrue();
+
+        successfulRun(LAST_CLOSE.minusDays(1));
+
+        EvaluationView stale = facade.evaluateAlerts();
+        assertThat(stale.stale()).isTrue();
+        assertThat(stale.raised()).isZero();
+    }
+
+    @Test
+    void alerts_are_raised_once_and_pass_compliance() throws IOException {
+        market.importPriceSnapshot();
+        successfulRun(LAST_CLOSE);
+        write("AAPL", LAST_CLOSE, "garch", 0.20, LAST_CLOSE);   // far above any recent level
+
+        EvaluationView first = facade.evaluateAlerts();
+        EvaluationView second = facade.evaluateAlerts();
+
+        assertThat(first.stale()).isFalse();
+        assertThat(first.rejected()).isZero();
+        assertThat(first.portfolios()).isEqualTo(3);
+        assertThat(second.raised()).isZero();
+        assertThat(facade.getAlerts(LAST_CLOSE)).hasSize(first.raised())
+                .filteredOn(a -> a.type().equals("VOL_SPIKE")).extracting(AlertView::subject).containsExactly("AAPL");
+        assertThat(facade.getLatestAlerts()).isEqualTo(facade.getAlerts(LAST_CLOSE));
+    }
+
+    @Test
+    void portfolio_risk_comes_with_its_model_and_day() {
+        market.importPriceSnapshot();
+
+        var risk = facade.getPortfolioRisk(TECH_GROWTH);
+
+        assertThat(risk.riskProfile()).isEqualTo("GROWTH");
+        assertThat(risk.limit()).isEqualTo(0.035);
+        assertThat(risk.var()).hasValueSatisfying(var -> {
+            assertThat(var.asOf()).isEqualTo(LAST_CLOSE);
+            assertThat(var.var95()).isBetween(0.005, 0.08);
+            assertThat(var.modelName()).isEqualTo("portfolio-ewma-normal");
+        });
+    }
 
     private static String batchSql(String name) throws IOException {
         return Files.readString(BATCH_SQL.resolve(name + ".sql")).replaceAll("%\\((\\w+)\\)s", ":$1");

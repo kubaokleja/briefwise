@@ -52,9 +52,9 @@ class AdminJobControllerIT extends AbstractIntegrationTest {
 
     @Test
     void unknown_job_is_404() throws Exception {
-        mvc.perform(post("/api/admin/jobs/risk-alerts/run"))
+        mvc.perform(post("/api/admin/jobs/morning-brief/run"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Unknown job: risk-alerts"));
+                .andExpect(jsonPath("$.detail").value("Unknown job: morning-brief"));
     }
 
     @Test

@@ -34,6 +34,34 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 33 — 2026-12-30 — M3 slice 6: portfolio VaR and risk alerts
+
+**Phase:** M3 / slice 6
+**Goal:** Every portfolio has a VaR and the RM gets an alert when risk jumps.
+
+**Done**
+- `PortfolioVar`, three alert rules, V24 `risk_alerts`, `RiskFacade.evaluateAlerts` / `getAlerts` / `getPortfolioRisk`.
+- Job `risk-alerts` and the third step of the morning pipeline.
+
+**Decisions**
+- [ADR 0048](decisions/0048-portfolio-var-and-alerts.md): EWMA covariance for portfolio VaR (95% only), alert rules
+  and limits.
+
+**What was measured, for a Relationship Manager**
+1. We checked three ways of putting instrument risks together on your three portfolios over 750 past days.
+2. Simply adding them up overstated risk: losses passed that figure on 0.3 to 3 days in 100 instead of 5.
+3. The method chosen counts that holdings do not all fall together, and was passed on 4 to 5 days in 100.
+4. It is too optimistic for rare large losses, so portfolios show the 95% figure only.
+5. An alert means "look at this", not "act": it compares a figure with a fixed limit.
+
+**AI concepts introduced / explained**
+- None: no AI in this slice.
+
+**Next session**
+- Slice 7: risk API.
+
+---
+
 ## Session 32 — 2026-12-30 — M3 slice 5: risk_forecasts and the quant batch
 
 **Phase:** M3 / slice 5

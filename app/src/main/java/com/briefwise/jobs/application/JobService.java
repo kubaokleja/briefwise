@@ -13,6 +13,7 @@ import com.briefwise.jobs.domain.port.JobLock;
 import com.briefwise.jobs.domain.port.Jobs;
 import com.briefwise.jobs.domain.port.MarketPipeline;
 import com.briefwise.jobs.domain.port.NewsPipeline;
+import com.briefwise.jobs.domain.port.RiskPipeline;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import java.time.Clock;
 import java.time.Duration;
@@ -40,6 +41,7 @@ import org.springframework.stereotype.Service;
  * is 0 → sweep → summarize (portfolio summaries, ADR 0017; not on an admin run, which does not wait for the
  * consumers). {@code news-classify}: sweep.
  * {@code price-import}: import-prices; fails when a ticker was rejected or nothing was read (ADR 0043).
+ * {@code risk-alerts}: evaluate-alerts (ADR 0048).
  * {@code news-classification-eval}: evaluate (ADR 0018); the step fails unless the eval passed its gate, so the job
  * runner exits 1 and the {@code evals.yml} check goes red.
  * {@code record-query-embeddings}: one step; fails unless the live query model is configured (ADR 0029).
@@ -52,15 +54,17 @@ class JobService implements Jobs {
     private final NewsPipeline news;
     private final FilingPipeline filings;
     private final MarketPipeline market;
+    private final RiskPipeline risk;
     private final JobLock locks;
     private final RunPolicy policy;
     private final Clock clock;
 
-    JobService(NewsPipeline news, FilingPipeline filings, MarketPipeline market, JobLock locks, RunPolicy policy,
-               Clock clock) {
+    JobService(NewsPipeline news, FilingPipeline filings, MarketPipeline market, RiskPipeline risk, JobLock locks,
+               RunPolicy policy, Clock clock) {
         this.news = news;
         this.filings = filings;
         this.market = market;
+        this.risk = risk;
         this.locks = locks;
         this.policy = policy;
         this.clock = clock;
@@ -92,6 +96,7 @@ class JobService implements Jobs {
             case RECORD_QUERY_EMBEDDINGS -> List.of(step("record-queries", filings::recordQueryEmbeddings));
             case RESEARCH_RETRIEVAL_EVAL -> List.of(evaluateRetrieval());
             case RESEARCH_ANSWER_EVAL -> List.of(evaluateAnswers());
+            case RISK_ALERTS -> List.of(evaluateAlerts());
         };
         JobRun run = new JobRun(job, trigger, steps, startedAt, clock.instant());
         log.info("Job {} {} in {} ms: {}", job.id(), run.status(),
@@ -189,6 +194,24 @@ class JobService implements Jobs {
         if (rejected > 0 || count(step, "tickersRead") == 0) {
             String why = rejected > 0 ? rejected + " tickers rejected; see rejected" : "no price files were read";
             return new JobStep("import-prices", JobStatus.FAILED, step.result(), Optional.of(why));
+        }
+        return step;
+    }
+
+    /**
+     * The alert rules (ADR 0048). A batch that is missing or older than the prices is a failure, so that a quant step
+     * that stopped working is visible; so is an alert the compliance check dropped.
+     */
+    private JobStep evaluateAlerts() {
+        JobStep step = step("evaluate-alerts", risk::evaluateAlerts);
+        if (step.status() != JobStatus.SUCCEEDED) {
+            return step;
+        }
+        if (flag(step, "stale") || count(step, "rejected") > 0) {
+            String why = flag(step, "stale")
+                    ? "the quant batch is missing or older than the prices"
+                    : count(step, "rejected") + " alerts rejected by the compliance check; see the log";
+            return new JobStep("evaluate-alerts", JobStatus.FAILED, step.result(), Optional.of(why));
         }
         return step;
     }
