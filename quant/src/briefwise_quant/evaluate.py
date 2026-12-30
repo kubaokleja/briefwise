@@ -10,18 +10,21 @@ from pathlib import Path
 
 import pandas as pd
 
-from briefwise_quant import metrics, walkforward
+from briefwise_quant import backtest, compare, config, metrics, var, walkforward
 from briefwise_quant.models.base import VolatilityModel
 from briefwise_quant.models.ewma import EwmaModel
+from briefwise_quant.models.garch import GarchModel
 from briefwise_quant.returns import DEFAULT_PRICES, data_hash, load_prices, log_returns
 from briefwise_quant.target import HORIZON_DAYS
 
+GATE = config.load()["var_gate"]
+BASELINE = "ewma"
 DEFAULT_OUT = Path(__file__).resolve().parents[3] / "evals" / "results" / "quant"
 
 
 def models() -> list[VolatilityModel]:
     """Simplest first: the order is the tie-break of the selection rule."""
-    return [EwmaModel()]
+    return [EwmaModel(), GarchModel()]
 
 
 def score(predictions: pd.DataFrame) -> pd.DataFrame:
@@ -36,11 +39,67 @@ def score(predictions: pd.DataFrame) -> pd.DataFrame:
     return losses.groupby(level="ticker").mean()
 
 
+def score_var(predictions: pd.DataFrame) -> dict:
+    """Backtests per level: pooled breach rate and, per ticker, the two tests."""
+    significance = GATE["significance"]
+    result = {}
+    for level in var.LEVELS:
+        name = f"var_{level * 100:.0f}"
+        breaches = var.loss(predictions["ret"]) > predictions[name]
+        per_ticker = {
+            ticker: backtest.backtest(series.to_numpy(), level)
+            for ticker, series in breaches.groupby(level="ticker")
+        }
+        result[name] = {
+            "breach_rate": round(float(breaches.mean()), 4),
+            "kupiec_pass": sum(r.kupiec_p > significance for r in per_ticker.values()),
+            "christoffersen_pass": sum(r.christoffersen_p > significance for r in per_ticker.values()),
+            "both_pass": sum(r.passed(significance) for r in per_ticker.values()),
+            "per_instrument": {
+                t: {
+                    "breaches": r.breaches,
+                    "rate": round(r.rate, 4),
+                    "kupiec_p": round(r.kupiec_p, 4),
+                    "christoffersen_p": round(r.christoffersen_p, 4),
+                }
+                for t, r in per_ticker.items()
+            },
+        }
+    return result
+
+
+def var_gate(var_result: dict, instruments: int) -> bool:
+    gating = var_result[f"var_{GATE['level'] * 100:.0f}"]
+    return gating["both_pass"] >= GATE["pass_share"] * instruments
+
+
+def against_baseline(report: dict, daily: dict[str, pd.Series]) -> None:
+    """Every model next to EWMA: QLIKE difference, instruments improved, Diebold-Mariano p-value."""
+    base = report["models"][BASELINE]
+    for name, model in report["models"].items():
+        if name == BASELINE:
+            continue
+        better = sum(
+            row["qlike"] < base["per_instrument"][ticker]["qlike"]
+            for ticker, row in model["per_instrument"].items()
+        )
+        model["vs_ewma"] = {
+            "qlike_difference": round(model["qlike"] - base["qlike"], 5),
+            "instruments_better": better,
+            "dm_p_value": float(f"{compare.diebold_mariano(daily[name], daily[BASELINE]):.3g}"),
+            # DESIGN 10: no worse than the baseline, and the VaR gate
+            "passes_design_gate": model["qlike"] <= base["qlike"] and model["var_gate_passed"],
+        }
+
+
 def evaluate(returns: pd.DataFrame, candidates: list[VolatilityModel], **walk) -> dict:
     report: dict = {"models": {}}
+    daily: dict[str, pd.Series] = {}
     for model in candidates:
         predictions = walkforward.run(model, returns, **walk)
         per_ticker = score(predictions)
+        daily[model.name] = compare.daily_qlike(predictions)
+        var_result = score_var(predictions)
         dates = predictions.index.get_level_values("date")
         report.setdefault(
             "test_period",
@@ -52,6 +111,8 @@ def evaluate(returns: pd.DataFrame, candidates: list[VolatilityModel], **walk) -
         )
         report["models"][model.name] = {
             "version": model.version,
+            "var": var_result,
+            "var_gate_passed": var_gate(var_result, len(per_ticker)),
             "qlike": round(float(per_ticker["qlike"].mean()), 5),
             "mse_x1e8": round(float(per_ticker["mse"].mean() * 1e8), 4),
             "fallback_forecasts": int(predictions["fallback"].sum()),
@@ -60,6 +121,7 @@ def evaluate(returns: pd.DataFrame, candidates: list[VolatilityModel], **walk) -
                 for ticker, row in per_ticker.iterrows()
             },
         }
+    against_baseline(report, daily)
     return report
 
 
@@ -86,6 +148,43 @@ def markdown(report: dict) -> str:
             f"| {name} | {m['version']} | {m['qlike']:.4f} | {m['mse_x1e8']:.3f} "
             f"| {m['fallback_forecasts']} |"
         )
+    lines += [
+        "",
+        "## Against the EWMA baseline",
+        "",
+        "Negative difference = better. p is the Diebold-Mariano test on daily mean QLIKE.",
+        "",
+        "| Model | QLIKE difference | Instruments better | p | No worse than EWMA and VaR gate passed |",
+        "|---|---|---|---|---|",
+    ]
+    for name in names[1:]:
+        v = report["models"][name]["vs_ewma"]
+        passes = "yes" if v["passes_design_gate"] else "NO"
+        lines.append(
+            f"| {name} | {v['qlike_difference']:+.4f} | {v['instruments_better']} of {report['instruments']} "
+            f"| {v['dm_p_value']:.2g} | {passes} |"
+        )
+    lines += [
+        "",
+        "## VaR backtests",
+        "",
+        f"Instruments passing each test at p > {GATE['significance']}, of {report['instruments']}. Gate: at "
+        f"least {GATE['pass_share']:.0%} pass both at {GATE['level']:.0%}. A correct model still fails about "
+        "one instrument in ten by chance.",
+        "",
+        "| Model | Level | Breach rate (expected) | Kupiec | Christoffersen | Both | Gate |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name in names:
+        m = report["models"][name]
+        for level in var.LEVELS:
+            v = m["var"][f"var_{level * 100:.0f}"]
+            verdict = "passed" if m["var_gate_passed"] else "FAILED"
+            gate = verdict if level == GATE["level"] else "reported only"
+            lines.append(
+                f"| {name} | {level:.0%} | {v['breach_rate']:.2%} ({1 - level:.0%}) | {v['kupiec_pass']} "
+                f"| {v['christoffersen_pass']} | {v['both_pass']} | {gate} |"
+            )
     header = [f"{n} QLIKE" for n in names] + [f"{n} MSE x1e8" for n in names]
     lines += [
         "",

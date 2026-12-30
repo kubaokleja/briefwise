@@ -20,3 +20,11 @@ No network, no LLM, cost 0. Choices live in `quant/src/briefwise_quant/model_con
 3. The numbers in `latest.md` are error scores that mean nothing on their own; they are the bar to beat.
 4. For an RM, this baseline already says which positions are likely to move more tomorrow than others.
 5. It does not say which direction they will move, and no model here tries to.
+
+## Slice 3: GARCH and Value at Risk
+
+1. We compared a model that learns each instrument's behaviour (GARCH) with the simple EWMA rule over 749 days.
+2. GARCH predicted next-day swings better on 30 of 36 instruments, and the gain is unlikely to be luck (p = 0.007).
+3. A 95% VaR of 2% means: on about 19 days in 20 the position should not lose more than 2% in a day.
+4. Both models were breached on about 5% of days, as promised; GARCH misjudged 4 instruments and EWMA 2.
+5. For the rarer 99% level GARCH was weaker than EWMA, so an RM should treat extreme-loss figures with caution.
