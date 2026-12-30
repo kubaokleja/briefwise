@@ -7,3 +7,10 @@ afterEach(() => {
   cleanup(); // unmount rendered components (needed because Vitest globals are off)
   vi.restoreAllMocks();
 });
+
+// jsdom has no layout: recharts' ResponsiveContainer needs a ResizeObserver to exist.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

@@ -11,6 +11,9 @@ give the shape of the tail, tomorrow's forecast gives its size. Code: `quant/src
 [0045](../decisions/0045-garch-specification-var-method-and-backtest-gate.md),
 [0046](../decisions/0046-lightgbm-model-selection-and-mlflow.md) (accepted; the sentiment feature is still open).
 
+**What the RM sees:** the forecast per position (heatmap), the forecast next to realised volatility (chart), and
+fixed-rule alerts, each with model version and data date ([ADR 0048](../decisions/0048-portfolio-var-and-alerts.md)).
+
 **Why this one:** it was the only candidate that beat the EWMA baseline by more than chance: QLIKE -7.289 against
 -7.253, better on 30 of 36 instruments, Diebold-Mariano p = 0.007.
 

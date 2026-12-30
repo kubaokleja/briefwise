@@ -31,6 +31,14 @@ export type StreamStep = Schemas['StreamStep'];
 export type StreamError = Schemas['StreamError'];
 export type AnswerStep = StreamStep['step'];
 
+export type Forecasts = Schemas['ForecastsResponse'];
+export type Forecast = Schemas['ForecastResponse'];
+export type VolatilityHistory = Schemas['VolatilityHistoryResponse'];
+export type VolatilityPoint = Schemas['VolatilityPointResponse'];
+export type PortfolioRisk = Schemas['PortfolioRiskResponse'];
+export type Alerts = Schemas['AlertsResponse'];
+export type Alert = Schemas['AlertResponse'];
+
 export type JobRun = Schemas['JobRunView'];
 export type JobStep = Schemas['JobStepView'];
 
