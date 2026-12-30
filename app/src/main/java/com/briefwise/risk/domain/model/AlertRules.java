@@ -36,7 +36,8 @@ public final class AlertRules {
                 forecast.predictedVol(), limit, String.format(Locale.ROOT,
                 "%s: the model's daily volatility figure of %s for the day after %s is %.1f times the level of the "
                         + "last %d trading days (%s).", ticker, percent(forecast.predictedVol()), forecast.asOf(),
-                forecast.predictedVol() / recent, window, percent(recent))));
+                forecast.predictedVol() / recent, window, percent(recent)), forecast.modelName(), forecast.modelVersion(),
+                forecast.dataThrough()));
     }
 
     /**
@@ -51,18 +52,22 @@ public final class AlertRules {
         return Optional.of(new RiskAlert(AlertType.VAR_BREACH, SubjectType.INSTRUMENT, ticker, day, -dayReturn,
                 previous.var95(), String.format(Locale.ROOT,
                 "%s lost %s on %s, more than its 1-day 95%% VaR of %s calculated on %s.", ticker, percent(-dayReturn),
-                day, percent(previous.var95()), previous.asOf())));
+                day, percent(previous.var95()), previous.asOf()), previous.modelName(), previous.modelVersion(),
+                previous.dataThrough()));
     }
 
-    public Optional<RiskAlert> portfolioLimit(String portfolioId, String name, RiskBand band, PortfolioVar var) {
+    /** @param day the batch day the alert belongs to; the figure itself may use prices up to an earlier day */
+    public Optional<RiskAlert> portfolioLimit(String portfolioId, String name, RiskBand band, PortfolioVar var,
+                                              LocalDate day) {
         double limit = thresholds.varLimit(band);
         if (var.var95() <= limit) {
             return Optional.empty();
         }
-        return Optional.of(new RiskAlert(AlertType.PORTFOLIO_VAR_LIMIT, SubjectType.PORTFOLIO, portfolioId, var.asOf(),
+        return Optional.of(new RiskAlert(AlertType.PORTFOLIO_VAR_LIMIT, SubjectType.PORTFOLIO, portfolioId, day,
                 var.var95(), limit, String.format(Locale.ROOT,
                 "Portfolio %s: the 1-day 95%% VaR of %s as of %s is above the %s limit of the %s profile.", name,
-                percent(var.var95()), var.asOf(), percent(limit), band.name().toLowerCase(Locale.ROOT))));
+                percent(var.var95()), var.asOf(), percent(limit), band.name().toLowerCase(Locale.ROOT)),
+                PortfolioVar.MODEL_NAME, PortfolioVar.MODEL_VERSION, var.asOf()));
     }
 
     private static String percent(double fraction) {

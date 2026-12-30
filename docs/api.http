@@ -194,3 +194,35 @@ Accept: text/event-stream
 
 ### Health - 200
 GET {{host}}/actuator/health
+
+### Risk (M3). Volatility and VaR are fractions of value: 0.015 = 1.5%
+
+### Latest batch of instrument forecasts - happy path (asOf null before the first batch)
+GET {{host}}/api/risk/forecasts
+
+### Volatility history - happy path (days: 1 to 500, default 90)
+GET {{host}}/api/risk/instruments/AAPL/volatility?days=90
+
+### Volatility history - 404 unknown ticker
+GET {{host}}/api/risk/instruments/ZZZZ/volatility
+
+### Volatility history - 400 too many days
+GET {{host}}/api/risk/instruments/AAPL/volatility?days=501
+
+### Portfolio VaR - happy path (Tech Growth)
+GET {{host}}/api/risk/portfolios/b0000000-0000-4000-8000-000000000003
+
+### Portfolio VaR - 404
+GET {{host}}/api/risk/portfolios/00000000-0000-4000-8000-0000000000ff
+
+### Portfolio VaR - 400
+GET {{host}}/api/risk/portfolios/not-a-uuid
+
+### Open alerts - happy path
+GET {{host}}/api/risk/alerts
+
+### Alerts of one day
+GET {{host}}/api/risk/alerts?date=2026-10-16
+
+### Alerts - 400
+GET {{host}}/api/risk/alerts?date=yesterday

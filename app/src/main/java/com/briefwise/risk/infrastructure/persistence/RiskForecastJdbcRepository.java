@@ -32,6 +32,13 @@ class RiskForecastJdbcRepository implements RiskForecastRepository {
     }
 
     @Override
+    public List<RiskForecast> findSince(Ticker ticker, LocalDate from) {
+        return jdbc.query("SELECT DISTINCT ON (as_of) " + COLUMNS + " FROM risk_forecasts "
+                        + "WHERE ticker = ? AND as_of >= ? AND horizon_days = 1 ORDER BY as_of, updated_at DESC",
+                RiskForecastJdbcRepository::map, ticker.symbol(), from);
+    }
+
+    @Override
     public List<RiskForecast> findByAsOf(LocalDate asOf) {
         return jdbc.query("SELECT DISTINCT ON (ticker) " + COLUMNS + " FROM risk_forecasts "
                         + "WHERE as_of = ? AND horizon_days = 1 ORDER BY ticker, updated_at DESC",

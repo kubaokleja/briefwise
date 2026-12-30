@@ -54,10 +54,10 @@ class AlertRulesTest {
     void the_portfolio_limit_depends_on_the_risk_profile() {
         PortfolioVar var = new PortfolioVar(DAY, 0.0109, 0.018, 500);
 
-        assertThat(rules.portfolioLimit("p1", "Calm", RiskBand.CONSERVATIVE, var)).hasValueSatisfying(alert ->
+        assertThat(rules.portfolioLimit("p1", "Calm", RiskBand.CONSERVATIVE, var, DAY)).hasValueSatisfying(alert ->
                 assertThat(alert.explanation()).isEqualTo("Portfolio Calm: the 1-day 95% VaR of 1.80% as of "
                         + "2026-10-16 is above the 1.50% limit of the conservative profile."));
-        assertThat(rules.portfolioLimit("p1", "Calm", RiskBand.BALANCED, var)).isEmpty();
+        assertThat(rules.portfolioLimit("p1", "Calm", RiskBand.BALANCED, var, DAY)).isEmpty();
     }
 
     @Test

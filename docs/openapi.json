@@ -479,10 +479,171 @@
         },
         "tags" : [ "research-controller" ]
       }
+    },
+    "/api/risk/alerts" : {
+      "get" : {
+        "operationId" : "alerts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlertsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "risk-controller" ]
+      }
+    },
+    "/api/risk/forecasts" : {
+      "get" : {
+        "operationId" : "forecasts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ForecastsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "risk-controller" ]
+      }
+    },
+    "/api/risk/instruments/{ticker}/volatility" : {
+      "get" : {
+        "operationId" : "volatility",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ticker",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 90
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VolatilityHistoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "risk-controller" ]
+      }
+    },
+    "/api/risk/portfolios/{portfolioId}" : {
+      "get" : {
+        "operationId" : "portfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "portfolioId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortfolioRiskResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "risk-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AlertResponse" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dataThrough" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "explanation" : {
+            "type" : "string"
+          },
+          "modelName" : {
+            "type" : "string"
+          },
+          "modelVersion" : {
+            "type" : "string"
+          },
+          "observed" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "threshold" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AlertsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AlertResponse"
+            }
+          },
+          "asOf" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }
+      },
       "AskBody" : {
         "type" : "object",
         "properties" : {
@@ -572,6 +733,62 @@
           },
           "text" : {
             "type" : "string"
+          }
+        }
+      },
+      "ForecastResponse" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dataThrough" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "horizonDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "modelName" : {
+            "type" : "string"
+          },
+          "modelVersion" : {
+            "type" : "string"
+          },
+          "predictedVol" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "stale" : {
+            "type" : "boolean"
+          },
+          "ticker" : {
+            "type" : "string"
+          },
+          "var95" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "var99" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "ForecastsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "forecasts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ForecastResponse"
+            }
           }
         }
       },
@@ -739,6 +956,44 @@
           },
           "riskProfile" : {
             "type" : "string"
+          }
+        }
+      },
+      "PortfolioRiskResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dataThrough" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "modelName" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "observations" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "portfolioId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "predictedVol" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "riskProfile" : {
+            "type" : "string"
+          },
+          "var95" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "var95Limit" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -1096,6 +1351,51 @@
           },
           "rule" : {
             "type" : "string"
+          }
+        }
+      },
+      "VolatilityHistoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VolatilityPointResponse"
+            }
+          },
+          "ticker" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VolatilityPointResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dataThrough" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "modelName" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "predictedVol" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "realisedVol" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "var95" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
           }
         }
       }

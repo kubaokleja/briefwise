@@ -14,6 +14,7 @@ import com.briefwise.risk.domain.port.QuantRuns;
 import com.briefwise.risk.domain.port.RiskAlertRepository;
 import com.briefwise.risk.domain.port.RiskForecastRepository;
 import com.briefwise.risk.domain.port.RiskMonitoring;
+import com.briefwise.shared.domain.exception.ResourceNotFoundException;
 import com.briefwise.shared.domain.model.Ticker;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -89,7 +90,7 @@ class RiskMonitoringService implements RiskMonitoring {
         for (HeldPortfolio portfolio : held) {
             PortfolioVar.of(portfolio.weights(), history)
                     .flatMap(var -> rules.portfolioLimit(portfolio.id().toString(), portfolio.name(), portfolio.band(),
-                            var))
+                            var, asOf))
                     .ifPresent(found::add);
         }
 
@@ -140,8 +141,9 @@ class RiskMonitoringService implements RiskMonitoring {
     }
 
     @Override
-    public List<RiskAlert> latestAlerts() {
-        return alerts.latestAsOf().map(alerts::findByAsOf).orElse(List.of());
+    public DayAlerts openAlerts() {
+        Optional<LocalDate> asOf = runs.latestSuccessfulAsOf();
+        return new DayAlerts(asOf, asOf.map(alerts::findByAsOf).orElse(List.of()));
     }
 
     @Override
@@ -154,7 +156,13 @@ class RiskMonitoringService implements RiskMonitoring {
 
     private Map<Ticker, NavigableMap<LocalDate, Double>> history(List<Ticker> tickers, LocalDate to) {
         Map<Ticker, NavigableMap<LocalDate, Double>> history = new HashMap<>();
-        tickers.forEach(t -> history.put(t, prices.closes(t, to.minusDays(HISTORY_DAYS), to)));
+        for (Ticker ticker : tickers) {
+            try {
+                history.put(ticker, prices.closes(ticker, to.minusDays(HISTORY_DAYS), to));
+            } catch (ResourceNotFoundException e) {
+                log.warn("No instrument {}: left out of the risk figures (ADR 0042)", ticker.symbol());
+            }
+        }
         return history;
     }
 
