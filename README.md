@@ -75,7 +75,11 @@ only what was known the evening before; a test replaces the future with noise to
 The machine learning model does not beat the fixed rule here: it sees the same price history and nothing else. The
 classic three-parameter GARCH does, by a small but consistent margin. Full tables in
 [evals/results/quant](evals/results/quant/latest.md), reasoning in
-[ADR 0046](docs/decisions/0046-lightgbm-model-selection-and-mlflow.md) (decision still open for review).
+[ADR 0046](docs/decisions/0046-lightgbm-model-selection-and-mlflow.md).
+
+On top of the forecasts, each portfolio gets a 95% VaR that counts that holdings do not all fall together (losses
+passed it on 4.3 to 5.2% of 750 backtest days, against 0.3 to 3.1% for a simple sum), and three fixed alert rules
+([ADR 0048](docs/decisions/0048-portfolio-var-and-alerts.md)). No LLM is involved.
 
 ## Local development
 

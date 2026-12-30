@@ -3,12 +3,13 @@ import type { NewsSummary, Portfolio, PortfolioDailyMove } from '../api/types';
 import { useApi } from '../api/useApi';
 import { AiMarker } from '../components/AiMarker';
 import { Percent } from '../components/Num';
+import { RiskSections } from '../components/RiskSections';
 import { Empty, ErrorPanel, Loading } from '../components/States';
 import { formatDate, formatDateTime } from '../lib/format';
 import { safeHref } from '../lib/links';
 import { researchHref, whyQuestion } from '../lib/research';
 
-/** Portfolio v0 (M1): positions with today's move and the daily AI news summary. Volatility and alerts come in M3. */
+/** Positions with today's move (M1), risk figures and alerts (M3), and the daily AI news summary (M1). */
 export function PortfolioPage() {
   const { portfolioId = '' } = useParams();
   const base = `/api/portfolios/${encodeURIComponent(portfolioId)}`;
@@ -43,6 +44,7 @@ export function PortfolioPage() {
         </p>
       </div>
       <DailyMoveSection path={`${base}/daily-move`} />
+      <RiskSections portfolio={p} />
       <SummarySection path={`${base}/news/summary`} />
     </div>
   );

@@ -243,7 +243,9 @@ public record ResearchAnswer(UUID id, String question, List<Ticker> tickers, Sta
 public record RiskForecast(Ticker ticker, LocalDate asOf, int horizonDays, double predictedVol, double var95,
                            double var99, String modelName, String modelVersion, LocalDate dataThrough) {}
 public record RiskAlert(AlertType type, SubjectType subjectType, String subject, LocalDate asOf,
-                        double observed, double threshold, String explanation) {}   // ADR 0048
+                        double observed, double threshold, String explanation, String modelName, String modelVersion,
+                        LocalDate dataThrough) {}   // ADR 0048
+public record PortfolioVar(LocalDate asOf, double predictedVol, double var95, int observations) {}   // on demand
 
 // brief
 public record MorningBrief(UUID id, UUID portfolioId, LocalDate date, BriefStatus status,
@@ -327,8 +329,8 @@ GitHub Actions cron (weekdays, UTC) or workflow_dispatch
   → models: EWMA (baseline), GARCH(1,1), LightGBM
   → write forecasts to risk_forecasts + model version
   → step 2, app in job mode: news ingest + classification (7.1)
-  → step 3, app in job mode: risk.evaluateAlerts
-     (e.g. forecast volatility > 1.5× 60-day average)
+  → step 3, app in job mode: risk.evaluateAlerts (ADR 0048): forecast volatility > 1.5× the realised volatility of
+     the last 60 returns, a loss beyond yesterday's 95% VaR, portfolio VaR above the profile's limit
 ```
 
 Cron in GitHub Actions is UTC and can be delayed. Schedule with a margin (e.g. `30 4 * * 1-5`) and never rely on minute precision.
@@ -436,7 +438,9 @@ Per the rule in CLAUDE.md, none of these is decided silently. Each one is settle
 | Resilience | Resilience4j · native `@Retryable` from Spring Framework 7 | Decided: Spring Framework retry, no circuit breaker ([ADR 0005](decisions/0005-resilience-spring-retryable.md), R1 in [ADR 0012](decisions/0012-news-classification-llm-call.md)) | Revisit with a circuit breaker if pipeline runs time out in practice |
 | Few-shot | None · 2–3 static examples · dynamically selected (similarity) | 3 static | F1 with and without; **examples never from the golden set** (otherwise eval leakage) |
 | LLM observability | Langfuse Cloud · self-hosted Langfuse · Micrometer only | Langfuse Cloud (free tier) | Self-hosted Langfuse needs ClickHouse, Redis and S3 — not worth it here |
-| MLflow storage | Local file store · backend in a separate Neon project + artifacts as GitHub release assets | Local during research; decide at F4 week 6 | Model size and how the job loads it |
+| MLflow storage | Local file store · backend in a separate Neon project + artifacts as GitHub release assets | Decided: local; the daily batch refits and loads no stored model ([ADR 0046](decisions/0046-lightgbm-model-selection-and-mlflow.md)) | Model size and how the job loads it |
+| Volatility model | EWMA · GARCH(1,1) · LightGBM | Decided: GARCH(1,1) with filtered historical VaR ([ADR 0045](decisions/0045-garch-specification-var-method-and-backtest-gate.md), 0046) | Walk-forward QLIKE against EWMA, VaR coverage |
+| Portfolio VaR and alert rules | Weighted sum · EWMA covariance · filtered simulation | Decided: EWMA covariance, 95% only; three rules ([ADR 0048](decisions/0048-portfolio-var-and-alerts.md)) | Breach rate of the backtest |
 | Runtime hosting | GitHub Actions + Neon · Oracle Always Free VM · paid VPS | GitHub Actions + Neon | Cost ≤ 5 CHF/month, no idle reclamation risk (section 14) |
 
 Model names live in `application.yml`, never in code. New models will appear within nine months.
@@ -835,8 +839,8 @@ A skill is written only after the pattern has been implemented once by hand. A s
 |---|---|
 | Kafka producer: outbox polling relay vs Debezium? (starting proposal: polling relay) | Decided: polling relay ([ADR 0011](decisions/0011-news-outbox-relay-key-and-idempotency.md)) |
 | Add European/Swiss (SMI) companies? News and filings are harder to get for free | F3 |
-| Forecast horizon: 1 day vs 5 days? | Start of F4 |
-| MLflow storage for the daily pipeline | F4, week 6 |
+| Forecast horizon: 1 day vs 5 days? | Decided: 1 day ([ADR 0044](decisions/0044-forecast-horizon-target-and-walk-forward.md)) |
+| MLflow storage for the daily pipeline | Decided: not needed, the batch refits ([ADR 0046](decisions/0046-lightgbm-model-selection-and-mlflow.md)) |
 | Brief per portfolio or per client (a client may have several portfolios)? | Start of F5 |
 | Optional live demo on Oracle Always Free? | F7 |
 | Make the repository public — when? (affects GitHub Actions minutes and scheduled workflow behaviour) | Before M6 |

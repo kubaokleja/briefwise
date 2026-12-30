@@ -48,8 +48,35 @@ const SUMMARY: NewsSummary = {
   violations: [],
 };
 
+const SOURCE = { modelName: 'garch', modelVersion: 'v1', dataThrough: '2026-10-27' };
+
+const RISK_ROUTES = {
+  [`/api/risk/portfolios/${ID}`]: () =>
+    Response.json({ portfolioId: ID, riskProfile: 'BALANCED', var95Limit: 0.02, var95: 0.025, ...SOURCE }),
+  '/api/risk/alerts': () =>
+    Response.json({
+      asOf: '2026-10-27',
+      alerts: [
+        {
+          type: 'VOL_SPIKE',
+          subjectType: 'INSTRUMENT',
+          subject: 'AAPL',
+          explanation: 'AAPL volatility is up.',
+          ...SOURCE,
+        },
+      ],
+    }),
+  '/api/risk/forecasts': () =>
+    Response.json({ asOf: '2026-10-27', forecasts: [{ ticker: 'AAPL', var95: 0.03, asOf: '2026-10-27', ...SOURCE }] }),
+  '/api/risk/instruments/AAPL/volatility?days=120': () =>
+    Response.json({
+      ticker: 'AAPL',
+      points: [{ date: '2026-10-27', realisedVol: 0.012, predictedVol: 0.018 }],
+    }),
+};
+
 function renderPage(routes: Record<string, () => Response>) {
-  stubApi({ [BASE]: () => Response.json(PORTFOLIO), ...routes });
+  stubApi({ [BASE]: () => Response.json(PORTFOLIO), ...RISK_ROUTES, ...routes });
   return render(
     <MemoryRouter initialEntries={[`/portfolios/${ID}`]}>
       <Routes>
@@ -78,6 +105,39 @@ describe('PortfolioPage', () => {
       'href',
       '/research?q=What+moved+AAPL+today%3F&ticker=AAPL',
     );
+  });
+
+  it('shows VaR against its limit, alerts, position risk and volatility, each with its source', async () => {
+    renderPage(withSummary(() => Response.json(SUMMARY)));
+
+    const risk = await screen.findByRole('region', { name: 'Portfolio Value at Risk' });
+    expect(await within(risk).findByText('2.50%')).toBeInTheDocument();
+    expect(within(risk).getByText(/above the 2\.00% limit/)).toBeInTheDocument();
+    expect(within(risk).getByText(/garch v1 · data through 27 Oct 2026/)).toBeInTheDocument();
+
+    const alerts = screen.getByRole('region', { name: 'Open risk alerts' });
+    expect(await within(alerts).findByText('AAPL volatility is up.')).toBeInTheDocument();
+
+    const heat = screen.getByRole('region', { name: /Position risk/ });
+    expect(await within(heat).findByText('3.00%')).toBeInTheDocument();
+    expect(within(heat).getByText('no forecast')).toBeInTheDocument(); // SPY
+
+    const vol = screen.getByRole('region', { name: 'Volatility: forecast and realised' });
+    expect(await within(vol).findByText(/Model forecast for the next day: 1\.80%/)).toBeInTheDocument();
+  });
+
+  it('says so when no risk run has happened and history is too short', async () => {
+    renderPage({
+      ...withSummary(() => Response.json(SUMMARY)),
+      [`/api/risk/portfolios/${ID}`]: () =>
+        Response.json({ portfolioId: ID, var95Limit: 0.02, var95: null, dataThrough: null }),
+      '/api/risk/alerts': () => Response.json({ asOf: null, alerts: [] }),
+      '/api/risk/forecasts': () => Response.json({ asOf: null, forecasts: [] }),
+    });
+
+    expect(await screen.findByText('Not enough price history')).toBeInTheDocument();
+    expect(await screen.findByText('No risk run yet')).toBeInTheDocument();
+    expect(await screen.findByText('No forecasts yet')).toBeInTheDocument();
   });
 
   it('shows the AI summary with its marker, numbered sources and the disclaimer', async () => {

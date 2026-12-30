@@ -810,13 +810,16 @@ No AI in this slice.
 No AI in this slice.
 
 ### Slice 8 — UI: Risk on Portfolio and Dashboard
-- [ ] Dependency `recharts` named and approved first
-- [ ] Portfolio: forecast vs realised volatility chart, VaR with model name / version and date, alerts list, position
+- [x] Dependency `recharts` named and approved first
+- [x] Portfolio: forecast vs realised volatility chart, VaR with model name / version and date, alerts list, position
   heatmap; Dashboard: alert count per portfolio; loading / empty / error states; mapper unit tests
-- [ ] `ui-verify` green
-- [ ] Skill for the quant model pattern (e.g. `quant-model`: walk-forward, leakage tests, gate, MLflow, batch contract),
+- [x] `ui-verify` green
+- [x] Skill for the quant model pattern (e.g. `quant-model`: walk-forward, leakage tests, gate, MLflow, batch contract),
   now implemented once
-- [ ] M3 wrap-up: README, DESIGN 6.3 / 7.2 / 8 rows as built, PR to `master`
+- [x] M3 wrap-up: README, DESIGN 6.3 / 7.2 / 8 rows as built
+- [ ] Merge the stacked M3 PRs to `master` (yours: needs CI to run)
+
+No new AI in this slice.
 
 ## AI experiments (2027-01-18 to 2027-01-31)
 

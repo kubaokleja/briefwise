@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Portfolio, PortfolioDailyMove, RelevantNews } from '../api/types';
-import { useApi } from '../api/useApi';
+import type { Alerts, Portfolio, PortfolioDailyMove, RelevantNews } from '../api/types';
+import { useApi, type ApiState } from '../api/useApi';
 import { Percent } from '../components/Num';
 import { Empty, ErrorPanel, Loading } from '../components/States';
 import { formatDate } from '../lib/format';
+import { alertsFor } from '../lib/risk';
 
 /**
- * Dashboard v0 (M1): one tile per portfolio with today's move and the count of relevant news. Alert counts (M3),
- * briefs awaiting approval (M4) and the last pipeline run come with their features.
+ * Dashboard: one tile per portfolio with today's move, the count of relevant news and of open risk alerts.
+ * Briefs awaiting approval (M4) and the last pipeline run come with their features.
  */
 export function DashboardPage() {
   const portfolios = useApi<Portfolio[]>('/api/portfolios');
+  const alerts = useApi<Alerts>('/api/risk/alerts'); // one request for all tiles
   return (
     <div className="max-w-5xl space-y-6">
       <h1 className="text-xl font-semibold">Dashboard</h1>
@@ -24,7 +26,7 @@ export function DashboardPage() {
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {portfolios.data.map((p) => (
               <li key={p.id}>
-                <PortfolioTile portfolio={p} />
+                <PortfolioTile portfolio={p} alerts={alerts} />
               </li>
             ))}
           </ul>
@@ -33,7 +35,7 @@ export function DashboardPage() {
   );
 }
 
-function PortfolioTile({ portfolio }: { portfolio: Portfolio }) {
+function PortfolioTile({ portfolio, alerts }: { portfolio: Portfolio; alerts: ApiState<Alerts> }) {
   const base = `/api/portfolios/${portfolio.id}`;
   return (
     <article
@@ -52,6 +54,7 @@ function PortfolioTile({ portfolio }: { portfolio: Portfolio }) {
       <dl className="mt-4 space-y-2 text-sm">
         <DailyMoveMetric path={`${base}/daily-move`} />
         <RelevantNewsMetric path={`${base}/news/relevant`} portfolioId={portfolio.id} />
+        <AlertMetric portfolio={portfolio} alerts={alerts} />
       </dl>
     </article>
   );
@@ -113,6 +116,28 @@ function RelevantNewsMetric({ path, portfolioId }: { path: string; portfolioId: 
           {news.data.length}
         </Link>
       )}
+    </Metric>
+  );
+}
+
+function AlertMetric({ portfolio, alerts }: { portfolio: Portfolio; alerts: ApiState<Alerts> }) {
+  const count = alerts.status === 'success' ? alertsFor(portfolio, alerts.data.alerts).length : 0;
+  return (
+    <Metric label="Risk alerts">
+      {alerts.status === 'loading' && <span className="text-muted">…</span>}
+      {alerts.status === 'error' && <MetricError correlationId={alerts.error.correlationId} />}
+      {alerts.status === 'success' &&
+        (alerts.data.asOf === null ? (
+          <span className="text-muted">no risk run</span>
+        ) : (
+          <Link
+            to={`/portfolios/${portfolio.id}`}
+            className={`font-mono tabular-nums hover:text-accent ${count > 0 ? 'text-warning' : ''}`}
+          >
+            {count > 0 && <span aria-hidden="true">▲ </span>}
+            {count}
+          </Link>
+        ))}
     </Metric>
   );
 }

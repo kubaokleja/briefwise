@@ -34,6 +34,30 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 35 — 2026-12-30 — M3 slice 8: risk screens, M3 wrap-up
+
+**Phase:** M3 / slice 8
+**Goal:** The RM sees the risk figures and alerts.
+
+**Done**
+- Portfolio: VaR against its limit, open alerts, per-position heatmap, forecast vs realised volatility chart
+  (recharts 3.11.3, loaded on demand). Dashboard: alert count per portfolio.
+- Skill `quant-model`; README and DESIGN as built.
+- Looked at both screens on a temporary database with the committed prices and a real batch run.
+
+**Open**
+- CI has not run on the M3 PRs (runs stay queued on GitHub); merging is yours.
+- The forecast line starts as a single point and fills in as daily batches run.
+- Sentiment feature (F3) still to decide.
+
+**AI concepts introduced / explained**
+- None new: the screens show the model of [the volatility note](ai-notes/volatility-forecasting.md).
+
+**Next session**
+- AI experiments block.
+
+---
+
 ## Session 34 — 2026-12-30 — M3 slice 7: risk API
 
 **Phase:** M3 / slice 7
