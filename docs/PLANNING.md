@@ -7,11 +7,13 @@ Task tracker. Source of truth for scope: [DESIGN.md](DESIGN.md). Tick boxes at t
 
 | Milestone | Target |
 |---|---|
-| M3 (all 8 slices) | 2027-02-14 |
-| M4 | 2027-03-28 |
-| M5 | 2027-04-25 |
-| M6 | 2027-05-16 |
-| Portfolio ready | 2027-05-30 |
+| M3 (all 8 slices) | 2027-01-17 |
+| AI experiments | 2027-01-31 |
+| M4 | 2027-03-14 |
+| M5 | 2027-04-11 |
+| M6 | 2027-05-02 |
+| Portfolio ready | 2027-05-16 |
+| Improvements | 2027-05-30 |
 
 ## M0 (F1) — Skeleton
 
@@ -675,7 +677,10 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 
 ## M3 (F4) — Risk: volatility and VaR forecasts, backtest, alerts
 
-Target: **2027-02-14**, all 8 slices.
+Target: **2027-01-17**, all 8 slices.
+
+Quant decisions (horizon, GARCH spec, VaR method, alert thresholds) are Claude's in M3, recorded in ADRs. Ask the
+maintainer only about the sentiment feature, paid runs and dependencies this file does not name.
 
 Rules for the quant slices (the maintainer does not review the quant code line by line):
 - Leakage tests come before any model result; one test leaks on purpose and must be caught.
@@ -688,7 +693,7 @@ walk-forward backtest, every portfolio has a VaR, and the RM sees an alert when 
 [10](DESIGN.md#10-evaluation-strategy)). Concepts: returns and realised volatility, feature engineering, leakage,
 walk-forward validation, EWMA vs GARCH vs gradient boosting, QLIKE, VaR and its backtest (Kupiec, Christoffersen),
 model registry (MLflow). Branch `feat/m3-risk` from `master`; merged through a PR (master is PR-only).
-One slice per session, in this order. Java slices end with `./mvnw verify` green, quant slices with `quant-verify`
+Work through the slices in order, each with its own green checks and commits. Java slices end with `./mvnw verify` green, quant slices with `quant-verify`
 (`ruff` + `pytest`), UI slices with `ui-verify`; targeted tests per step, full verify at the end of the slice.
 Decision IDs are new to M3 and settled at the start of the slice that lists them (ADR via `adr`). No LLM call in M3:
 the cost is GitHub Actions minutes and Neon storage only. Python talks to Java only through tables Java owns
@@ -717,7 +722,7 @@ sentiment feature cannot be trained or backtested over 5 years; slice 4 decides 
 No AI in this slice.
 
 ### Slice 2 — Quant foundations: target, features, walk-forward harness, EWMA baseline
-- [ ] Decide (DESIGN 18 "forecast horizon") -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
+- [x] Decide (DESIGN 18 "forecast horizon") -> ADR:
   - H1 horizon 1 day vs 5 days (or both);
   - T1 realised-volatility target from close-only data (squared daily return, 5-day realised sum) and the vol unit
     (daily vs annualised, log vs simple returns);
@@ -732,7 +737,7 @@ No AI in this slice.
   `evals/results/quant/` (written by a command, committed like the other evals)
 
 ### Slice 3 — GARCH(1,1) and VaR with backtests
-- [ ] Decide -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
+- [x] Decide -> ADR:
   - G1 GARCH spec: GARCH(1,1) vs GJR (asymmetry), normal vs Student-t errors, mean model;
   - R1 VaR method: parametric from the vol forecast (normal / t) vs filtered historical simulation; level 95%
     (99% reported); per instrument;
@@ -743,7 +748,7 @@ No AI in this slice.
 - [x] Comparison EWMA vs GARCH: QLIKE / MSE and VaR backtests per instrument; DESIGN 10 gate "no worse than baseline"
 
 ### Slice 4 — LightGBM, sentiment and MLflow
-- [ ] Decide -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
+- [ ] Decide -> ADR (F3, the sentiment feature, is still open):
   - M1 gradient boosting setup: target (log realised vol), features, hyperparameters fixed vs tuned inside each
     training window only;
   - F3 sentiment feature: news history is ~2 months, so (a) leave it out of the backtested model and report a
@@ -807,6 +812,21 @@ No AI in this slice.
   now implemented once
 - [ ] M3 wrap-up: README, DESIGN 6.3 / 7.2 / 8 rows as built, PR to `master`
 
+## AI experiments (2027-01-18 to 2027-01-31)
+
+Between M3 and M4. Every variant is an AI decision and every Batch API run is paid: ask, with the cost in USD.
+
+### Week 1 — Retrieval misses and a held-out set
+- [ ] Report on the answerable questions that miss on retrieval: passage needed, what was found, the needed passage's
+  rank. Today 10 of 38 answerable questions get no answer (9 of them without the anchor retrieved; 13 answerable lack
+  the anchor in total, `evals/results/research-answer/latest.md`)
+- [ ] Support for a held-out set of 15 questions that the maintainer writes (format, checks, run; Claude writes none)
+
+### Week 2 — Variants and the classification matrix
+- [ ] Two retrieval variants measured on the held-out set: reranker, contextual chunks
+- [ ] Classification eval matrix (moved from the M6 backlog, ADR 0018): Sonnet 5.5 vs Haiku 5.5, with and without
+  few-shot, through the Batch API
+
 ## Backlog (one line each)
 
 Each milestone is split into numbered slices (like [M1](#m1-f2--news-pipeline)) before its first session; see the
@@ -818,16 +838,13 @@ every screen has loading, empty and error states. Contingency cut order (nothing
 - [x] **M1 (F2)** News pipeline: see the [M1 section](#m1-f2--news-pipeline) above
 - [x] **M2 (F3)** Research (RAG over SEC filings and news): see the [M2 section](#m2-f3--research-cited-qa-over-sec-filings-and-news) above
   (D1 embedding revisit -> slice 3, prompt v2 + eval comparability -> slice 1, Research UI -> slice 10)
-  - [ ] Held-out set of 15 questions written by the maintainer (not by Claude), then one retrieval experiment (reranker
-    or contextual chunks: AI decision) measured on it. Today's misses are mostly retrieval misses: 10 of 38 answerable
-    questions got no answer, 9 of them without the anchor passage retrieved (`evals/results/research-answer/latest.md`)
   - [ ] Classification prompt v3 (ADR 0024): `PRODUCT` still predicted 47x for 14 true, relevance `HIGH` 34x for 18;
     `OTHER` -> `MACRO` (10); item listed under a related ticker (`KO` vs `COKE`); definitions + synthetic examples only
   - [x] Finish the local embedding model comparison (slice 4 item, ADR 0028): qwen3-embedding:0.6b, then decide;
     drop `briefwise_cmp_gemma` / `briefwise_cmp_qwen` (2026-12-14: keep nomic, ADR 0041; databases dropped)
 - [ ] **M3 (F4)** Volatility/VaR forecast, risk alerts, backtest, MLflow: see the [M3 section](#m3-f4--risk-volatility-and-var-forecasts-backtest-alerts) above
   (portfolio data rules -> slice 1, UI -> slice 8)
-- [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval (target 2027-03-28)
+- [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval (target 2027-03-14)
   - [ ] Tool calling in the "investigate large moves" step: the model picks which tools to call (tool access is an AI
     decision: ask)
   - [ ] Workflow vs agent comparison for that step, same cases: quality, cost, latency -> ADR
@@ -840,13 +857,15 @@ every screen has loading, empty and error states. Contingency cut order (nothing
     save; decide when briefs start referencing summary ids
   - [ ] Jobs minor (found 2026-11-07): `JobsFacade` exposes the domain enums `JobTrigger` / `JobStatus` instead of view
     types (ADR 0006 1a); `briefwise.jobs.risk-alerts` / `brief` exist in config but not in `JobName` (until M3/M4)
-- [ ] **M5 (F6)** Red-team, guardrails, MODEL_CARD / AI_RISK_ASSESSMENT / SECURITY (target 2027-04-25)
+- [ ] **M5 (F6)** Red-team, guardrails, MODEL_CARD / AI_RISK_ASSESSMENT / SECURITY (target 2027-04-11)
   - [ ] MODEL_CARD + README: eval labels drafted by Claude, maintainer as stand-in domain expert, label bias
     ([DESIGN 10](DESIGN.md#10-evaluation-strategy) "Domain expert in the loop")
   - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth).
     For research answers (moved from M2 slice 10): first record how many sources screening withheld and return it
-- [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video (target 2027-05-16; portfolio
-  ready 2027-05-30)
+- [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video (target 2027-05-02; portfolio
+  ready 2027-05-16)
+  - [ ] LangGraph version of the "investigate large moves" step, with a comparison table (Python dependency). The first
+    item to cut after the improvements weeks
   - [ ] Turn on the weekday `morning-pipeline` (repo variable `PIPELINE_ENABLED=true`; moved from M1): your decision,
     a few cents a day of Haiku classification against Neon, capped by the daily budgets
   - [ ] `research-answer` replay recordings for the demo (moved from M2 by ADR 0040): a fixed set of demo questions
@@ -856,7 +875,7 @@ every screen has loading, empty and error states. Contingency cut order (nothing
     classifications), `news_outbox` (published rows), `news_portfolio_summaries`, `ai_daily_usage` and eval results
     keep and for how long (audit needs vs Neon free tier 0.5 GB); a scheduled cleanup job step; a storage-size check
     (warn before the Neon limit) -> ADR
-  - [ ] Classification eval matrix (ADR 0018 backlog): Sonnet 5.5 comparison, Haiku without few-shot, Alpha Vantage baseline
+  - [ ] Classification eval: Alpha Vantage baseline (ADR 0018 backlog)
   - [ ] UI: Admin (run now per job, token usage vs budget, cost summary + chart), last pipeline run on Dashboard, multi-stage Dockerfile serving the UI from Spring + `demo` Compose profile, Playwright in CI against `demo`, light mode, Evals screen
   - [ ] `docker-compose.yml` `demo` profile (M0 line ticked too early): app image + UI, with the UI item below
   - [ ] Optionally make `classification-eval` a required check (path-filtered: required checks stay pending on PRs

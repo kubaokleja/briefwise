@@ -1,6 +1,6 @@
 # 0046. LightGBM setup, sentiment feature, model selection and MLflow
 
-- Status: Proposed (the recommendation below is implemented; the user decides)
+- Status: Accepted (GARCH by the maintainer, 2026-12-30); the sentiment feature (F3) is still open
 - Date: 2026-12-30
 
 ## Context
@@ -51,7 +51,7 @@ cannot separate an effect from noise.
 | MLflow backend in a second Neon project, batch loads the registered model | another database, secrets and a version to keep in step; saves about 4 s of fitting |
 | JSON result files only | no run history to compare |
 
-## Decision (recommended, awaiting the user)
+## Decision
 
 The bold options; production model **GARCH(1,1)** (`[selection] production`). `evaluate --check` fails when the
 configured model is not the one the rule selects. A forecast stores `model_name` and `model_version`, and

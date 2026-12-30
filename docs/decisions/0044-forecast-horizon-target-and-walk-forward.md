@@ -1,6 +1,6 @@
 # 0044. Forecast horizon, volatility target and walk-forward scheme
 
-- Status: Proposed (the recommendation below is implemented; the user decides)
+- Status: Accepted (by the maintainer, 2026-12-30)
 - Date: 2026-12-30
 
 ## Context
@@ -28,7 +28,7 @@ is five years of adjusted daily closes (ADR 0004): no intraday prices.
    drop, and GARCH estimates get unstable on short windows.
 3. Daily refit: closest to production, about 20 times the cost, no visible benefit for these models.
 
-## Decision (recommended, awaiting the user)
+## Decision
 
 QLIKE, MSE and the EWMA baseline are fixed by DESIGN 10 and PLANNING. The three choices to decide:
 

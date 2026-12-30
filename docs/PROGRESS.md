@@ -60,6 +60,9 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 **Next session**
 - Slice 5: `risk_forecasts` and the quant batch.
 
+**Update (later the same day):** you chose GARCH and accepted the four settings: ADRs 0044-0046 accepted, the
+sentiment feature (F3) still open. PLANNING has your new targets, the "AI experiments" block and the M6 LangGraph item.
+
 ---
 
 ## Session 30 — 2026-12-30 — M3 slice 1: portfolio data rules and daily prices
