@@ -3,6 +3,16 @@
 Task tracker. Source of truth for scope: [DESIGN.md](DESIGN.md). Tick boxes at the end of each session
 (`session-wrap-up` skill). AI decision points are listed in [DESIGN 8](DESIGN.md#8-ai-and-engineering-decision-points).
 
+## Targets
+
+| Milestone | Target |
+|---|---|
+| M3 (all 8 slices) | 2027-02-14 |
+| M4 | 2027-03-28 |
+| M5 | 2027-04-25 |
+| M6 | 2027-05-16 |
+| Portfolio ready | 2027-05-30 |
+
 ## M0 (F1) — Skeleton
 
 Goal: bounded contexts, synthetic portfolios, market data, CI from the first commit
@@ -665,6 +675,13 @@ embeddings), not part of the morning pipeline ([7.3](DESIGN.md#73-qa-with-citati
 
 ## M3 (F4) — Risk: volatility and VaR forecasts, backtest, alerts
 
+Target: **2027-02-14**, all 8 slices.
+
+Rules for the quant slices (the maintainer does not review the quant code line by line):
+- Leakage tests come before any model result; one test leaks on purpose and must be caught.
+- Every model is reported against the EWMA baseline; a simpler model that ties wins.
+- Each quant slice ends with 5 sentences: what was measured and what it means for a Relationship Manager.
+
 Goal: every morning each instrument has a volatility and VaR forecast from a model that beat a simple baseline in a
 walk-forward backtest, every portfolio has a VaR, and the RM sees an alert when risk jumps
 ([DESIGN 5](DESIGN.md#5-features-and-milestones), [7.2](DESIGN.md#72-morning-pipeline-and-risk-batch-m3),
@@ -727,8 +744,15 @@ sentiment feature cannot be trained or backtested over 5 years; slice 4 decides 
   - M1 gradient boosting setup: target (log realised vol), features, hyperparameters fixed vs tuned inside each
     training window only;
   - F3 sentiment feature: news history is ~2 months, so (a) leave it out of the backtested model and report a
-    short-window experiment, (b) a separate model on the recent window, (c) wait for history; plus leakage rule:
-    only items published before the close of t;
+    short-window experiment, (b) a separate model on the recent window, (c) wait for history, (d) backfill: the
+    Finnhub free tier has 1 year of company news, so classify older items now instead of waiting; plus leakage rule:
+    only items published before the close of t.
+    Estimate for (d), to confirm before any run: about 23,000 items a year (the 30-day ingest of 2026-10-23 stored
+    1,908 for the 9 held companies) x 0.046 USD per 1,000 items (Batch price, ADR 0020) = about 1.1 USD; about 2.1 USD
+    at standard price. Needs its own budget entry (`news-classification` is capped at 0.10 USD/day).
+    Leakage risk of (d): the model may know from training what happened after an old news item, so its sentiment can
+    carry future information; a backtest on backfilled labels would then look better than live use. Test or limit this
+    (items after the model's training cutoff only, company names masked) before trusting a sentiment result;
   - S1 model selection rule: which model goes to production per instrument or overall (QLIKE vs EWMA, VaR backtest
     passed), tie-break by simplicity;
   - DESIGN 18 "MLflow storage for the daily pipeline": local file store during research; production model loading
@@ -791,13 +815,20 @@ every screen has loading, empty and error states. Contingency cut order (nothing
 - [x] **M1 (F2)** News pipeline: see the [M1 section](#m1-f2--news-pipeline) above
 - [x] **M2 (F3)** Research (RAG over SEC filings and news): see the [M2 section](#m2-f3--research-cited-qa-over-sec-filings-and-news) above
   (D1 embedding revisit -> slice 3, prompt v2 + eval comparability -> slice 1, Research UI -> slice 10)
+  - [ ] Held-out set of 15 questions written by the maintainer (not by Claude), then one retrieval experiment (reranker
+    or contextual chunks: AI decision) measured on it. Today's misses are mostly retrieval misses: 10 of 38 answerable
+    questions got no answer, 9 of them without the anchor passage retrieved (`evals/results/research-answer/latest.md`)
   - [ ] Classification prompt v3 (ADR 0024): `PRODUCT` still predicted 47x for 14 true, relevance `HIGH` 34x for 18;
     `OTHER` -> `MACRO` (10); item listed under a related ticker (`KO` vs `COKE`); definitions + synthetic examples only
   - [x] Finish the local embedding model comparison (slice 4 item, ADR 0028): qwen3-embedding:0.6b, then decide;
     drop `briefwise_cmp_gemma` / `briefwise_cmp_qwen` (2026-12-14: keep nomic, ADR 0041; databases dropped)
 - [ ] **M3 (F4)** Volatility/VaR forecast, risk alerts, backtest, MLflow: see the [M3 section](#m3-f4--risk-volatility-and-var-forecasts-backtest-alerts) above
   (portfolio data rules -> slice 1, UI -> slice 8)
-- [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval
+- [ ] **M4 (F5)** Morning brief, approval workflow, MCP server, trajectory eval (target 2027-03-28)
+  - [ ] Tool calling in the "investigate large moves" step: the model picks which tools to call (tool access is an AI
+    decision: ask)
+  - [ ] Workflow vs agent comparison for that step, same cases: quality, cost, latency -> ADR
+  - [ ] Trajectory eval: score which tools were called, with what arguments and in what order, not only the answer
   - [ ] Same-event grouping in the brief / summary (ADR 0032 option 3): embeddings where the summary is built,
     measured on the labelled duplicate pairs with `evals/labelling/d1_embedding_similarity.py`
   - [ ] Role `ADMIN` on `POST /api/admin/jobs/{job}/run` (open until login exists, ADR 0016)
@@ -806,12 +837,13 @@ every screen has loading, empty and error states. Contingency cut order (nothing
     save; decide when briefs start referencing summary ids
   - [ ] Jobs minor (found 2026-11-07): `JobsFacade` exposes the domain enums `JobTrigger` / `JobStatus` instead of view
     types (ADR 0006 1a); `briefwise.jobs.risk-alerts` / `brief` exist in config but not in `JobName` (until M3/M4)
-- [ ] **M5 (F6)** Red-team, guardrails, MODEL_CARD / AI_RISK_ASSESSMENT / SECURITY
+- [ ] **M5 (F6)** Red-team, guardrails, MODEL_CARD / AI_RISK_ASSESSMENT / SECURITY (target 2027-04-25)
   - [ ] MODEL_CARD + README: eval labels drafted by Claude, maintainer as stand-in domain expert, label bias
     ([DESIGN 10](DESIGN.md#10-evaluation-strategy) "Domain expert in the loop")
   - [ ] UI: "suspected injection, content withheld" state + test; UI section in `SECURITY.md` (XSS rule, cookie auth).
     For research answers (moved from M2 slice 10): first record how many sources screening withheld and return it
-- [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video
+- [ ] **M6 (F7)** Hardened pipeline, eval gating in CI, observability, demo video (target 2027-05-16; portfolio
+  ready 2027-05-30)
   - [ ] Turn on the weekday `morning-pipeline` (repo variable `PIPELINE_ENABLED=true`; moved from M1): your decision,
     a few cents a day of Haiku classification against Neon, capped by the daily budgets
   - [ ] `research-answer` replay recordings for the demo (moved from M2 by ADR 0040): a fixed set of demo questions

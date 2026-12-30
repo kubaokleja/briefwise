@@ -34,6 +34,21 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 28 — 2026-12-14 — M3 planning, embedding model comparison
+
+**Phase:** M3 planning (written from git history on 2026-12-30)
+**Goal:** Split M3 into slices and close the M1/M2 leftovers.
+
+**Done**
+- PLANNING: M3 split into 8 slices; M1/M2 leftover items ticked (commit `08e09a5`).
+- Local embedding model comparison finished; DESIGN updated.
+- The commit was pushed to `docs/m3-plan` but no pull request was opened, so `master` does not have it yet.
+
+**Decisions** (link ADRs)
+- Keep `nomic-embed-text` after the comparison ([ADR 0041](decisions/0041-embedding-model-comparison-keep-nomic.md)).
+
+---
+
 ## Session 27 — 2026-12-13 — M2 slice 9b finished: judge calibration, answer prompt v3, README, skill; M2 merged
 
 **Phase:** M2 / slice 9b (finished), M2 wrap-up, on branch `feat/m2-research`, merged into `master`
