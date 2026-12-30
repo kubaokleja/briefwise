@@ -12,6 +12,5 @@ TRADING_DAYS_PER_YEAR = 252
 
 
 def next_day_squared_return(returns: pd.DataFrame) -> pd.DataFrame:
-    """Row t holds ``r_{t+1}^2`` (the label for a forecast made at the close of t). The last row is unknown.
-    """
+    """Row t holds ``r_{t+1}^2``, the label of a forecast made at the close of t. The last row is unknown."""
     return (returns**2).shift(-1)
