@@ -87,6 +87,17 @@ jobs:
           java -jar target/briefwise-app-*.jar --briefwise.job=price-import
           "--briefwise.market.price-snapshot.directory=$RUNNER_TEMP/prices"
 
+      # Step 1b (ADR 0047): forecast volatility and VaR for every instrument and write risk_forecasts. Runs on the prices
+      # in the database, so after a failed download the forecasts carry an older data_through instead of going missing.
+      - name: Risk forecasts
+        if: ${{ !cancelled() }}
+        working-directory: quant
+        env:
+          NEON_JDBC_URL: ${{ secrets.NEON_JDBC_URL }}
+          NEON_DB_USER: ${{ secrets.NEON_DB_USER }}
+          NEON_DB_PASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
+        run: uv run python -m briefwise_quant.batch
+
       # Step 2: news ingest + classification. Exit code 0 done, 1 failed or timed out, 2 unknown job.
       - name: News ingest and classification
         if: ${{ !cancelled() }}   # a failed price step must not cost the day's news; the run still ends red

@@ -34,6 +34,33 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 32 — 2026-12-30 — M3 slice 5: risk_forecasts and the quant batch
+
+**Phase:** M3 / slice 5
+**Goal:** Forecasts reach the database every morning and Java can read them.
+
+**Done**
+- V23: `risk_forecasts` and `quant_runs`. `risk` context: `RiskForecast`, JDBC repository, `getForecast` / `getForecasts`.
+- `briefwise_quant.batch` (psycopg, one transaction, `--dry-run`); SQL files that `RiskFacadeIT` also runs.
+- `morning-pipeline.yml` runs the batch after the price import; `quant-eval.yml` gates model changes.
+- `./mvnw verify` green (749 unit, 227 integration, 1 JSON logging), 72 quant tests; end-to-end run on a throwaway
+  Postgres: 36 forecasts, a second run updated them.
+
+**Decisions**
+- [ADR 0047](decisions/0047-python-writes-risk-forecasts.md). DESIGN 6.1 and 6.3 updated to match.
+
+**AI concepts introduced / explained**
+- None: no AI in this slice.
+
+**Open questions / blockers**
+- The batch and the new workflows have not run on GitHub Actions or against Neon.
+- A restricted database role for the batch would be a Neon change: yours to decide.
+
+**Next session**
+- Slice 6: portfolio VaR and risk alerts.
+
+---
+
 ## Session 31 — 2026-12-30 — M3 slices 2-4: volatility models and VaR
 
 **Phase:** M3 / slices 2, 3, 4 (quant)

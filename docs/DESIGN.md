@@ -133,7 +133,7 @@ Locally, `docker compose` provides Postgres + pgvector, Kafka and Ollama, so the
 
 - **Modular monolith in Java** with bounded contexts (DDD + hexagonal, facades, ArchUnit). Not microservices — this is a one-person project.
 - **Quant as a separate Python batch**, communicating only through the database. Java never calls Python synchronously. This is how overnight risk calculations work in banks, and it keeps two runtimes off the request path.
-- **The Java–Python contract is the `risk_forecasts` table.** The schema belongs to the Java app (Flyway). Python only writes rows and never changes the schema.
+- **The Java–Python contract is the `risk_forecasts` table** (plus `quant_runs`, one row per batch, [ADR 0047](decisions/0047-python-writes-risk-forecasts.md)). The schema belongs to the Java app (Flyway). Python only writes rows and never changes the schema.
 - **Kafka for news ingest (`news.raw`)**, fed by a transactional outbox. Postgres is the source of truth; Kafka can be ephemeral (see 7.1).
 - **One application, several inbound adapters**: REST/SSE, MCP server, in-app scheduler and a job runner. All of them call the same facades. The MCP server contains no logic, so the agent in the app, Claude Code and Claude Desktop see the same tools.
 - **One database** (Postgres + pgvector + full-text search). A second vector database would only add operational cost.
@@ -240,8 +240,8 @@ public record ResearchAnswer(UUID id, String question, List<Ticker> tickers, Sta
                              // stored in research_answers (V21)
 
 // risk
-public record RiskForecast(Ticker ticker, LocalDate asOf, int horizonDays,
-                           double predictedVol, double var95, String modelName, String modelVersion) {}
+public record RiskForecast(Ticker ticker, LocalDate asOf, int horizonDays, double predictedVol, double var95,
+                           double var99, String modelName, String modelVersion, LocalDate dataThrough) {}
 public record RiskAlert(Ticker ticker, AlertType type, String explanation, LocalDate asOf) {}
 
 // brief

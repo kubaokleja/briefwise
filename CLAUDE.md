@@ -37,7 +37,8 @@ Details: [6.2 Bounded contexts](docs/DESIGN.md#62-bounded-contexts).
 - `domain/` is pure: no Spring, JPA or external libraries.
 - Controllers, schedulers, job runners and MCP tools only call facades; zero business logic.
 - `ArchitectureTest` (in `com.briefwise`) must stay green on every change.
-- Quant (Python) talks to Java only through the `risk_forecasts` table. Java owns the schema (Flyway).
+- Quant (Python) talks to Java only through the database: it reads prices and writes `risk_forecasts` and `quant_runs`.
+  Java owns the schema (Flyway).
 
 ## Conventions ([12.1](docs/DESIGN.md#121-engineering-conventions))
 

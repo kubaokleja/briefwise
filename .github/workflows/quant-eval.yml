@@ -1,0 +1,37 @@
+name: Quant eval
+
+# DESIGN 10: the walk-forward comparison on every change to the models. Free: no LLM, no database. Fails when the
+# configured production model is not the one the selection rule picks, fails the VaR gate or is worse than EWMA.
+on:
+  pull_request:
+    paths:
+      - 'quant/**'
+      - 'data/prices/**'
+      - '.github/workflows/quant-eval.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quant-eval:
+    name: quant-eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: quant
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: '0.13.1'
+          enable-cache: true
+          cache-dependency-glob: quant/uv.lock
+
+      - name: Walk-forward comparison and gate
+        run: |
+          uv sync --locked
+          uv run python -m briefwise_quant.evaluate --check --out "$RUNNER_TEMP/quant-eval"
+          cat "$RUNNER_TEMP/quant-eval/latest.md" >> "$GITHUB_STEP_SUMMARY"
