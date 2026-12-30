@@ -698,20 +698,23 @@ Known constraint: prices go back to 2021-10-18 (5 years), classified news only t
 sentiment feature cannot be trained or backtested over 5 years; slice 4 decides how to treat it (see F3).
 
 ### Slice 1 — Portfolio data rules and daily prices (carry-overs)
-- [ ] Decide the portfolio rules due at the start of M3 (Domain Questions Log 2026-10-16, 2026-11-07) -> ADR:
+- [x] Decide the portfolio rules due at the start of M3 (Domain Questions Log 2026-10-16, 2026-11-07) -> ADR:
   - W1 stored vs derived weight (quantity x latest price);
   - W2 weights-sum invariant (domain with tolerance, DB, none / cash remainder);
   - W3 daily-move rounding (per position vs total only; number grounding in M4);
   - W4 one policy for an unknown held instrument (fail-soft + warning vs fail-loud), before `risk` is a third consumer
-- [ ] Implement W1-W4 in `portfolio` / `market` + unit tests and the facade ITs they touch
-- [ ] Decide P2 price refresh in the pipeline (Domain Questions Log 2026-10-18) -> ADR: adjusted close rewrites history;
+- [x] Implement W1-W4 in `portfolio` / `market` + unit tests and the facade ITs they touch
+- [x] Decide P2 price refresh in the pipeline (Domain Questions Log 2026-10-18) -> ADR: adjusted close rewrites history;
   upsert of a trailing window vs full reset; where it runs (quant writes the CSV, a Java job imports; Java owns
   `daily_prices`); what is committed (the snapshot stays pinned for CI / demo / evals, the pipeline refreshes Neon only)
-- [ ] `prices.py`: incremental mode (`--since`, trailing window) + tests; the Windows CA bundle workaround for Avast
-  documented in `quant/README.md` (local only)
-- [ ] Java job `price-import` (`MarketFacade`): import with the P2 policy, idempotent; `JobName`, `JobService` step,
+- [x] `prices.py`: incremental mode (`--since`, trailing window) + tests; the Windows CA bundle workaround for Avast
+  documented in `quant/README.md` (local only).
+  Built differently: no incremental mode, the full history is downloaded and upserted (ADR 0043)
+- [x] Java job `price-import` (`MarketFacade`): import with the P2 policy, idempotent; `JobName`, `JobService` step,
   `MarketFacadeIT` / `PriceSnapshotImportIT` cases (new days, changed adjusted close)
-- [ ] `morning-pipeline.yml` step 1: refresh prices (uv) -> `price-import` against Neon; still gated by `PIPELINE_ENABLED`
+- [x] `morning-pipeline.yml` step 1: refresh prices (uv) -> `price-import` against Neon; still gated by `PIPELINE_ENABLED`
+
+No AI in this slice.
 
 ### Slice 2 — Quant foundations: target, features, walk-forward harness, EWMA baseline
 - [ ] Decide (DESIGN 18 "forecast horizon") -> ADR:
