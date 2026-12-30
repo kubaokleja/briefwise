@@ -117,7 +117,7 @@ Never weaken a test, an eval floor or an ArchUnit rule to get a green build. Rep
 ## Planning (milestones in slices)
 
 Every milestone is split into numbered slices in `docs/PLANNING.md` before its first session (M1 is the reference).
-- One slice per session, done in order; each ends with `./mvnw verify` green (UI slices: `ui-verify`).
+- One slice per session (M3: slices in order without that limit, see PLANNING), done in order; each ends with `./mvnw verify` green (UI slices: `ui-verify`).
 - A slice is small and concrete: checkbox tasks naming the tables, facade methods, adapters and tests it adds.
 - Decision points (DESIGN 8/18 IDs) are listed and settled at the start of the slice that first needs them -> ADR.
 - New dependencies are named in the slice that introduces them; skills go in the slice after the pattern exists.

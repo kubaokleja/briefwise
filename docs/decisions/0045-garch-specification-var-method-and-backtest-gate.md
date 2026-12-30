@@ -1,6 +1,6 @@
 # 0045. GARCH specification, VaR method and backtest gate
 
-- Status: Proposed (the recommendation below is implemented; the user decides)
+- Status: Accepted (by the maintainer, 2026-12-30)
 - Date: 2026-12-30
 
 ## Context
@@ -36,7 +36,7 @@ VaR, and how many of the 36 instruments must pass the tests. All three are in `m
 | All 36 pass | a correct model fails this most of the time: about one instrument in ten fails one of two 5% tests by chance |
 | Pooled breach rate only | hides instruments whose VaR is wrong in opposite directions, and clustering |
 
-## Decision (recommended, awaiting the user)
+## Decision
 
 The bold options. The 80% share was written into the code before the first VaR run and has not been changed. GARCH
 estimates use `arch`; the recursion is our own, so forecasts cannot see the future. An estimate that does not converge

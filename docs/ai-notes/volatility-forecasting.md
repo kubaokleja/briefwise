@@ -9,7 +9,7 @@ give the shape of the tail, tomorrow's forecast gives its size. Code: `quant/src
 (`forecasting.py`, `models/garch.py`, `var.py`). Settings: `model_config.toml`.
 [ADR 0044](../decisions/0044-forecast-horizon-target-and-walk-forward.md),
 [0045](../decisions/0045-garch-specification-var-method-and-backtest-gate.md),
-[0046](../decisions/0046-lightgbm-model-selection-and-mlflow.md) (all proposed).
+[0046](../decisions/0046-lightgbm-model-selection-and-mlflow.md) (accepted; the sentiment feature is still open).
 
 **Why this one:** it was the only candidate that beat the EWMA baseline by more than chance: QLIKE -7.289 against
 -7.253, better on 30 of 36 instruments, Diebold-Mariano p = 0.007.
