@@ -34,6 +34,26 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 29 — 2026-12-30 — autonomy rules, AI notes, M3 start
+
+**Phase:** process and documentation (branch `docs/autonomy-and-ai-notes`); M3 slice 1 starts on its own branch
+**Goal:** Widen Claude's autonomy, write down every use of AI, update the plan.
+
+**Done**
+- CLAUDE.md and skills: new "Autonomy and approval" rules.
+- `docs/ai-notes/`: 9 notes for M1 and M2.
+- PLANNING: milestone targets, F3 backfill option, M4 tool calling and trajectory eval, M2 held-out set.
+- Found: `master` local = GitHub (M2 is there, so session 27's "not pushed" no longer holds); the M3 planning commit was
+  only on `docs/m3-plan`; `PIPELINE_ENABLED` is not set.
+
+**Open questions / blockers** (found while writing the notes)
+- ADR 0002 describes replay as a `ChatModel` decorator; the code uses an advisor (ADR 0015).
+- ADR 0013 said to revisit injection screening before filings entered RAG; no decision found.
+- ADR 0035 says two identical loads give identical results; ADR 0036 contradicts it.
+- `research-retrieval/latest.md` and `baseline.json` show different reference values (0.579 vs 0.632).
+
+---
+
 ## Session 28 — 2026-12-14 — M3 planning, embedding model comparison
 
 **Phase:** M3 planning (written from git history on 2026-12-30)
