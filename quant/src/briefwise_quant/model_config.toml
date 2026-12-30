@@ -19,3 +19,17 @@ method = "filtered"     # "filtered" (historical residuals) or "normal"
 level = 0.95            # the VaR level that gates; 0.99 is reported only
 significance = 0.05     # Kupiec and Christoffersen p-value a model must exceed (PLANNING B1)
 pass_share = 0.8        # share of instruments that must pass both tests
+
+[lightgbm]              # ADR 0046. Fixed up front; not tuned on the test period.
+target = "qlike-ratio"  # "qlike-ratio" (gamma loss on r^2 / EWMA) or "log-vol" (squared loss on its logarithm)
+num_leaves = 15
+learning_rate = 0.02
+rounds = 300
+min_data_in_leaf = 500
+feature_fraction = 0.8
+seed = 7
+calibration_days = 252  # held-out tail that provides the VaR residuals
+
+[selection]             # ADR 0046
+dm_significance = 0.05  # a more complex model must beat the simpler one with p below this
+production = "ewma"     # the model the daily batch runs; evaluate --check verifies it matches the rule
