@@ -717,33 +717,33 @@ sentiment feature cannot be trained or backtested over 5 years; slice 4 decides 
 No AI in this slice.
 
 ### Slice 2 — Quant foundations: target, features, walk-forward harness, EWMA baseline
-- [ ] Decide (DESIGN 18 "forecast horizon") -> ADR:
+- [ ] Decide (DESIGN 18 "forecast horizon") -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
   - H1 horizon 1 day vs 5 days (or both);
   - T1 realised-volatility target from close-only data (squared daily return, 5-day realised sum) and the vol unit
     (daily vs annualised, log vs simple returns);
   - V1 walk-forward scheme: expanding vs rolling window, refit frequency, first test date, embargo
-- [ ] Dependencies named and approved first (e.g. `numpy` explicitly, `scipy`); pinned in `pyproject.toml` / `uv.lock`
-- [ ] `quant/`: `returns.py` (log returns from `data/prices/`), `target.py`, `features.py` (lagged realised vol over
+- [x] Dependencies named and approved first (e.g. `numpy` explicitly, `scipy`); pinned in `pyproject.toml` / `uv.lock`
+- [x] `quant/`: `returns.py` (log returns from `data/prices/`), `target.py`, `features.py` (lagged realised vol over
   several windows, absolute returns, market factor from SPY; every feature uses data up to t only),
   `walkforward.py` (splits, refit loop, predictions frame), `metrics.py` (MSE, QLIKE)
-- [ ] EWMA baseline (RiskMetrics lambda 0.94, the classic choice; lambda as a parameter)
-- [ ] Leakage tests: shuffling future rows never changes a past feature; a split never trains on its test dates
-- [ ] `quant-verify` green; results table for EWMA (MSE, QLIKE per instrument and pooled) in
+- [x] EWMA baseline (RiskMetrics lambda 0.94, the classic choice; lambda as a parameter)
+- [x] Leakage tests: shuffling future rows never changes a past feature; a split never trains on its test dates
+- [x] `quant-verify` green; results table for EWMA (MSE, QLIKE per instrument and pooled) in
   `evals/results/quant/` (written by a command, committed like the other evals)
 
 ### Slice 3 — GARCH(1,1) and VaR with backtests
-- [ ] Decide -> ADR:
+- [ ] Decide -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
   - G1 GARCH spec: GARCH(1,1) vs GJR (asymmetry), normal vs Student-t errors, mean model;
   - R1 VaR method: parametric from the vol forecast (normal / t) vs filtered historical simulation; level 95%
     (99% reported); per instrument;
   - B1 VaR backtest gate: Kupiec POF (right number of breaches), Christoffersen (breaches not clustered), p > 0.05
-- [ ] Dependency `arch` (GARCH estimation) named and approved first
-- [ ] `models/garch.py` in the walk-forward loop (refit per V1; convergence failures counted, EWMA fallback flagged)
-- [ ] `var.py` + `backtest.py` (breach series, Kupiec, Christoffersen) with hand-computed unit tests
-- [ ] Comparison EWMA vs GARCH: QLIKE / MSE and VaR backtests per instrument; DESIGN 10 gate "no worse than baseline"
+- [x] Dependency `arch` (GARCH estimation) named and approved first
+- [x] `models/garch.py` in the walk-forward loop (refit per V1; convergence failures counted, EWMA fallback flagged)
+- [x] `var.py` + `backtest.py` (breach series, Kupiec, Christoffersen) with hand-computed unit tests
+- [x] Comparison EWMA vs GARCH: QLIKE / MSE and VaR backtests per instrument; DESIGN 10 gate "no worse than baseline"
 
 ### Slice 4 — LightGBM, sentiment and MLflow
-- [ ] Decide -> ADR:
+- [ ] Decide -> ADR:  *(proposed in the ADR and implemented; awaiting the maintainer)*
   - M1 gradient boosting setup: target (log realised vol), features, hyperparameters fixed vs tuned inside each
     training window only;
   - F3 sentiment feature: news history is ~2 months, so (a) leave it out of the backtested model and report a
@@ -760,9 +760,9 @@ No AI in this slice.
     passed), tie-break by simplicity;
   - DESIGN 18 "MLflow storage for the daily pipeline": local file store during research; production model loading
     (refit in the job vs load an artifact)
-- [ ] Dependencies `lightgbm`, `scikit-learn`, `mlflow` named and approved first
-- [ ] `models/lgbm.py` in the same walk-forward loop; MLflow runs (params, metrics, data hash, code version)
-- [ ] Three-way comparison EWMA / GARCH / LightGBM -> README section "Volatility: EWMA vs GARCH vs LightGBM"; the
+- [x] Dependencies `lightgbm`, `scikit-learn`, `mlflow` named and approved first (`scikit-learn` not added: unused)
+- [x] `models/lgbm.py` in the same walk-forward loop; MLflow runs (params, metrics, data hash, code version)
+- [x] Three-way comparison EWMA / GARCH / LightGBM -> README section "Volatility: EWMA vs GARCH vs LightGBM"; the
   chosen model and the reason in the ADR (a simpler model that ties wins)
 
 ### Slice 5 — `risk_forecasts` and the quant batch
@@ -889,10 +889,10 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | Date | Question | Status |
 |---|---|---|
 | 2026-10-16 | Could `MorningBrief` (sections, citations, status history) become a God object? Candidate split: `BriefDraft` vs `ApprovedCommentary` ([6.3](DESIGN.md#63-domain-model-sketch)) | Open (decide at M4) |
-| 2026-10-16 | `Position.weight` is stored. Should it be derived from quantity x latest price (stale-weight risk once prices move)? | Open (decide with M3 risk work) |
+| 2026-10-16 | `Position.weight` is stored. Should it be derived from quantity x latest price (stale-weight risk once prices move)? | Decided: derived ([ADR 0042](decisions/0042-portfolio-data-rules.md)) |
 | 2026-10-16 | Risk profile lives on the client. What if one client has portfolios with different mandates? Ties to DESIGN 18 "brief per portfolio or per client" | Open (decide at start of M4) |
 | 2026-10-16 | Facade view records duplicate domain records. Keep per-context views, or share read models via `shared`? | Open (revisit when `risk`/`brief` consume them) |
-| 2026-10-18 | Snapshot `close` is the adjusted close, so a refresh rewrites history, but `importSnapshot` is `DO NOTHING`. Add an upsert mode, or always reset `daily_prices` before re-import? | Open (decide with the first refresh after M0 / M3) |
+| 2026-10-18 | Snapshot `close` is the adjusted close, so a refresh rewrites history, but `importSnapshot` is `DO NOTHING`. Add an upsert mode, or always reset `daily_prices` before re-import? | Decided: full history upsert ([ADR 0043](decisions/0043-price-refresh.md)) |
 | 2026-10-18 | The instrument universe lives in `quant/universe.py` and in Flyway V4/V6. Single source, or a test that compares them (today only the snapshot-to-DB direction is tested)? | Open |
 | 2026-10-18 | Approve is blocked while compliance violations are open (ADR 0007). Should an RM be able to override with a written justification (common in banks; needs its own audit trail)? | Open (decide at M4) |
 | 2026-10-19 | What is `Relevance` relative to: the ticker's materiality in general, or a specific portfolio (weight, mandate)? Decides whether classification is per item or per portfolio | Decided: per holder of the ticker, weighting in code ([ADR 0014](decisions/0014-classification-output-shape.md)) |
@@ -934,6 +934,9 @@ Doubts about the domain model. Add new ones at session end; resolve them in an A
 | 2026-12-01 | An answer refused by the compliance check is stored as `REFUSED` with no claims: the kept claims that broke the rule live only in the generation log (`generation_id`), and a replayed answer has no log row. Store them in the row (e.g. `rejected_claims`) for audit, or is the log enough? | Open (decide before the slice 10 UI shows refusals) |
 | 2026-12-01 | A replayed answer only matches while its sources are byte-identical, and the daily move (`M1`) changes every trading day: research-answer recordings replay only against a pinned price snapshot (demo, eval), never against a live DB. Pin "as-of" for the move in the demo, or drop the move from the replay key? | Open (slice 9 recordings) |
 | 2026-12-01 | News is screened twice: at classification and again before the answer prompt (ADR 0038). Store the screening result on the news item and reuse it, or keep screening at each use (cheap, regex)? | Open (minor) |
+| 2026-12-30 | A stale instrument has `data_through` earlier than `as_of`. Should the RM see the forecast, not see it, or get an alert? | Open (slice 5 / 6) |
+| 2026-12-30 | The production model was chosen on the same period that is reported. What out-of-sample check counts before an RM relies on it? | Open |
+| 2026-12-30 | VaR is 1-day only; banks often require 10-day. Needed here? | Open |
 
 ## Open questions from DESIGN
 

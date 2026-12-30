@@ -38,6 +38,7 @@ tuned. Tuning inside each training window is possible and would cost several tim
 | **Leave it out (recommended)** | news, the thing that moves prices overnight, is invisible to the model |
 | Separate model on the recent window | about two months of news: far too little to backtest |
 | Wait for history | nothing now; revisit after at least a year of classified news |
+| Backfill: classify the 1 year of company news in the Finnhub free tier | about 1.1 USD in batch, 2.1 USD at standard price for about 23,000 items (estimate from one 30-day ingest); leakage risk: the model may know what happened after an old item |
 
 PLANNING also mentioned a short-window sentiment experiment. It was not run: two months (about 40 trading days)
 cannot separate an effect from noise.

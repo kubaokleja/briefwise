@@ -14,6 +14,7 @@ from the code, the ADRs and the eval results; our own ideas are marked "(suggest
 | [retrieval](retrieval.md) | Vector vs keyword vs hybrid, query rewriting |
 | [cited-answers](cited-answers.md) | Claim validation and "I don't know" |
 | [llm-judge](llm-judge.md) | LLM-as-judge and its calibration |
+| [volatility-forecasting](volatility-forecasting.md) | GARCH, VaR and the walk-forward backtest (not an LLM) |
 
 ## Template
 

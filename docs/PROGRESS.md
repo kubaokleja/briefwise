@@ -34,6 +34,34 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 31 — 2026-12-30 — M3 slices 2-4: volatility models and VaR
+
+**Phase:** M3 / slices 2, 3, 4 (quant)
+**Goal:** Forecast next-day volatility and VaR with a model that beats a simple baseline.
+
+**Done**
+- Walk-forward harness, EWMA baseline, GARCH(1,1), filtered historical VaR, Kupiec / Christoffersen, LightGBM, MLflow.
+- Leakage check, committed before each slice's results, with inputs that leak on purpose and are caught.
+- Results in `evals/results/quant/`; AI note `docs/ai-notes/volatility-forecasting.md`; `quant-verify` green (63 tests).
+- No LLM and no paid run.
+
+**Decisions** (all **Proposed**, waiting for you)
+- [ADR 0044](decisions/0044-forecast-horizon-target-and-walk-forward.md),
+  [0045](decisions/0045-garch-specification-var-method-and-backtest-gate.md),
+  [0046](decisions/0046-lightgbm-model-selection-and-mlflow.md): GARCH recommended as the production model.
+
+**AI concepts introduced / explained**
+- Leakage, walk-forward validation, QLIKE, gradient boosting, model tracking (see the AI note).
+
+**Open questions / blockers**
+- The production model. DESIGN 6.3 and 7.2 differ from what is proposed (`var99`, `data_through`, no sentiment
+  feature); DESIGN is not edited until you decide.
+
+**Next session**
+- Slice 5: `risk_forecasts` and the quant batch.
+
+---
+
 ## Session 30 — 2026-12-30 — M3 slice 1: portfolio data rules and daily prices
 
 **Phase:** M3 / slice 1
