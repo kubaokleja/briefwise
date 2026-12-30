@@ -19,6 +19,7 @@ FEATURE_NAMES = (
     "rv_ratio_66",
     "ret_1",
     "ret_5",
+    "abs_ret_5",
     "mkt_log_ewma",
     "mkt_rv_ratio_5",
     "mkt_rv_ratio_22",
@@ -40,6 +41,7 @@ def build_features(returns: pd.DataFrame) -> pd.DataFrame:
         wide[f"rv_ratio_{window}"] = squares.rolling(window).mean() / safe
     wide["ret_1"] = returns / root
     wide["ret_5"] = returns.rolling(5).sum() / root
+    wide["abs_ret_5"] = returns.abs().rolling(5).mean() / root  # less driven by one outlier than the squares
 
     market = {
         "mkt_log_ewma": wide["log_ewma"][MARKET],

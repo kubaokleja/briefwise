@@ -9,7 +9,9 @@ from briefwise_quant.leakage import LeakageError, assert_no_future_dependency
 from briefwise_quant.models.base import RecursionModel
 from briefwise_quant.models.ewma import EwmaModel, ewma_variance
 from briefwise_quant.models.garch import GarchModel
+from briefwise_quant.models.lgbm import LightGbmModel
 
+SMALL_GBM = LightGbmModel(rounds=30, min_data_in_leaf=20, calibration_days=260)
 CUT = 450  # in the middle of a refit block; on a block edge the harness's own truncation would hide a leak
 
 
@@ -68,12 +70,17 @@ def test_walk_forward_forecasts_use_no_future(returns):
     assert_no_future_dependency(forecasts(EwmaModel()), returns, CUT, dated_by_target=True)
 
 
-@pytest.mark.parametrize("model", [EwmaModel(), GarchModel()], ids=lambda m: m.name)
+@pytest.mark.parametrize("model", [EwmaModel(), GarchModel(), SMALL_GBM], ids=lambda m: m.name)
 def test_variance_and_var_use_no_future(returns, model):
     def var_columns(r):
         return walkforward.run(model, r, first_origin=400, refit_every=50)[["variance", "var_95", "var_99"]]
 
     assert_no_future_dependency(var_columns, returns, CUT, dated_by_target=True)
+
+
+def test_the_gbm_calibration_residuals_come_from_a_model_that_has_not_seen_later_days(returns):
+    # The held-out tail starts at position 339; the cut lies inside it.
+    assert_no_future_dependency(lambda r: SMALL_GBM.fit(r).residuals(r), returns, 500)
 
 
 class Spy(EwmaModel):
