@@ -23,6 +23,7 @@ from briefwise_quant.target import next_day_squared_return
 SETTINGS = config.load()["lightgbm"]
 TARGETS = ("qlike-ratio", "log-vol")
 LOG_OFFSET = 1e-3  # keeps the logarithm finite on a day without a price change
+LABEL_FLOOR = 1e-6  # the gamma loss needs labels above 0; a day without a price change would give exactly 0
 
 
 @dataclass(frozen=True)
@@ -100,7 +101,7 @@ class LightGbmModel:
         import lightgbm
 
         log_target = self.target == "log-vol"
-        y = np.log(labels + LOG_OFFSET) if log_target else labels
+        y = np.log(labels + LOG_OFFSET) if log_target else labels.clip(lower=LABEL_FLOOR)
         parameters = {
             "objective": "regression" if log_target else "gamma",
             "num_leaves": self.num_leaves,

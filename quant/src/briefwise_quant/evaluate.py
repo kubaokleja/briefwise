@@ -1,6 +1,8 @@
 """Run the walk-forward comparison and write the results to ``evals/results/quant/``.
 
-uv run python -m briefwise_quant.evaluate
+uv run python -m briefwise_quant.evaluate                      # about five minutes, no network
+uv run python -m briefwise_quant.evaluate --check              # also fail if the production model is wrong
+uv run --group research python -m briefwise_quant.evaluate --track    # also record the run in MLflow
 """
 
 import argparse
@@ -10,21 +12,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from briefwise_quant import backtest, compare, config, metrics, var, walkforward
+from briefwise_quant import backtest, compare, config, metrics, tracking, var, walkforward
+from briefwise_quant.models import registry
 from briefwise_quant.models.base import VolatilityModel
-from briefwise_quant.models.ewma import EwmaModel
-from briefwise_quant.models.garch import GarchModel
 from briefwise_quant.returns import DEFAULT_PRICES, data_hash, load_prices, log_returns
 from briefwise_quant.target import HORIZON_DAYS
 
 GATE = config.load()["var_gate"]
+SELECTION = config.load()["selection"]
 BASELINE = "ewma"
 DEFAULT_OUT = Path(__file__).resolve().parents[3] / "evals" / "results" / "quant"
-
-
-def models() -> list[VolatilityModel]:
-    """Simplest first: the order is the tie-break of the selection rule."""
-    return [EwmaModel(), GarchModel()]
 
 
 def score(predictions: pd.DataFrame) -> pd.DataFrame:
@@ -92,6 +89,25 @@ def against_baseline(report: dict, daily: dict[str, pd.Series]) -> None:
         }
 
 
+def select(report: dict, daily: dict[str, pd.Series]) -> str:
+    """The selection rule (ADR 0046): walk from the simplest model up.
+
+    A more complex one takes over only if it has the lower QLIKE, the improvement is significant and it passes
+    the VaR gate. A tie keeps the simpler one.
+    """
+    names = list(report["models"])
+    champion = names[0]
+    for name in names[1:]:
+        challenger = report["models"][name]
+        if (
+            challenger["qlike"] < report["models"][champion]["qlike"]
+            and challenger["var_gate_passed"]
+            and compare.diebold_mariano(daily[name], daily[champion]) < SELECTION["dm_significance"]
+        ):
+            champion = name
+    return champion
+
+
 def evaluate(returns: pd.DataFrame, candidates: list[VolatilityModel], **walk) -> dict:
     report: dict = {"models": {}}
     daily: dict[str, pd.Series] = {}
@@ -122,6 +138,7 @@ def evaluate(returns: pd.DataFrame, candidates: list[VolatilityModel], **walk) -
             },
         }
     against_baseline(report, daily)
+    report["selected_model"] = select(report, daily)
     return report
 
 
@@ -185,6 +202,19 @@ def markdown(report: dict) -> str:
                 f"| {name} | {level:.0%} | {v['breach_rate']:.2%} ({1 - level:.0%}) | {v['kupiec_pass']} "
                 f"| {v['christoffersen_pass']} | {v['both_pass']} | {gate} |"
             )
+    lines += [
+        "",
+        "## Selection (ADR 0046)",
+        "",
+        f"Selected: **{report['selected_model']}**. A more complex model must have a lower QLIKE than the "
+        f"simpler one with p < {SELECTION['dm_significance']} and pass the VaR gate.",
+    ]
+    if "lightgbm_importance" in report:
+        top = sorted(report["lightgbm_importance"].items(), key=lambda item: -item[1])[:5]
+        lines += [
+            "",
+            "LightGBM, share of gain by feature: " + ", ".join(f"{n} {v:.0%}" for n, v in top) + ".",
+        ]
     header = [f"{n} QLIKE" for n in names] + [f"{n} MSE x1e8" for n in names]
     lines += [
         "",
@@ -206,22 +236,59 @@ def write(report: dict, out_dir: Path) -> None:
     (out_dir / "latest.md").write_text(markdown(report), encoding="utf-8", newline="\n")
 
 
+def check(report: dict) -> list[str]:
+    """Why the configured production model may not run; empty when it may."""
+    production = SELECTION["production"]
+    problems = []
+    if report["selected_model"] != production:
+        problems.append(f"the rule selects '{report['selected_model']}', the config runs '{production}'")
+    model = report["models"][production]
+    if not model["var_gate_passed"]:
+        problems.append(f"'{production}' fails the VaR gate")
+    if production != BASELINE and not model["vs_ewma"]["passes_design_gate"]:
+        problems.append(f"'{production}' is worse than the {BASELINE} baseline")
+    return problems
+
+
+def parameters() -> dict:
+    settings = config.load()
+    return {
+        "ewma": settings["ewma"],
+        "garch": settings["garch"],
+        "lightgbm": settings["lightgbm"],
+        "walkforward": settings["walkforward"],
+        "var_gate": settings["var_gate"],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--prices", type=Path, default=DEFAULT_PRICES)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--check", action="store_true", help="exit 1 if the production model is not allowed")
+    parser.add_argument("--track", action="store_true", help="record the run in MLflow (research group)")
     args = parser.parse_args(argv)
     prices = load_prices(args.prices)
-    report = evaluate(log_returns(prices), models())
+    returns = log_returns(prices)
+    report = evaluate(returns, registry.candidates())
     report = {
         "horizon_days": HORIZON_DAYS,
         "instruments": prices.shape[1],
         "data_sha256": data_hash(prices),
         **report,
+        "lightgbm_importance": {
+            name: round(value, 4)
+            for name, value in registry.create("lightgbm").fit(returns).importance().items()
+        },
     }
     write(report, args.out)
     print(markdown(report).split("## Per instrument")[0])
-    return 0
+    if args.track:
+        tracking.log_report(report, parameters())
+    problems = check(report)
+    for problem in problems:
+        print(f"CHECK: {problem}", file=sys.stderr)
+    return 1 if args.check and problems else 0
 
 
 if __name__ == "__main__":

@@ -1214,11 +1214,635 @@
         "dm_p_value": 0.00683,
         "passes_design_gate": true
       }
+    },
+    "lightgbm": {
+      "version": "1-qlike-ratio-l15-r300",
+      "var": {
+        "var_95": {
+          "breach_rate": 0.0547,
+          "kupiec_pass": 36,
+          "christoffersen_pass": 31,
+          "both_pass": 31,
+          "per_instrument": {
+            "AAPL": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7293
+            },
+            "AGG": {
+              "breaches": 42,
+              "rate": 0.0561,
+              "kupiec_p": 0.4539,
+              "christoffersen_p": 0.2975
+            },
+            "AMZN": {
+              "breaches": 41,
+              "rate": 0.0547,
+              "kupiec_p": 0.5575,
+              "christoffersen_p": 0.2593
+            },
+            "BA": {
+              "breaches": 38,
+              "rate": 0.0507,
+              "kupiec_p": 0.9267,
+              "christoffersen_p": 0.0021
+            },
+            "BAC": {
+              "breaches": 46,
+              "rate": 0.0614,
+              "kupiec_p": 0.1657,
+              "christoffersen_p": 0.4559
+            },
+            "CAT": {
+              "breaches": 48,
+              "rate": 0.0641,
+              "kupiec_p": 0.0895,
+              "christoffersen_p": 0.4856
+            },
+            "COST": {
+              "breaches": 37,
+              "rate": 0.0494,
+              "kupiec_p": 0.9397,
+              "christoffersen_p": 0.4007
+            },
+            "CSCO": {
+              "breaches": 41,
+              "rate": 0.0547,
+              "kupiec_p": 0.5575,
+              "christoffersen_p": 0.8892
+            },
+            "CVX": {
+              "breaches": 42,
+              "rate": 0.0561,
+              "kupiec_p": 0.4539,
+              "christoffersen_p": 0.2779
+            },
+            "DIS": {
+              "breaches": 41,
+              "rate": 0.0547,
+              "kupiec_p": 0.5575,
+              "christoffersen_p": 0.8591
+            },
+            "GLD": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7427
+            },
+            "GOOGL": {
+              "breaches": 46,
+              "rate": 0.0614,
+              "kupiec_p": 0.1657,
+              "christoffersen_p": 0.9144
+            },
+            "GS": {
+              "breaches": 39,
+              "rate": 0.0521,
+              "kupiec_p": 0.7963,
+              "christoffersen_p": 0.1925
+            },
+            "HD": {
+              "breaches": 39,
+              "rate": 0.0521,
+              "kupiec_p": 0.7963,
+              "christoffersen_p": 0.0383
+            },
+            "INTC": {
+              "breaches": 36,
+              "rate": 0.0481,
+              "kupiec_p": 0.8068,
+              "christoffersen_p": 0.5517
+            },
+            "IWM": {
+              "breaches": 37,
+              "rate": 0.0494,
+              "kupiec_p": 0.9397,
+              "christoffersen_p": 0.3772
+            },
+            "JNJ": {
+              "breaches": 45,
+              "rate": 0.0601,
+              "kupiec_p": 0.2192,
+              "christoffersen_p": 0.4311
+            },
+            "JPM": {
+              "breaches": 41,
+              "rate": 0.0547,
+              "kupiec_p": 0.5575,
+              "christoffersen_p": 0.5828
+            },
+            "KO": {
+              "breaches": 35,
+              "rate": 0.0467,
+              "kupiec_p": 0.6781,
+              "christoffersen_p": 0.5755
+            },
+            "LLY": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.0396
+            },
+            "META": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7293
+            },
+            "MRK": {
+              "breaches": 38,
+              "rate": 0.0507,
+              "kupiec_p": 0.9267,
+              "christoffersen_p": 0.9582
+            },
+            "MSFT": {
+              "breaches": 42,
+              "rate": 0.0561,
+              "kupiec_p": 0.4539,
+              "christoffersen_p": 0.2953
+            },
+            "NVDA": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7293
+            },
+            "ORCL": {
+              "breaches": 45,
+              "rate": 0.0601,
+              "kupiec_p": 0.2192,
+              "christoffersen_p": 0.4311
+            },
+            "PEP": {
+              "breaches": 39,
+              "rate": 0.0521,
+              "kupiec_p": 0.7963,
+              "christoffersen_p": 0.0383
+            },
+            "PFE": {
+              "breaches": 37,
+              "rate": 0.0494,
+              "kupiec_p": 0.9397,
+              "christoffersen_p": 0.4833
+            },
+            "PG": {
+              "breaches": 40,
+              "rate": 0.0534,
+              "kupiec_p": 0.6723,
+              "christoffersen_p": 0.3631
+            },
+            "QQQ": {
+              "breaches": 42,
+              "rate": 0.0561,
+              "kupiec_p": 0.4539,
+              "christoffersen_p": 0.0972
+            },
+            "SPY": {
+              "breaches": 38,
+              "rate": 0.0507,
+              "kupiec_p": 0.9267,
+              "christoffersen_p": 0.0474
+            },
+            "TLT": {
+              "breaches": 39,
+              "rate": 0.0521,
+              "kupiec_p": 0.7963,
+              "christoffersen_p": 0.1925
+            },
+            "TSLA": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7427
+            },
+            "UNH": {
+              "breaches": 42,
+              "rate": 0.0561,
+              "kupiec_p": 0.4539,
+              "christoffersen_p": 0.2975
+            },
+            "V": {
+              "breaches": 38,
+              "rate": 0.0507,
+              "kupiec_p": 0.9267,
+              "christoffersen_p": 0.4408
+            },
+            "WMT": {
+              "breaches": 43,
+              "rate": 0.0574,
+              "kupiec_p": 0.3628,
+              "christoffersen_p": 0.7293
+            },
+            "XOM": {
+              "breaches": 40,
+              "rate": 0.0534,
+              "kupiec_p": 0.6723,
+              "christoffersen_p": 0.9192
+            }
+          }
+        },
+        "var_99": {
+          "breach_rate": 0.0141,
+          "kupiec_pass": 33,
+          "christoffersen_pass": 34,
+          "both_pass": 32,
+          "per_instrument": {
+            "AAPL": {
+              "breaches": 8,
+              "rate": 0.0107,
+              "kupiec_p": 0.853,
+              "christoffersen_p": 0.0689
+            },
+            "AGG": {
+              "breaches": 19,
+              "rate": 0.0254,
+              "kupiec_p": 0.0004,
+              "christoffersen_p": 0.5015
+            },
+            "AMZN": {
+              "breaches": 9,
+              "rate": 0.012,
+              "kupiec_p": 0.5909,
+              "christoffersen_p": 0.0914
+            },
+            "BA": {
+              "breaches": 11,
+              "rate": 0.0147,
+              "kupiec_p": 0.2282,
+              "christoffersen_p": 0.5666
+            },
+            "BAC": {
+              "breaches": 11,
+              "rate": 0.0147,
+              "kupiec_p": 0.2282,
+              "christoffersen_p": 0.1472
+            },
+            "CAT": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.5316
+            },
+            "COST": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "CSCO": {
+              "breaches": 9,
+              "rate": 0.012,
+              "kupiec_p": 0.5909,
+              "christoffersen_p": 0.0914
+            },
+            "CVX": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.163
+            },
+            "DIS": {
+              "breaches": 7,
+              "rate": 0.0093,
+              "kupiec_p": 0.8556,
+              "christoffersen_p": 0.7161
+            },
+            "GLD": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "GOOGL": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.5316
+            },
+            "GS": {
+              "breaches": 9,
+              "rate": 0.012,
+              "kupiec_p": 0.5909,
+              "christoffersen_p": 0.0914
+            },
+            "HD": {
+              "breaches": 7,
+              "rate": 0.0093,
+              "kupiec_p": 0.8556,
+              "christoffersen_p": 0.7161
+            },
+            "INTC": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.5316
+            },
+            "IWM": {
+              "breaches": 14,
+              "rate": 0.0187,
+              "kupiec_p": 0.0329,
+              "christoffersen_p": 0.0237
+            },
+            "JNJ": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.5316
+            },
+            "JPM": {
+              "breaches": 8,
+              "rate": 0.0107,
+              "kupiec_p": 0.853,
+              "christoffersen_p": 0.6775
+            },
+            "KO": {
+              "breaches": 13,
+              "rate": 0.0174,
+              "kupiec_p": 0.0669,
+              "christoffersen_p": 0.4977
+            },
+            "LLY": {
+              "breaches": 13,
+              "rate": 0.0174,
+              "kupiec_p": 0.0669,
+              "christoffersen_p": 0.2171
+            },
+            "META": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "MRK": {
+              "breaches": 8,
+              "rate": 0.0107,
+              "kupiec_p": 0.853,
+              "christoffersen_p": 0.6775
+            },
+            "MSFT": {
+              "breaches": 8,
+              "rate": 0.0107,
+              "kupiec_p": 0.853,
+              "christoffersen_p": 0.6775
+            },
+            "NVDA": {
+              "breaches": 11,
+              "rate": 0.0147,
+              "kupiec_p": 0.2282,
+              "christoffersen_p": 0.5666
+            },
+            "ORCL": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "PEP": {
+              "breaches": 7,
+              "rate": 0.0093,
+              "kupiec_p": 0.8556,
+              "christoffersen_p": 0.7161
+            },
+            "PFE": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "PG": {
+              "breaches": 7,
+              "rate": 0.0093,
+              "kupiec_p": 0.8556,
+              "christoffersen_p": 0.7161
+            },
+            "QQQ": {
+              "breaches": 15,
+              "rate": 0.02,
+              "kupiec_p": 0.0152,
+              "christoffersen_p": 0.3004
+            },
+            "SPY": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.0118
+            },
+            "TLT": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.1804
+            },
+            "TSLA": {
+              "breaches": 12,
+              "rate": 0.016,
+              "kupiec_p": 0.1278,
+              "christoffersen_p": 0.5316
+            },
+            "UNH": {
+              "breaches": 10,
+              "rate": 0.0134,
+              "kupiec_p": 0.3806,
+              "christoffersen_p": 0.6027
+            },
+            "V": {
+              "breaches": 11,
+              "rate": 0.0147,
+              "kupiec_p": 0.2282,
+              "christoffersen_p": 0.5666
+            },
+            "WMT": {
+              "breaches": 9,
+              "rate": 0.012,
+              "kupiec_p": 0.5909,
+              "christoffersen_p": 0.6396
+            },
+            "XOM": {
+              "breaches": 9,
+              "rate": 0.012,
+              "kupiec_p": 0.5909,
+              "christoffersen_p": 0.0914
+            }
+          }
+        }
+      },
+      "var_gate_passed": true,
+      "qlike": -7.25483,
+      "mse_x1e8": 245.0317,
+      "fallback_forecasts": 0,
+      "per_instrument": {
+        "AAPL": {
+          "qlike": -7.21089,
+          "mse_x1e8": 93.0514
+        },
+        "AGG": {
+          "qlike": -10.53312,
+          "mse_x1e8": 0.0336
+        },
+        "AMZN": {
+          "qlike": -6.7252,
+          "mse_x1e8": 140.8981
+        },
+        "BA": {
+          "qlike": -6.47803,
+          "mse_x1e8": 158.9966
+        },
+        "BAC": {
+          "qlike": -7.31071,
+          "mse_x1e8": 52.3245
+        },
+        "CAT": {
+          "qlike": -6.75647,
+          "mse_x1e8": 97.5817
+        },
+        "COST": {
+          "qlike": -7.66259,
+          "mse_x1e8": 16.0395
+        },
+        "CSCO": {
+          "qlike": -7.2044,
+          "mse_x1e8": 121.7958
+        },
+        "CVX": {
+          "qlike": -7.43625,
+          "mse_x1e8": 28.0821
+        },
+        "DIS": {
+          "qlike": -7.08703,
+          "mse_x1e8": 106.4927
+        },
+        "GLD": {
+          "qlike": -7.69972,
+          "mse_x1e8": 29.4195
+        },
+        "GOOGL": {
+          "qlike": -6.8145,
+          "mse_x1e8": 90.454
+        },
+        "GS": {
+          "qlike": -6.98167,
+          "mse_x1e8": 99.1408
+        },
+        "HD": {
+          "qlike": -7.43575,
+          "mse_x1e8": 14.2862
+        },
+        "INTC": {
+          "qlike": -5.14848,
+          "mse_x1e8": 2465.9835
+        },
+        "IWM": {
+          "qlike": -7.6365,
+          "mse_x1e8": 16.5833
+        },
+        "JNJ": {
+          "qlike": -7.88215,
+          "mse_x1e8": 12.714
+        },
+        "JPM": {
+          "qlike": -7.44599,
+          "mse_x1e8": 42.9776
+        },
+        "KO": {
+          "qlike": -8.14479,
+          "mse_x1e8": 4.9425
+        },
+        "LLY": {
+          "qlike": -6.54951,
+          "mse_x1e8": 218.9681
+        },
+        "META": {
+          "qlike": -6.27139,
+          "mse_x1e8": 365.5541
+        },
+        "MRK": {
+          "qlike": -7.08721,
+          "mse_x1e8": 74.1732
+        },
+        "MSFT": {
+          "qlike": -7.25797,
+          "mse_x1e8": 101.6317
+        },
+        "NVDA": {
+          "qlike": -6.08039,
+          "mse_x1e8": 501.7128
+        },
+        "ORCL": {
+          "qlike": -5.8771,
+          "mse_x1e8": 1591.6556
+        },
+        "PEP": {
+          "qlike": -7.72129,
+          "mse_x1e8": 11.574
+        },
+        "PFE": {
+          "qlike": -7.31247,
+          "mse_x1e8": 21.936
+        },
+        "PG": {
+          "qlike": -7.94611,
+          "mse_x1e8": 6.3525
+        },
+        "QQQ": {
+          "qlike": -7.78092,
+          "mse_x1e8": 30.041
+        },
+        "SPY": {
+          "qlike": -8.44709,
+          "mse_x1e8": 17.0624
+        },
+        "TLT": {
+          "qlike": -8.68487,
+          "mse_x1e8": 1.2095
+        },
+        "TSLA": {
+          "qlike": -5.59461,
+          "mse_x1e8": 1061.1777
+        },
+        "UNH": {
+          "qlike": -6.46568,
+          "mse_x1e8": 1138.1393
+        },
+        "V": {
+          "qlike": -7.69858,
+          "mse_x1e8": 24.4012
+        },
+        "WMT": {
+          "qlike": -7.34375,
+          "mse_x1e8": 47.2669
+        },
+        "XOM": {
+          "qlike": -7.46078,
+          "mse_x1e8": 16.4875
+        }
+      },
+      "vs_ewma": {
+        "qlike_difference": -0.00166,
+        "instruments_better": 19,
+        "dm_p_value": 0.932,
+        "passes_design_gate": true
+      }
     }
   },
   "test_period": {
     "from": "2023-10-23",
     "to": "2026-10-16",
     "days": 749
+  },
+  "selected_model": "garch",
+  "lightgbm_importance": {
+    "log_ewma": 0.0686,
+    "rv_ratio_1": 0.0221,
+    "rv_ratio_5": 0.0464,
+    "rv_ratio_22": 0.0444,
+    "rv_ratio_66": 0.1575,
+    "ret_1": 0.0468,
+    "ret_5": 0.0412,
+    "abs_ret_5": 0.0531,
+    "mkt_log_ewma": 0.1372,
+    "mkt_rv_ratio_5": 0.1511,
+    "mkt_rv_ratio_22": 0.1322,
+    "mkt_ret_5": 0.0994
   }
 }

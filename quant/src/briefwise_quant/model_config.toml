@@ -32,4 +32,4 @@ calibration_days = 252  # held-out tail that provides the VaR residuals
 
 [selection]             # ADR 0046
 dm_significance = 0.05  # a more complex model must beat the simpler one with p below this
-production = "ewma"     # the model the daily batch runs; evaluate --check verifies it matches the rule
+production = "garch"    # the model the daily batch runs; evaluate --check verifies it matches the rule

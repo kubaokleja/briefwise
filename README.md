@@ -61,6 +61,22 @@ passage supports every claim; Batch API, about 0.14 USD per run;
 Details: [retrieval results](evals/results/research-retrieval/README.md),
 [answer results](evals/results/research-answer/latest.md).
 
+## Volatility: EWMA vs GARCH vs LightGBM
+
+Next-day volatility of 36 instruments, walk-forward over 749 trading days (2023-10 to 2026-10). Each forecast uses
+only what was known the evening before; a test replaces the future with noise to prove it. Lower QLIKE is better.
+
+| Model | QLIKE | Against EWMA | 95% VaR breached (target 5%) | Instruments passing both VaR tests |
+|---|---|---|---|---|
+| EWMA (fixed rule, the baseline) | -7.253 | | 4.9% | 34 of 36 |
+| **GARCH(1,1)**, in production | -7.289 | better on 30 of 36, p = 0.007 | 5.0% | 32 of 36 |
+| LightGBM (gradient boosting) | -7.255 | tie, p = 0.93 | 5.5% | 31 of 36 |
+
+The machine learning model does not beat the fixed rule here: it sees the same price history and nothing else. The
+classic three-parameter GARCH does, by a small but consistent margin. Full tables in
+[evals/results/quant](evals/results/quant/latest.md), reasoning in
+[ADR 0046](docs/decisions/0046-lightgbm-model-selection-and-mlflow.md) (decision still open for review).
+
 ## Local development
 
 ```sh
