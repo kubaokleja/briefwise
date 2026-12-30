@@ -771,20 +771,22 @@ No AI in this slice.
   chosen model and the reason in the ADR (a simpler model that ties wins)
 
 ### Slice 5 — `risk_forecasts` and the quant batch
-- [ ] `flyway-migration`: `risk_forecasts` (instrument, as_of, horizon_days, predicted_vol, var_95, var_99,
+- [x] `flyway-migration`: `risk_forecasts` (instrument, as_of, horizon_days, predicted_vol, var_95, var_99,
   model_name, model_version, data_through, created_at; unique per instrument / as_of / horizon / model) and a
   `quant_runs` row per batch (model version, started / finished, rows, status) so Java can tell a stale batch
-- [ ] Decide D2 how Python writes (psycopg + plain SQL, upsert, one transaction per batch; DB user rights) -> ADR;
+- [x] Decide D2 how Python writes (psycopg + plain SQL, upsert, one transaction per batch; DB user rights) -> ADR;
   dependency `psycopg` approved first
-- [ ] `quant/batch.py`: load prices from the DB (not the CSV) up to the last close, fit/predict with the S1 model,
+- [x] `quant/batch.py`: load prices from the DB (not the CSV) up to the last close, fit/predict with the S1 model,
   write forecasts + the run row; dry-run mode for local
-- [ ] `risk` context (exists as an empty facade): `RiskForecast` per DESIGN 6.3, port + JDBC adapter,
+- [x] `risk` context (exists as an empty facade): `RiskForecast` per DESIGN 6.3, port + JDBC adapter,
   `RiskFacade.getForecast(ticker)` / `getForecasts(asOf)`, `RiskFacadeIT` (Testcontainers) on rows written as the
   batch writes them
-- [ ] A contract test: the batch's insert matches the Flyway schema (pytest against a Testcontainers / CI Postgres, or
+- [x] A contract test: the batch's insert matches the Flyway schema (pytest against a Testcontainers / CI Postgres, or
   a Java IT running the Python SQL)
-- [ ] `morning-pipeline.yml`: quant batch after the price refresh, before news (DESIGN 7.2)
-- [ ] CI `quant-eval.yml`: the walk-forward comparison on `quant/**` changes (free, no LLM); gate per DESIGN 10
+- [x] `morning-pipeline.yml`: quant batch after the price refresh, before news (DESIGN 7.2)
+- [x] CI `quant-eval.yml`: the walk-forward comparison on `quant/**` changes (free, no LLM); gate per DESIGN 10
+
+No AI in this slice.
 
 ### Slice 6 — Portfolio VaR and risk alerts
 - [ ] Decide -> ADR:

@@ -29,3 +29,13 @@ $env:UV_SYSTEM_CERTS = "1"
 ```
 
 The file contains only public certificates. Keep it outside the repository. CI and GitHub Actions need none of this.
+
+## Daily batch
+
+```bash
+uv run python -m briefwise_quant.batch --dry-run   # print the forecasts, write nothing
+uv run python -m briefwise_quant.batch             # write risk_forecasts and quant_runs
+```
+
+Both read prices from the database. The connection comes from `NEON_JDBC_URL` (a `jdbc:postgresql://host/db` URL, also
+for a local database), `NEON_DB_USER` and `NEON_DB_PASSWORD`. The schema must already be migrated by the app.
