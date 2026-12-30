@@ -1,0 +1,9 @@
+# Every modelling choice of the quant batch. Changing a value changes the model, so re-run the evaluation
+# (uv run python -m briefwise_quant.evaluate) and commit the new results with it.
+
+[walkforward]           # ADR 0044
+first_origin = 504      # two years of history before the first forecast
+refit_every = 21        # about monthly
+
+[ewma]                  # the baseline
+lambda = 0.94           # RiskMetrics
