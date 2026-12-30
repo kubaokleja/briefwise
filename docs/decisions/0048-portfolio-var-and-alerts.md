@@ -35,7 +35,8 @@ PLANNING.
 - `VAR_BREACH`: the day's loss is larger than the 95% VaR forecast the trading day before (from the second batch on).
 - `PORTFOLIO_VAR_LIMIT`: above 1.5% (conservative), 2.0% (balanced), 3.5% (growth). In the backtest that is 3%, 5%
   and 5% of days: stressed periods, not every day. These are stand-ins for a bank's mandate limits.
-- Only instruments somebody holds are checked. One alert per rule, subject and day.
+- Only instruments somebody holds are checked. One alert per rule, subject and day, kept with its model and
+  `data_through`. "Open" alerts are those of the newest batch day; there is no acknowledge state.
 - Alert texts are fixed templates, checked by `compliance.checkText`; a rejected one is dropped and fails the job.
 - The `risk-alerts` job fails when the batch is missing or older than the prices.
 

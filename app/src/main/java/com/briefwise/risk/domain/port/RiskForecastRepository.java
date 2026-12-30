@@ -12,6 +12,9 @@ public interface RiskForecastRepository {
     /** The 1-day forecast of the newest day this ticker has one for. */
     Optional<RiskForecast> findLatest(Ticker ticker);
 
+    /** The 1-day forecasts made from that day on, at most one per day, oldest first. */
+    List<RiskForecast> findSince(Ticker ticker, LocalDate from);
+
     /** One 1-day forecast per ticker for that day, ordered by ticker. */
     List<RiskForecast> findByAsOf(LocalDate asOf);
 }

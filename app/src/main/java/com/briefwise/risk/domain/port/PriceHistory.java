@@ -6,6 +6,10 @@ import java.util.NavigableMap;
 
 public interface PriceHistory {
 
-    /** Adjusted closes by date; empty for an unknown ticker or one without prices. */
+    /**
+     * Adjusted closes by date; empty when there are none.
+     *
+     * @throws com.briefwise.shared.domain.exception.ResourceNotFoundException for an unknown ticker
+     */
     NavigableMap<LocalDate, Double> closes(Ticker ticker, LocalDate from, LocalDate to);
 }

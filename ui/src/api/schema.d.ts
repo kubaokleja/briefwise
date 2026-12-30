@@ -232,10 +232,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/risk/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/risk/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forecasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/risk/instruments/{ticker}/volatility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["volatility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/risk/portfolios/{portfolioId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AlertResponse: {
+            /** Format: date */
+            asOf: string;
+            /** Format: date */
+            dataThrough: string;
+            explanation: string;
+            modelName: string;
+            modelVersion: string;
+            /** Format: double */
+            observed: number;
+            subject: string;
+            subjectType: string;
+            /** Format: double */
+            threshold: number;
+            type: string;
+        };
+        AlertsResponse: {
+            alerts: components["schemas"]["AlertResponse"][];
+            /** Format: date */
+            asOf: string | null;
+        };
         AskBody: {
             question: string;
             ticker: string | null;
@@ -266,6 +351,29 @@ export interface components {
             reason: string;
             sourceIds: string[];
             text: string;
+        };
+        ForecastResponse: {
+            /** Format: date */
+            asOf: string;
+            /** Format: date */
+            dataThrough: string;
+            /** Format: int32 */
+            horizonDays: number;
+            modelName: string;
+            modelVersion: string;
+            /** Format: double */
+            predictedVol: number;
+            stale: boolean;
+            ticker: string;
+            /** Format: double */
+            var95: number;
+            /** Format: double */
+            var99: number;
+        };
+        ForecastsResponse: {
+            /** Format: date */
+            asOf: string | null;
+            forecasts: components["schemas"]["ForecastResponse"][];
         };
         JobRunView: {
             /** Format: date-time */
@@ -330,6 +438,23 @@ export interface components {
             name: string;
             positions: components["schemas"]["PositionResponse"][];
             riskProfile: string;
+        };
+        PortfolioRiskResponse: {
+            /** Format: date */
+            dataThrough: string | null;
+            modelName: string | null;
+            modelVersion: string | null;
+            /** Format: int32 */
+            observations: number | null;
+            /** Format: uuid */
+            portfolioId: string;
+            /** Format: double */
+            predictedVol: number | null;
+            riskProfile: string;
+            /** Format: double */
+            var95: number | null;
+            /** Format: double */
+            var95Limit: number;
         };
         PositionMoveResponse: {
             changePercent: number;
@@ -462,6 +587,24 @@ export interface components {
         ViolationResponse: {
             offendingText: string;
             rule: string;
+        };
+        VolatilityHistoryResponse: {
+            points: components["schemas"]["VolatilityPointResponse"][];
+            ticker: string;
+        };
+        VolatilityPointResponse: {
+            /** Format: date */
+            dataThrough: string | null;
+            /** Format: date */
+            date: string;
+            modelName: string | null;
+            modelVersion: string | null;
+            /** Format: double */
+            predictedVol: number | null;
+            /** Format: double */
+            realisedVol: number | null;
+            /** Format: double */
+            var95: number | null;
         };
     };
     responses: never;
@@ -793,6 +936,94 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SearchHitResponse"][];
+                };
+            };
+        };
+    };
+    alerts: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AlertsResponse"];
+                };
+            };
+        };
+    };
+    forecasts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastsResponse"];
+                };
+            };
+        };
+    };
+    volatility: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VolatilityHistoryResponse"];
+                };
+            };
+        };
+    };
+    portfolio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolioId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioRiskResponse"];
                 };
             };
         };

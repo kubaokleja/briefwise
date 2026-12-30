@@ -803,9 +803,11 @@ No AI in this slice.
 No AI in this slice.
 
 ### Slice 7 — Risk API
-- [ ] Endpoints: forecast vs realised volatility history per instrument, VaR per portfolio, alerts (open / by date);
+- [x] Endpoints: forecast vs realised volatility history per instrument, VaR per portfolio, alerts (open / by date);
   OpenAPI + generated UI types; `docs/api.http` (happy path, 404, 400); controller ITs
-- [ ] Every number carries its model name / version and `data_through` (DESIGN principle: every number has a source)
+- [x] Every number carries its model name / version and `data_through` (DESIGN principle: every number has a source)
+
+No AI in this slice.
 
 ### Slice 8 — UI: Risk on Portfolio and Dashboard
 - [ ] Dependency `recharts` named and approved first

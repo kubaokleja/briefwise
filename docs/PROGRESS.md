@@ -34,6 +34,24 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 34 — 2026-12-30 — M3 slice 7: risk API
+
+**Phase:** M3 / slice 7
+**Goal:** The UI can show forecasts, portfolio VaR and alerts, each with its source.
+
+**Done**
+- `GET /api/risk/forecasts`, `/instruments/{ticker}/volatility`, `/portfolios/{id}`, `/alerts`; OpenAPI, UI types,
+  `docs/api.http`, `RiskControllerIT`.
+- V25: alerts keep model name, version and `data_through`.
+
+**AI concepts introduced / explained**
+- None: no AI in this slice.
+
+**Next session**
+- Slice 8: risk UI and M3 wrap-up.
+
+---
+
 ## Session 33 — 2026-12-30 — M3 slice 6: portfolio VaR and risk alerts
 
 **Phase:** M3 / slice 6

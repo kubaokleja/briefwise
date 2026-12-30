@@ -83,7 +83,7 @@ class RiskFacadeIT extends AbstractIntegrationTest {
         assertThat(second.raised()).isZero();
         assertThat(facade.getAlerts(LAST_CLOSE)).hasSize(first.raised())
                 .filteredOn(a -> a.type().equals("VOL_SPIKE")).extracting(AlertView::subject).containsExactly("AAPL");
-        assertThat(facade.getLatestAlerts()).isEqualTo(facade.getAlerts(LAST_CLOSE));
+        assertThat(facade.getOpenAlerts().alerts()).isEqualTo(facade.getAlerts(LAST_CLOSE));
     }
 
     @Test

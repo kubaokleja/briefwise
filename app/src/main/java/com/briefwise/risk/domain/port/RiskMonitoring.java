@@ -16,8 +16,8 @@ public interface RiskMonitoring {
     /** The alerts of that day. */
     List<RiskAlert> alerts(LocalDate asOf);
 
-    /** The alerts of the newest day that has any. */
-    List<RiskAlert> latestAlerts();
+    /** The alerts of the newest successful batch's day: what is open now. */
+    DayAlerts openAlerts();
 
     PortfolioRisk portfolioRisk(UUID portfolioId);
 
@@ -28,6 +28,8 @@ public interface RiskMonitoring {
      */
     record Evaluation(Optional<LocalDate> asOf, boolean stale, int instruments, int portfolios, int raised,
                       int rejected) {}
+
+    record DayAlerts(Optional<LocalDate> asOf, List<RiskAlert> alerts) {}
 
     /** @param var empty when the holdings share too little price history */
     record PortfolioRisk(UUID portfolioId, RiskBand band, double limit, Optional<PortfolioVar> var) {}

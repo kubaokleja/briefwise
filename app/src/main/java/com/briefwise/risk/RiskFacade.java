@@ -37,8 +37,22 @@ public class RiskFacade {
         return monitoring.alerts(asOf).stream().map(RiskFacade::view).toList();
     }
 
-    public List<AlertView> getLatestAlerts() {
-        return monitoring.latestAlerts().stream().map(RiskFacade::view).toList();
+    /** The alerts of the newest successful batch's day. */
+    public AlertsView getOpenAlerts() {
+        RiskMonitoring.DayAlerts open = monitoring.openAlerts();
+        return new AlertsView(open.asOf(), open.alerts().stream().map(RiskFacade::view).toList());
+    }
+
+    public LatestForecastsView getLatestForecasts() {
+        RiskQueries.LatestForecasts latest = queries.latestForecasts();
+        return new LatestForecastsView(latest.asOf(), latest.forecasts().stream().map(RiskFacade::view).toList());
+    }
+
+    /** @throws com.briefwise.shared.domain.exception.ResourceNotFoundException for an unknown ticker */
+    public List<VolatilityPointView> getVolatilityHistory(Ticker ticker, int days) {
+        return queries.volatilityHistory(ticker, days).stream()
+                .map(p -> new VolatilityPointView(p.date(), p.realisedVol(), p.forecast().map(RiskFacade::view)))
+                .toList();
     }
 
     /** @throws com.briefwise.shared.domain.exception.ResourceNotFoundException if the portfolio does not exist */
@@ -51,7 +65,8 @@ public class RiskFacade {
 
     private static AlertView view(RiskAlert alert) {
         return new AlertView(alert.type().name(), alert.subjectType().name(), alert.subject(), alert.asOf(),
-                alert.observed(), alert.threshold(), alert.explanation());
+                alert.observed(), alert.threshold(), alert.explanation(), alert.modelName(), alert.modelVersion(),
+                alert.dataThrough());
     }
 
     /** The newest 1-day forecast of this instrument, if the batch has ever written one. */
@@ -80,7 +95,18 @@ public class RiskFacade {
 
     /** {@code type} is an alert type name; {@code subject} a ticker or a portfolio id. */
     public record AlertView(String type, String subjectType, String subject, LocalDate asOf, double observed,
-                            double threshold, String explanation) {
+                            double threshold, String explanation, String modelName, String modelVersion,
+                            LocalDate dataThrough) {
+    }
+
+    public record AlertsView(Optional<LocalDate> asOf, List<AlertView> alerts) {
+    }
+
+    public record LatestForecastsView(Optional<LocalDate> asOf, List<ForecastView> forecasts) {
+    }
+
+    /** {@code realisedVol} is over the {@value com.briefwise.risk.domain.model.VolatilityPoint#WINDOW} days to {@code date}. */
+    public record VolatilityPointView(LocalDate date, Optional<Double> realisedVol, Optional<ForecastView> forecast) {
     }
 
     /** {@code limit} and {@code var95} are fractions; {@code var} is empty with too little price history. */
