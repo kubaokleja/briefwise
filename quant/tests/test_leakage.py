@@ -8,12 +8,13 @@ from briefwise_quant import features, walkforward
 from briefwise_quant.leakage import LeakageError, assert_no_future_dependency
 from briefwise_quant.models.base import RecursionModel
 from briefwise_quant.models.ewma import EwmaModel, ewma_variance
+from briefwise_quant.models.garch import GarchModel
 
-CUT = 420  # in the middle of a refit block; on a block edge the harness's own truncation would hide a leak
+CUT = 450  # in the middle of a refit block; on a block edge the harness's own truncation would hide a leak
 
 
 def forecasts(model):
-    return lambda returns: walkforward.run(model, returns, first_origin=300, refit_every=50)[["variance"]]
+    return lambda returns: walkforward.run(model, returns, first_origin=330, refit_every=50)[["variance"]]
 
 
 # --- the check catches leaks: these inputs are leaky on purpose and the check must fail on them -------------
@@ -65,6 +66,14 @@ def test_ewma_variance_uses_no_future(returns):
 
 def test_walk_forward_forecasts_use_no_future(returns):
     assert_no_future_dependency(forecasts(EwmaModel()), returns, CUT, dated_by_target=True)
+
+
+@pytest.mark.parametrize("model", [EwmaModel(), GarchModel()], ids=lambda m: m.name)
+def test_variance_and_var_use_no_future(returns, model):
+    def var_columns(r):
+        return walkforward.run(model, r, first_origin=400, refit_every=50)[["variance", "var_95", "var_99"]]
+
+    assert_no_future_dependency(var_columns, returns, CUT, dated_by_target=True)
 
 
 class Spy(EwmaModel):

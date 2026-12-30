@@ -23,8 +23,7 @@ def load_prices(price_dir: Path = DEFAULT_PRICES) -> pd.DataFrame:
 
 
 def log_returns(prices: pd.DataFrame) -> pd.DataFrame:
-    """Daily log returns. A missing price stays missing (no forward fill: that would invent zero returns).
-    """
+    """Daily log returns. A missing price stays missing (no forward fill: that would invent zero returns)."""
     if (prices <= 0).any().any():
         raise ValueError("Prices must be positive")
     returns = np.log(prices).diff()

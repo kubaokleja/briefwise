@@ -10,7 +10,7 @@ from collections.abc import Iterator
 
 import pandas as pd
 
-from briefwise_quant import config
+from briefwise_quant import config, var
 from briefwise_quant.models.base import VolatilityModel
 
 FIRST_ORIGIN: int = config.load()["walkforward"]["first_origin"]
@@ -35,17 +35,21 @@ def run(
     first_origin: int = FIRST_ORIGIN,
     refit_every: int = REFIT_EVERY,
 ) -> pd.DataFrame:
-    """Out-of-sample forecasts, one row per (target date, ticker): variance, realised return, fallback flag.
-    """
+    """Out-of-sample forecasts per (target date, ticker): variance, VaR, realised return, fallback flag."""
     blocks = []
     for start, end in splits(len(returns), first_origin, refit_every):
-        fitted = model.fit(returns.iloc[: start + 1])
+        history = returns.iloc[: start + 1]
+        fitted = model.fit(history)
+        quantiles = var.residual_quantiles(fitted.residuals(history))
         variance = fitted.variance(returns.iloc[: end + 1]).iloc[start : end + 1]
         outcome = returns.iloc[start + 1 : end + 2]
         variance = variance.set_axis(outcome.index)  # row = day being forecast
         block = pd.concat(
             {"variance": variance.stack(future_stack=True), "ret": outcome.stack(future_stack=True)}, axis=1
         )
+        for level, quantile in quantiles.items():
+            forecast = var.value_at_risk(variance, quantile)
+            block[f"var_{level * 100:.0f}"] = forecast.stack(future_stack=True)
         block["fallback"] = block.index.get_level_values(1).isin(fitted.fallbacks)
         blocks.append(block)
     if not blocks:
