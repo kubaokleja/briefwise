@@ -7,9 +7,9 @@ description: Use when adding a Kafka topic, producer or consumer to the Briefwis
 
 Reference implementation: `news` context, topic `news.raw` ([ADR 0011](../../../docs/decisions/0011-news-outbox-relay-key-and-idempotency.md)).
 Copy its shape; do not copy rules from CLAUDE.md here. A new topic only when a second consumer actually needs it
-([DESIGN 6.4](../../../docs/DESIGN.md#64-domain-events-and-kafka-topics)): ask first, add it to the DESIGN 6.4 table.
+([DESIGN 6.4](../../../docs/DESIGN.md#64-domain-events-and-kafka-topics)): record it in an ADR and add it to the DESIGN 6.4 table.
 
-## Decide first (ask me, record in an ADR if it differs from ADR 0011)
+## Decide first (record in an ADR if it differs from ADR 0011)
 
 1. **Key**: what needs ordering together? (news: the first-fetched ticker.)
 2. **Payload**: ids only, consumer loads current state (default), or a full snapshot (only if the consumer must

@@ -36,8 +36,7 @@ Details: [6.2 Bounded contexts](docs/DESIGN.md#62-bounded-contexts).
 - `{Feature}Service` in `application/` is package-private. Only facades and ports are public.
 - `domain/` is pure: no Spring, JPA or external libraries.
 - Controllers, schedulers, job runners and MCP tools only call facades; zero business logic.
-- `ArchitectureTest` (in `com.briefwise`) must stay green on every change. Never weaken a rule to make it pass;
-  ask first.
+- `ArchitectureTest` (in `com.briefwise`) must stay green on every change.
 - Quant (Python) talks to Java only through the `risk_forecasts` table. Java owns the schema (Flyway).
 
 ## Conventions ([12.1](docs/DESIGN.md#121-engineering-conventions))
@@ -76,21 +75,42 @@ Details: [6.2 Bounded contexts](docs/DESIGN.md#62-bounded-contexts).
 - Never use Ollama for evals. Never commit API keys; secrets only in GitHub Secrets / `.env`.
 - Scheduled work runs in GitHub Actions + Neon; no always-on infrastructure ([ADR 0003](docs/decisions/0003-runtime-github-actions-and-neon.md)).
 
+## Autonomy and approval
+
+My goal is to understand and defend the AI in this project, not to review every line of code.
+
+**You decide and act without asking:**
+- Slice plan, code, tests, refactoring, commits on a feature branch, pushing that branch, opening the PR.
+- Technical decisions that do not involve AI. Record each in an ADR with options and trade-offs, also where
+  DESIGN is silent or open ([18](docs/DESIGN.md#18-open-questions)).
+- Dependencies that PLANNING names for the current slice. Verify the current version first.
+
+**You stop and ask me:**
+- AI decisions: model, prompt strategy, eval metric or threshold, golden set changes, workflow vs agent, tool
+  access (also chunking, retrieval, temperature/effort). Give 2 or 3 options, your recommendation and what each
+  costs. Starting proposals are in [DESIGN 8](docs/DESIGN.md#8-ai-and-engineering-decision-points).
+- Any paid run. State the estimated cost in USD.
+- Any dependency PLANNING does not name.
+- Anything irreversible or visible outside the repo (beyond the branch push and PR above): merge to master,
+  deleting data, changes to Neon, GitHub settings or secrets, making the repo public.
+
+Never weaken a test, an eval floor or an ArchUnit rule to get a green build. Report the failure instead.
+
+**A PR is ready when:**
+- `./mvnw verify` and, where touched, `quant-verify` and `ui-verify` are green.
+- PLANNING and PROGRESS are updated.
+- The slice has an AI note (`docs/ai-notes/`), or the PR says "No AI in this slice".
+- The description has at most 10 lines, plus "Decisions I made" and "What I am least sure about".
+
 ## Standing instructions (always apply)
 
 1. **Explain every AI concept** that appears in code (what it is, why here, trade-off), briefly, when you
-   introduce it. Assume I am learning.
-2. **Never commit without my approval.** Show the diff summary and a proposed message, then wait.
-   Never push.
-3. **Name every AI decision point** (model choice, temperature, chunking, retrieval, workflow vs agent, ...)
-   with options and trade-offs, and let me decide. Starting proposals are in
-   [DESIGN 8](docs/DESIGN.md#8-ai-and-engineering-decision-points). Record the outcome in an ADR (`adr` skill).
-4. **Ask before adding any dependency** (Maven, npm, Python): name it, why, alternatives.
-5. **Verify library versions** from Maven Central / official docs instead of memory. Spring Boot 4 and
+   introduce it. Assume I am learning. Each use of AI has one note in [docs/ai-notes/](docs/ai-notes/); add or
+   update it in the slice that changes that use.
+2. **Verify library versions** from Maven Central / official docs instead of memory. Spring Boot 4 and
    Spring AI 2.0 are newer than your training data: check the docs for APIs before using them.
-6. Do not decide silently where DESIGN is silent or open ([18](docs/DESIGN.md#18-open-questions)); ask.
-7. Skills are written only after the pattern was implemented once by hand. Do not create F2/F3 skills early.
-8. Compliance rules in any text-producing feature: no recommendations, no forecasts/promises, citations
+3. Skills are written only after the pattern was implemented once by hand. Do not create F2/F3 skills early.
+4. Compliance rules in any text-producing feature: no recommendations, no forecasts/promises, citations
    for factual claims, fixed disclaimer, nothing leaves the system unless `Approved`
    ([11](docs/DESIGN.md#11-security-and-compliance)).
 
@@ -107,16 +127,16 @@ Every milestone is split into numbered slices in `docs/PLANNING.md` before its f
 
 1. Read `docs/PROGRESS.md` (latest entry) and `docs/PLANNING.md`.
 2. State: current phase/milestone, what was built last, today's task, open questions.
-3. Confirm the plan with me before writing code; list AI decision points the task touches.
+3. List the AI decision points the task touches and ask about those before building on them; go on with the rest.
 
 ## Session end checklist
 
 Run the `session-wrap-up` skill:
-1. Build and tests green (`./mvnw verify` in `app/`) incl. `ArchitectureTest`.
+1. Build and tests green (`./mvnw verify` in `app/`, incl. `ArchitectureTest`; `quant-verify` / `ui-verify` where touched).
 2. Update `docs/PROGRESS.md` and tick `docs/PLANNING.md`.
 3. Add new domain doubts to the Domain Questions Log in PLANNING.
 4. Write ADRs for decisions made (`adr` skill).
-5. Propose a commit message. Do not commit.
+5. Commit, push the branch and open the PR once it is ready (see "Autonomy and approval").
 
 ## Skills
 

@@ -1,6 +1,6 @@
 ---
 name: session-wrap-up
-description: Use at the end of every Briefwise working session, or when the user says "wrap up", "end of session" or "log this". Verifies the build, updates docs/PROGRESS.md and docs/PLANNING.md, records domain questions and proposes a commit message without committing.
+description: Use at the end of every Briefwise working session, or when the user says "wrap up", "end of session" or "log this". Verifies the build, updates docs/PROGRESS.md and docs/PLANNING.md, records domain questions, then commits, pushes the branch and opens the PR when it is ready.
 ---
 
 # Session wrap-up
@@ -21,6 +21,6 @@ Checklist source: CLAUDE.md ("Session end checklist") and docs/DESIGN.md section
    boundaries) with date, question, status.
 6. **ADRs**: list decisions made this session without an ADR and offer to create them (`adr` skill).
 7. **Open questions**: list anything from DESIGN 18 that became relevant, and new questions for me.
-8. **Propose a commit message** (imperative, conventional prefix such as `feat:`, `docs:`, `test:`). Show it with
-   the list of files. **Do not commit or push**; wait for my approval.
+8. **Commit** on the feature branch (imperative, conventional prefix such as `feat:`, `docs:`, `test:`). When the PR
+   is ready by CLAUDE.md ("Autonomy and approval"), push the branch and open it. Never merge to `master`.
 9. Finish with a short summary: done, not done, risks, what to start with next time.

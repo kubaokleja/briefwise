@@ -13,12 +13,12 @@ Conventions: CLAUDE.md ("Code" and "Architecture rules"), docs/DESIGN.md 12.1. J
 1. **Find the next version**: list `app/src/main/resources/db/migration/` and take the highest `V{n}` + 1.
 2. **Name the file** `V{n}__{snake_case_description}.sql` (two underscores). One logical change per migration.
 3. **Never edit an applied migration.** Fix forward with a new version. If the existing file was never run
-   anywhere (not merged), ask me before editing it.
+   anywhere (not merged), editing it is fine.
 4. **Write the SQL** following the conventions:
    - Primary keys: `id UUID PRIMARY KEY` (generated in application code or `gen_random_uuid()`).
    - Every table has `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
    - Table and column names `snake_case`; names reflect the bounded context (prefix or clear noun).
-   - Foreign keys across bounded contexts: ask first; contexts should reference each other by ID through facades,
+   - Foreign keys across bounded contexts: record why in an ADR; contexts should reference each other by ID through facades,
      not by joins into another context's tables.
    - Extensions (`vector`, `pg_trgm`) in an explicit migration; vector indexes (HNSW) only when the RAG work begins.
    - Indexes only for known access patterns; state which query each index serves.
@@ -31,4 +31,4 @@ Conventions: CLAUDE.md ("Code" and "Architecture rules"), docs/DESIGN.md 12.1. J
    from scratch and passes schema validation. Run `./mvnw verify` in `app/`.
 8. If the change touches `risk_forecasts`, tell me: it is the Java-Python contract (DESIGN 6.1); the Python side
    in `quant/` must be updated together.
-9. Tick the task in docs/PLANNING.md. Do not commit; propose a message at session end.
+9. Tick the task in docs/PLANNING.md. Commit on the feature branch.
