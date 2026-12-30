@@ -5,13 +5,14 @@ description: Use when an architecture or AI decision has been made or needs to b
 
 # Architecture Decision Record
 
-Process and format are defined in docs/decisions/0001-record-architecture-decisions.md. CLAUDE.md requires that
-every AI decision point is named with options and trade-offs and decided by the user, not silently.
+Process and format are defined in docs/decisions/0001-record-architecture-decisions.md. CLAUDE.md ("Autonomy and approval")
+says who decides: AI decisions are the user's; other technical decisions are yours and recorded here.
 
 ## Steps
 
-1. **Confirm the decision is made.** If it is still open, present the options and trade-offs first (and the
-   starting proposal from DESIGN 8, if any) and wait for my decision. Use status `Proposed` only if I ask.
+1. **Check who decides.** An open AI decision: present 2 or 3 options, your recommendation and what each costs (with
+   the starting proposal from DESIGN 8, if any) and wait; use `Proposed` while it waits. Any other technical
+   decision: decide, and write it as `Accepted`.
 2. **Find the next number**: list `docs/decisions/`, take the highest `NNNN` + 1 (four digits, never reuse).
 3. **Create** `docs/decisions/NNNN-kebab-case-title.md` from this template:
 
@@ -40,4 +41,4 @@ every AI decision point is named with options and trade-offs and decided by the 
    `Superseded by NNNN` (the only allowed edit to an old ADR).
 6. **Link it**: add to docs/PROGRESS.md (Decisions) and tick the related item in docs/PLANNING.md. If DESIGN 8 or 18
    listed this as open, mention that in the final summary to me (do not edit DESIGN.md without asking).
-7. Do not commit.
+7. Commit it with the change it describes, on the feature branch.

@@ -76,4 +76,5 @@ Reference implementation: `news/infrastructure/ai/LlmNewsClassifier` + `NewsClas
 ## Afterwards
 
 - Record fixtures for the new feature (synthetic input only), export to `evals/replay/<feature>.jsonl`.
-- ADR for the decisions above. Tick PLANNING. Do not commit.
+- ADR for the decisions above. Tick PLANNING. Commit on the feature branch.
+- Add or update the AI note in `docs/ai-notes/`.
