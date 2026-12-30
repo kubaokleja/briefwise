@@ -23,6 +23,7 @@ import com.briefwise.jobs.domain.port.FilingPipeline;
 import com.briefwise.jobs.domain.port.JobLock;
 import com.briefwise.jobs.domain.port.MarketPipeline;
 import com.briefwise.jobs.domain.port.NewsPipeline;
+import com.briefwise.jobs.domain.port.RiskPipeline;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -44,8 +45,10 @@ class JobServiceTest {
     private final NewsPipeline news = mock(NewsPipeline.class);
     private final FilingPipeline filings = mock(FilingPipeline.class);
     private final MarketPipeline market = mock(MarketPipeline.class);
+    private final RiskPipeline risk = mock(RiskPipeline.class);
     private final FakeLock lock = new FakeLock();
-    private final JobService service = new JobService(news, filings, market, lock, new RunPolicy(MAX, Duration.ZERO), clock);
+    private final JobService service = new JobService(news, filings, market, risk, lock,
+            new RunPolicy(MAX, Duration.ZERO), clock);
 
     @BeforeEach
     void happyPipeline() {
@@ -104,6 +107,18 @@ class JobServiceTest {
 
         when(market.importPrices()).thenReturn(Map.of("tickersRead", 0, "rejectedCount", 0));
         assertThat(service.run(JobName.PRICE_IMPORT, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.FAILED);
+    }
+
+    @Test
+    void risk_alerts_succeed_on_a_fresh_batch_and_fail_on_a_stale_one_or_a_rejected_alert() {
+        when(risk.evaluateAlerts()).thenReturn(Map.of("stale", false, "rejected", 0, "raised", 2));
+        assertThat(service.run(JobName.RISK_ALERTS, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.SUCCEEDED);
+
+        when(risk.evaluateAlerts()).thenReturn(Map.of("stale", true, "rejected", 0));
+        assertThat(service.run(JobName.RISK_ALERTS, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.FAILED);
+
+        when(risk.evaluateAlerts()).thenReturn(Map.of("stale", false, "rejected", 1));
+        assertThat(service.run(JobName.RISK_ALERTS, JobTrigger.RUNNER).status()).isEqualTo(JobStatus.FAILED);
     }
 
     @Test

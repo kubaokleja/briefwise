@@ -81,7 +81,7 @@ POST {{host}}/api/admin/jobs/record-query-embeddings/run
 POST {{host}}/api/admin/jobs/price-import/run
 
 ### Unknown job - 404
-POST {{host}}/api/admin/jobs/risk-alerts/run
+POST {{host}}/api/admin/jobs/morning-brief/run
 
 ### Malformed job id - 400
 POST {{host}}/api/admin/jobs/News_Ingest/run

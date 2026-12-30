@@ -28,8 +28,8 @@ class JobModelTest {
 
     @Test
     void well_formed_but_unknown_id_is_not_found() {
-        assertThatThrownBy(() -> JobName.fromId("risk-alerts")).isInstanceOf(UnknownJobException.class)
-                .hasMessageContaining("risk-alerts");
+        assertThatThrownBy(() -> JobName.fromId("morning-brief")).isInstanceOf(UnknownJobException.class)
+                .hasMessageContaining("morning-brief");
     }
 
     @ParameterizedTest

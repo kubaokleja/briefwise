@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
  * {@code record-query-embeddings}: query vectors of the RAG golden set with the live model (ADR 0029); local only.
  * {@code research-retrieval-eval}: the retrieval eval and its gate (ADR 0035); {@code rag-eval.yml} or "run now".
  * {@code research-answer-eval}: the end-to-end answer eval and its gate (ADR 0040), paid (Batch API); never scheduled.
+ * {@code risk-alerts}: apply the alert rules to the newest quant batch (ADR 0048).
  * All three share the lock group {@code research-eval}: the evals read the recordings the other job writes.
  */
 public enum JobName {
@@ -23,7 +24,8 @@ public enum JobName {
     FILING_INGEST("filing-ingest", "filing-ingest"),
     RECORD_QUERY_EMBEDDINGS("record-query-embeddings", "research-eval"),
     RESEARCH_RETRIEVAL_EVAL("research-retrieval-eval", "research-eval"),
-    RESEARCH_ANSWER_EVAL("research-answer-eval", "research-eval");
+    RESEARCH_ANSWER_EVAL("research-answer-eval", "research-eval"),
+    RISK_ALERTS("risk-alerts", "risk-alerts");
 
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{0,63}");
 

@@ -789,16 +789,18 @@ No AI in this slice.
 No AI in this slice.
 
 ### Slice 6 — Portfolio VaR and risk alerts
-- [ ] Decide -> ADR:
+- [x] Decide -> ADR:
   - P3 portfolio VaR: weighted sum (upper bound, no diversification) vs EWMA covariance (RiskMetrics) vs historical
     simulation of the portfolio; uses the W1 weights;
   - A1 alert rules: forecast vol > 1.5x its 60-day average (DESIGN 7.2), a VaR breach yesterday, portfolio VaR above
     a per-risk-profile limit; thresholds in YAML; one alert per rule / subject / day (idempotent);
   - E1 `RiskAlertRaised`: in-process event only, no Kafka topic until a consumer needs it (ADR 0011 rule)
-- [ ] `risk_alerts` table; `AlertRules` pure domain + unit tests; `RiskFacade.evaluateAlerts(asOf)` / `getAlerts`
-- [ ] Job `risk-alerts` (`JobName`, `JobService`, stale-batch check via `quant_runs`); `morning-pipeline.yml` step 3
-- [ ] Alerts are text for the RM: fixed templates with the numbers, no LLM, no advice wording; through
+- [x] `risk_alerts` table; `AlertRules` pure domain + unit tests; `RiskFacade.evaluateAlerts(asOf)` / `getAlerts`
+- [x] Job `risk-alerts` (`JobName`, `JobService`, stale-batch check via `quant_runs`); `morning-pipeline.yml` step 3
+- [x] Alerts are text for the RM: fixed templates with the numbers, no LLM, no advice wording; through
   `compliance.checkText` (CLAUDE.md rule 8)
+
+No AI in this slice.
 
 ### Slice 7 — Risk API
 - [ ] Endpoints: forecast vs realised volatility history per instrument, VaR per portfolio, alerts (open / by date);

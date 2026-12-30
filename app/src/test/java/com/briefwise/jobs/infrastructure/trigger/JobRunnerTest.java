@@ -49,10 +49,10 @@ class JobRunnerTest {
 
     @Test
     void unknown_or_malformed_job_exits_2() {
-        when(launcher.runIfEnabled("risk-alerts", JobTrigger.RUNNER)).thenThrow(new UnknownJobException("risk-alerts"));
+        when(launcher.runIfEnabled("morning-brief", JobTrigger.RUNNER)).thenThrow(new UnknownJobException("morning-brief"));
         when(launcher.runIfEnabled("Bad Id", JobTrigger.RUNNER)).thenThrow(new IllegalArgumentException("bad"));
 
-        assertThat(exitCodeFor("risk-alerts")).isEqualTo(2);
+        assertThat(exitCodeFor("morning-brief")).isEqualTo(2);
         assertThat(exitCodeFor("Bad Id")).isEqualTo(2);
     }
 

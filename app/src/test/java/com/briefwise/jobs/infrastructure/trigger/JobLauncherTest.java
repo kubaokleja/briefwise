@@ -58,7 +58,7 @@ class JobLauncherTest {
 
     @Test
     void unknown_job_is_an_error_not_disabled() {
-        assertThatThrownBy(() -> launcher.runIfEnabled("risk-alerts", JobTrigger.RUNNER))
+        assertThatThrownBy(() -> launcher.runIfEnabled("morning-brief", JobTrigger.RUNNER))
                 .isInstanceOf(UnknownJobException.class);
     }
 }

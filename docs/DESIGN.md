@@ -242,7 +242,8 @@ public record ResearchAnswer(UUID id, String question, List<Ticker> tickers, Sta
 // risk
 public record RiskForecast(Ticker ticker, LocalDate asOf, int horizonDays, double predictedVol, double var95,
                            double var99, String modelName, String modelVersion, LocalDate dataThrough) {}
-public record RiskAlert(Ticker ticker, AlertType type, String explanation, LocalDate asOf) {}
+public record RiskAlert(AlertType type, SubjectType subjectType, String subject, LocalDate asOf,
+                        double observed, double threshold, String explanation) {}   // ADR 0048
 
 // brief
 public record MorningBrief(UUID id, UUID portfolioId, LocalDate date, BriefStatus status,

@@ -111,4 +111,14 @@ jobs:
           KAFKA_BOOTSTRAP_SERVERS: localhost:9092
         run: java -jar target/briefwise-app-*.jar --briefwise.job=news-ingest
 
-      # Step 3 (M3): risk.evaluateAlerts.
+      # Step 3 (M3): risk.evaluateAlerts. On the newest forecasts; red when the quant batch is missing or stale.
+      - name: Risk alerts
+        if: ${{ !cancelled() }}
+        env:
+          SPRING_PROFILES_ACTIVE: cloud,job
+          NEON_JDBC_URL: ${{ secrets.NEON_JDBC_URL }}
+          NEON_DB_USER: ${{ secrets.NEON_DB_USER }}
+          NEON_DB_PASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+        run: java -jar target/briefwise-app-*.jar --briefwise.job=risk-alerts
