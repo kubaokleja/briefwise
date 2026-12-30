@@ -34,6 +34,33 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 30 — 2026-12-30 — M3 slice 1: portfolio data rules and daily prices
+
+**Phase:** M3 / slice 1
+**Goal:** Derive portfolio weights from prices and refresh prices in the morning pipeline.
+
+**Done**
+- V22 drops the stored weight; weights and daily moves are computed from quantity and close.
+- `price-import` job: idempotent upsert, rejects a history that is shorter than the stored one.
+- `morning-pipeline.yml`: download and import prices before news.
+- `quant/README.md`: the Avast workaround for the local download.
+- `./mvnw verify` green (747 unit, 223 integration, 1 JSON logging); `ui-verify` green.
+
+**Decisions**
+- [ADR 0042](decisions/0042-portfolio-data-rules.md) portfolio data rules,
+  [ADR 0043](decisions/0043-price-refresh.md) price refresh (full history instead of the planned incremental mode).
+
+**AI concepts introduced / explained**
+- None: no AI in this slice.
+
+**Open questions / blockers**
+- The pipeline step has not run against Neon (`PIPELINE_ENABLED` is not set).
+
+**Next session**
+- Slices 2-4 (quant), on their own branches.
+
+---
+
 ## Session 29 — 2026-12-30 — autonomy rules, AI notes, M3 start
 
 **Phase:** process and documentation (branch `docs/autonomy-and-ai-notes`); M3 slice 1 starts on its own branch
