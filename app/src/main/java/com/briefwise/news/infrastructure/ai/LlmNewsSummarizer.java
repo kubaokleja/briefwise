@@ -10,6 +10,7 @@ import com.briefwise.news.domain.port.NewsSummarizer;
 import com.briefwise.shared.domain.exception.ReplayMissException;
 import com.briefwise.shared.domain.exception.UsageLimitExceededException;
 import com.briefwise.shared.domain.model.TokenCount;
+import com.briefwise.shared.infrastructure.ai.ChatTokenCounts;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
@@ -20,7 +21,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientAttributes;
-import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
@@ -140,7 +140,7 @@ class LlmNewsSummarizer implements NewsSummarizer {
         boolean replayed = aiops.isReplayed(response);
         Optional<String> model = Optional.ofNullable(response).map(r -> r.getMetadata().getModel())
                 .filter(m -> !m.isBlank());
-        TokenCount tokens = tokensOf(response);
+        TokenCount tokens = ChatTokenCounts.of(response);
         Optional<String> text = Optional.ofNullable(response).map(ChatResponse::getResult)
                 .map(g -> g.getOutput().getText());
         if (text.isEmpty() || text.get().isBlank()) {
@@ -177,19 +177,6 @@ class LlmNewsSummarizer implements NewsSummarizer {
                     request.portfolioId(), attempt.tokens(), e);
             return Optional.empty();
         }
-    }
-
-    private static TokenCount tokensOf(ChatResponse response) {
-        if (response == null || response.getMetadata().getUsage() == null) {
-            return new TokenCount(0, 0);
-        }
-        Usage usage = response.getMetadata().getUsage();
-        return new TokenCount(intOf(usage.getPromptTokens()), intOf(usage.getCompletionTokens()),
-                intOf(usage.getCacheWriteInputTokens()), intOf(usage.getCacheReadInputTokens()));
-    }
-
-    private static int intOf(Number n) {
-        return n == null ? 0 : Math.toIntExact(n.longValue());
     }
 
     private static Duration elapsedSince(long startNanos) {

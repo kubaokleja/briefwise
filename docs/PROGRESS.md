@@ -34,6 +34,22 @@ Newest entry first. Copy the template below for each session (`session-wrap-up` 
 
 ---
 
+## Session 36 — 2026-12-31 — Spring AI 2.1.1 upgrade
+
+**Phase:** maintenance (Dependabot #47)
+**Goal:** upgrade Spring AI without changing what we send or how we price it.
+
+**Done**
+- Spring AI 2.0.2 -> 2.1.1; request bodies to Claude are unchanged.
+- The new Anthropic SDK uses API version 2026-10-21 and sends the key as `Authorization: Bearer` (documented, accepted).
+- Prompt tokens now include cached tokens; `ChatTokenCounts` subtracts them so they are not billed twice.
+
+**Decisions**
+- No AI decision: model, prompts, effort, max tokens and caching are as before.
+
+**Open questions / blockers**
+- Checked against WireMock and the docs only; no live call has been made on 2.1.1.
+
 ## Session 35 — 2026-12-30 — M3 slice 8: risk screens, M3 wrap-up
 
 **Phase:** M3 / slice 8

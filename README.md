@@ -7,7 +7,7 @@ before anything leaves the bank.
 
 *Every number has a source, nothing reaches a client without human approval.*
 
-Built with Java 25, Spring Boot 4, Spring AI 2.0, Kafka, PostgreSQL + pgvector and a Python quant pipeline,
+Built with Java 25, Spring Boot 4, Spring AI 2.1, Kafka, PostgreSQL + pgvector and a Python quant pipeline,
 with evaluation suites gating every merge, running for under 5 CHF a month.
 
 > **Work in progress.** Synthetic data only. Not financial advice.

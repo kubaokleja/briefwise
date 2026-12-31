@@ -15,6 +15,11 @@ Classes: [UsageBudgetService](../../app/src/main/java/com/briefwise/aiops/applic
 [0008](../decisions/0008-llm-daily-budget-gate.md), [0012](../decisions/0012-news-classification-llm-call.md),
 [0019](../decisions/0019-price-by-configured-model-and-startup-check.md).
 
+**Token counts:** we price four kinds apart: uncached input, cache write, cache read and output. Since Spring AI 2.1
+the library's prompt token count includes the cached ones, so
+[ChatTokenCounts](../../app/src/main/java/com/briefwise/shared/infrastructure/ai/ChatTokenCounts.java) takes them out;
+otherwise they would be billed twice. A library upgrade can change what a number means without breaking the build.
+
 **Why this one:** the budget gate fails closed, so a mistake costs one day's cap, not the month. Example caps:
 classification 0.10 USD, research answer 0.05, answer eval 1.00.
 

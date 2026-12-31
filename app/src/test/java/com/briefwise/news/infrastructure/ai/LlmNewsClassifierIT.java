@@ -152,7 +152,7 @@ class LlmNewsClassifierIT extends AbstractIntegrationTest {
         classifier.classify(item);
 
         WIREMOCK.verify(1, postRequestedFor(urlPathEqualTo(MESSAGES))
-                .withHeader("x-api-key", equalTo("test-key"))
+                .withHeader("Authorization", equalTo("Bearer test-key"))
                 .withRequestBody(matchingJsonPath("$.model", equalTo("claude-haiku-5-5")))
                 .withRequestBody(matchingJsonPath("$.max_tokens", equalTo("1024")))
                 .withRequestBody(matchingJsonPath("$.output_config.effort", equalTo("low")))
