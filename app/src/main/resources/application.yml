@@ -25,7 +25,7 @@ spring:
         delivery.timeout.ms: 10000
     consumer:
       auto-offset-reset: earliest   # a new consumer group starts at the oldest message, not the newest
-  ai:                          # Spring AI 2.0. Model names live here only, never in code (ADR 0012)
+  ai:                          # Spring AI 2.1. Model names live here only, never in code (ADR 0012)
     model:
       chat: none               # anthropic | ollama | none: exactly one chat model per profile
       embedding: none          # embeddings come with M2

@@ -8,7 +8,7 @@
 
 ## 1. Elevator pitch
 
-**Briefwise** is an AI copilot for private banking Relationship Managers. Every morning it scans client portfolios, classifies relevant news with an LLM, forecasts volatility and VaR with a backtested quant model, answers "why is X down?" questions with cited evidence from SEC filings, and drafts a compliance-checked client commentary that the RM approves before anything leaves the bank. Built with Java 25, Spring Boot 4, Spring AI 2.0, Kafka, PostgreSQL + pgvector and a Python quant pipeline, with evaluation suites gating every merge — and running for under 5 CHF a month.
+**Briefwise** is an AI copilot for private banking Relationship Managers. Every morning it scans client portfolios, classifies relevant news with an LLM, forecasts volatility and VaR with a backtested quant model, answers "why is X down?" questions with cited evidence from SEC filings, and drafts a compliance-checked client commentary that the RM approves before anything leaves the bank. Built with Java 25, Spring Boot 4, Spring AI 2.1, Kafka, PostgreSQL + pgvector and a Python quant pipeline, with evaluation suites gating every merge — and running for under 5 CHF a month.
 
 Short version (CV, LinkedIn): *Every number has a source, nothing reaches a client without human approval.*
 
@@ -101,7 +101,7 @@ flowchart LR
     end
 
     subgraph Local[Local, on demand]
-        APP[app: REST / SSE / MCP<br/>Spring Boot 4 + Spring AI 2.0]
+        APP[app: REST / SSE / MCP<br/>Spring Boot 4 + Spring AI 2.1]
         UI[React UI]
         OLL[Ollama<br/>embeddings + dev LLM]
         CC[Claude Code /<br/>Claude Desktop]
@@ -761,7 +761,7 @@ Principles:
 | Layer | Technology |
 |---|---|
 | Language / runtime | Java 25 (LTS) |
-| Framework | Spring Boot 4, Spring AI 2.0.x |
+| Framework | Spring Boot 4, Spring AI 2.1.x |
 | Architecture | DDD + hexagonal, ArchUnit |
 | Security | Spring Security, JWT (RS256), roles RM / ADMIN |
 | Persistence | PostgreSQL 16+ with pgvector and pg_trgm, Flyway, MapStruct; Neon in the cloud |
