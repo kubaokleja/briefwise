@@ -75,8 +75,9 @@ def refresh(start: date, end: date, out_dir: Path, fetcher: Fetcher = fetch_yaho
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--start", type=date.fromisoformat, required=True)
-    parser.add_argument("--end", type=date.fromisoformat, required=True,
-                        help="exclusive; fix it for reproducible snapshots")
+    parser.add_argument(
+        "--end", type=date.fromisoformat, required=True, help="exclusive; fix it for reproducible snapshots"
+    )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args(argv)
     rows = refresh(args.start, args.end, args.out)
